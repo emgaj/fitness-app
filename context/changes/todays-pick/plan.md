@@ -372,30 +372,30 @@ The migration is additive (a new table and a nullable column), so no backfill is
 
 #### Automated
 
-- [x] 3.1 `npm test` passes, including the new `todays-pick` and survey-timezone tests
-- [x] 3.2 `npm run lint` passes
-- [x] 3.3 `npx astro check` passes
-- [x] 3.4 `git diff --exit-code src/db/database.types.ts` is clean after `npm run db:types`
+- [x] 3.1 `npm test` passes, including the new `todays-pick` and survey-timezone tests — 4e20112
+- [x] 3.2 `npm run lint` passes — 4e20112
+- [x] 3.3 `npx astro check` passes — 4e20112
+- [x] 3.4 `git diff --exit-code src/db/database.types.ts` is clean after `npm run db:types` — 4e20112
 
 #### Manual
 
-- [x] 3.5 After submitting the survey locally, `profiles.timezone` holds the browser's zone (e.g. `Europe/Warsaw`)
+- [x] 3.5 After submitting the survey locally, `profiles.timezone` holds the browser's zone (e.g. `Europe/Warsaw`) — 4e20112
 
 ### Phase 4: Dashboard UI
 
 #### Automated
 
-- [ ] 4.1 `npm run lint` passes
-- [ ] 4.2 `npx astro check` passes
-- [ ] 4.3 `npm test` passes
-- [ ] 4.4 `npm run build` passes
-- [ ] 4.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local server
+- [x] 4.1 `npm run lint` passes
+- [x] 4.2 `npx astro check` passes
+- [x] 4.3 `npm test` passes
+- [x] 4.4 `npm run build` passes
+- [x] 4.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local server
 
 #### Manual
 
-- [ ] 4.6 On a training day the pick and two alternatives match today's slot, and `Start workout` opens the video in a new tab
-- [ ] 4.7 Reloading the page shows the same three videos in the same order
-- [ ] 4.8 Setting the local clock to the next day (or editing `local_date` of today's row to yesterday) excludes that pick from today's proposals when the slot repeats
-- [ ] 4.9 Changing the survey so today is a non-training day shows `Rest day` with the next planned day; changing it back rebuilds today's row
-- [ ] 4.10 The proposal is on screen within 2 seconds on `npm run preview` (DevTools: document response + render)
-- [ ] 4.11 Only the approved copy appears on the page
+- [x] 4.6 On a training day the pick and two alternatives match today's slot, and `Start workout` opens the video in a new tab
+- [x] 4.7 Reloading the page shows the same three videos in the same order
+- [x] 4.8 Setting the local clock to the next day (or editing `local_date` of today's row to yesterday) excludes that pick from today's proposals when the slot repeats
+- [x] 4.9 Changing the survey so today is a non-training day shows `Rest day` with the next planned day; changing it back rebuilds today's row
+- [x] 4.10 The proposal is on screen within 2 seconds on `npm run preview` (DevTools: document response + render)
+- [x] 4.11 Only the approved copy appears on the page

@@ -60,6 +60,35 @@ async function request(path, { method = "GET", form } = {}) {
     status: response.status,
     location: response.headers.get("location") ?? "",
     cacheControl: response.headers.get("cache-control") ?? "",
+    body: await response.text(),
+  };
+}
+
+// The today screen is whichever of the two the CI date lands on. A training day is identified by its pick URL
+// (the first new-tab link on the page), a rest day by the whole body, so a reload can be compared to it.
+let firstToday = null;
+
+function todayScreen(actual) {
+  const { body } = actual;
+  const pickUrl = /<a[^>]*href="([^"]+)"[^>]*target="_blank"/.exec(body)?.[1] ?? null;
+  const kind =
+    body.includes("Today's pick") && pickUrl ? "training_day" : body.includes("Rest day") ? "rest_day" : null;
+  return { kind: body.includes("This week") ? kind : null, fingerprint: kind === "training_day" ? pickUrl : body };
+}
+
+async function dashboardToday() {
+  const actual = await request("/dashboard");
+  firstToday = todayScreen(actual);
+  return { ...actual, today: firstToday.kind !== null };
+}
+
+async function dashboardReload() {
+  const actual = await request("/dashboard");
+  const again = todayScreen(actual);
+  return {
+    ...actual,
+    today: again.kind !== null,
+    stable: firstToday !== null && again.kind === firstToday.kind && again.fingerprint === firstToday.fingerprint,
   };
 }
 
@@ -123,7 +152,8 @@ const steps = [
     () => request("/api/survey", { method: "POST", form: validSurvey() }),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
-  ["dashboard still renders after completing the survey", () => request("/dashboard"), { status: 200 }],
+  ["dashboard still renders after completing the survey", dashboardToday, { status: 200, today: true }],
+  ["dashboard shows the same plan on reload", dashboardReload, { status: 200, today: true, stable: true }],
   ...(REFRESH_WAIT_SECONDS > 0
     ? [
         [
@@ -153,6 +183,8 @@ for (const [name, run, expected] of steps) {
     actual.status === expected.status &&
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
     (expected.refreshed === undefined || actual.refreshed === expected.refreshed) &&
+    (expected.today === undefined || actual.today === expected.today) &&
+    (expected.stable === undefined || actual.stable === expected.stable) &&
     (expected.cacheControl === undefined || actual.cacheControl.includes(expected.cacheControl));
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
@@ -160,6 +192,12 @@ for (const [name, run, expected] of steps) {
     console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
     if (expected.refreshed !== undefined && actual.refreshed !== expected.refreshed) {
       console.log(`      auth cookies were not rotated - the access token was replayed, not refreshed`);
+    }
+    if (expected.today !== undefined && actual.today !== expected.today) {
+      console.log(`      body is missing "This week" and "Today's pick" (with a pick link) or "Rest day"`);
+    }
+    if (expected.stable !== undefined && actual.stable !== expected.stable) {
+      console.log(`      the reload showed a different pick URL (training day) or body (rest day)`);
     }
     if (expected.cacheControl !== undefined && !actual.cacheControl.includes(expected.cacheControl)) {
       console.log(

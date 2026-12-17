@@ -1,0 +1,45 @@
+---
+import VideoCard from "@/components/today/VideoCard.astro";
+import WeekStrip from "@/components/today/WeekStrip.astro";
+import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
+import { weekdayOf } from "@/lib/services/todays-pick";
+import type { TodayResult } from "@/types";
+
+interface Props {
+  today: Extract<TodayResult, { kind: "training_day" | "rest_day" }>;
+}
+
+const { today } = Astro.props;
+---
+
+<section class="mt-6 text-left">
+  <h2 class="text-2xl font-bold text-white">Today</h2>
+  {today.kind === "training_day" ? (
+    <>
+      <p class="mt-1 text-blue-100/80">{slotLine(today.slot)}</p>
+      <div class="mt-4">
+        <VideoCard video={today.pick} highlighted />
+      </div>
+      {today.alternatives.length > 0 && (
+        <div class="mt-6">
+          <h2 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">Or try one of these</h2>
+          <ul class="flex flex-col gap-3">
+            {today.alternatives.map((video) => (
+              <li>
+                <VideoCard video={video} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  ) : (
+    <div class="mt-4 rounded-xl border border-white/10 bg-white/5 p-5">
+      <h3 class="text-lg font-semibold text-white">Rest day</h3>
+      <p class="mt-1 text-sm text-blue-100/80">
+        {`Today isn't one of your training days. Next up: ${WEEKDAY_NAMES[today.next.weekday]} — ${slotLine(today.next.slot)}.`}
+      </p>
+    </div>
+  )}
+  <WeekStrip week={today.week} today={weekdayOf(today.date)} />
+</section>

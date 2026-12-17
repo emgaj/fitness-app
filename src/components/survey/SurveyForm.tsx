@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { WEEKDAY_LABELS } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import {
   NO_PREFERENCE,
@@ -53,16 +54,6 @@ const QUESTION_TEXT = {
   impact_allowed: "Can you jump where you train?",
   intense_days: "Which two of your five days do you have the most in you?",
 } as const;
-
-const WEEKDAY_LABELS: Record<Weekday, string> = {
-  mon: "Mon",
-  tue: "Tue",
-  wed: "Wed",
-  thu: "Thu",
-  fri: "Fri",
-  sat: "Sat",
-  sun: "Sun",
-};
 
 const GOAL_LABELS: Record<SurveyGoal, string> = {
   weight_loss: "Weight loss",
