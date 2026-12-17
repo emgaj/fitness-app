@@ -365,15 +365,15 @@ The survey adds one small query (2 rows). The catalogue (~20–24 rows) is small
 
 #### Automated
 
-- [x] 4.1 Migrations apply cleanly from scratch
-- [x] 4.2 Coverage check passes
-- [x] 4.3 RLS check still passes
-- [x] 4.4 Lint and type check pass
-- [ ] 4.5 CI's smoke job runs catalogue-check and passes
+- [x] 4.1 Migrations apply cleanly from scratch — 3d94980
+- [x] 4.2 Coverage check passes — 3d94980
+- [x] 4.3 RLS check still passes — 3d94980
+- [x] 4.4 Lint and type check pass — 3d94980
+- [x] 4.5 CI's smoke job runs catalogue-check and passes — 3d94980
 
 #### Manual
 
-- [x] 4.6 Every URL opens the intended video with matching duration and high-impact tag
-- [x] 4.7 The per-slot tally is reviewed and thin short-video slots are noted for S-02
-- [x] 4.8 The data migration commit contains only the migration file
-- [ ] 4.9 Both catalogue migrations are applied to the hosted project
+- [x] 4.6 Every URL opens the intended video with matching duration and high-impact tag — 3d94980
+- [x] 4.7 The per-slot tally is reviewed and thin short-video slots are noted for S-02 — 3d94980
+- [x] 4.8 The data migration commit contains only the migration file — 183c59c
+- [x] 4.9 Both catalogue migrations are applied to the hosted project — 183c59c

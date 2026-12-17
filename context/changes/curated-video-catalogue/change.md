@@ -1,7 +1,7 @@
 ---
 change_id: curated-video-catalogue
 title: Curated video catalogue
-status: implementing
+status: implemented
 created: 2026-12-17
 updated: 2026-12-17
 archived_at: null
