@@ -1,0 +1,19 @@
+supabase/migrations/20261217140000_seed_catalogue_videos.sql
+  s_3411fb464b6c9d::t_94309de5b46c29 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "183c59c934dd071847ef18aea7d26d50367d4f68",
+  "prompts": {},
+  "sessions": {
+    "s_3411fb464b6c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25c07369-b241-4c62-880a-7f6dd3036447",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
