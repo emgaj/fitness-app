@@ -15,6 +15,7 @@ Astro 7 SSR app (React 19 islands, Tailwind 4, shadcn/ui, Supabase auth) deploye
 ## Commands
 
 - `npx astro check` — type-check; CI runs `npx astro sync` first. Neither is a `package.json` script.
+- `npm test` — Vitest unit tests (`src/**/*.test.ts`); `npx vitest run <file>` runs one file
 - `BASE_URL=http://localhost:4321 npm run smoke` — auth-flow smoke test against a running server
 - `npm run rls-check` — dependency-free local RLS isolation check for `public.profiles`
 - `npm run week-check` — dependency-free coaching-week fixture invariant check
@@ -26,7 +27,7 @@ Astro 7 SSR app (React 19 islands, Tailwind 4, shadcn/ui, Supabase auth) deploye
 
 ## Testing
 
-There is no unit-test framework yet. `@scripts/smoke.mjs` is a dependency-free HTTP walkthrough of the auth flow; it needs a reachable Supabase with email confirmation disabled. `@scripts/rls-check.mjs` is the second dependency-free check; it uses the publishable key against local Supabase to prove profile creation and per-person RLS isolation. `@scripts/week-check.mjs` is the third dependency-free check; it validates `@context/foundation/coaching-week-fixtures.json` against the invariants in `@context/foundation/coaching-week-spec.md` and needs no server or Supabase. `@scripts/catalogue-check.mjs` is the fourth dependency-free check; it signs up a throwaway user with the publishable key against local Supabase and asserts that every type × intensity slot has at least three non-high-impact active videos, every trainer has a video, and every URL is unique `https://`. To run one smoke scenario, comment out entries in its `steps` array — there is no per-test selector. Add a real test runner before building product features.
+`npm test` runs Vitest over `src/**/*.test.ts`. `@vitest.config.ts` builds on Astro's `getViteConfig`, so the `@/*` alias resolves, and drops the Cloudflare adapter's Vite plugins, so tests run in Node, not workerd — keep tests to pure modules. `@src/lib/services/coaching-week.test.ts` locks the template port to the `template` fixtures in `@context/foundation/coaching-week-fixtures.json`. `@scripts/smoke.mjs` is a dependency-free HTTP walkthrough of the auth flow; it needs a reachable Supabase with email confirmation disabled. `@scripts/rls-check.mjs` is the second dependency-free check; it uses the publishable key against local Supabase to prove profile creation and per-person RLS isolation. `@scripts/week-check.mjs` is the third dependency-free check; it validates `@context/foundation/coaching-week-fixtures.json` against the invariants in `@context/foundation/coaching-week-spec.md` and needs no server or Supabase. `@scripts/catalogue-check.mjs` is the fourth dependency-free check; it signs up a throwaway user with the publishable key against local Supabase and asserts that every type × intensity slot has at least three non-high-impact active videos, every trainer has a video, and every URL is unique `https://`. To run one smoke scenario, comment out entries in its `steps` array — there is no per-test selector.
 
 ## Auth conventions
 
@@ -71,4 +72,4 @@ Environment setup, local Supabase and deployment: `@README.md`. The one trap it 
 
 **Pushing to `main` deploys to production.** Cloudflare Workers Builds clones, runs `npx astro sync && npm run lint && npx astro check && npm run build`, then `npx wrangler deploy`. A lint or type error fails the build and nothing ships. `astro sync` **must** run first — `.astro/` is gitignored, so without it the type-aware lint rules produce 26 errors in a fresh clone. GitHub Actions does **not** deploy; keep it that way so the two pipelines never race.
 
-`@.github/workflows/ci.yml` gates `main` with two jobs: `ci` (lint, `astro check`, `week-check`, build) and `smoke` (local Supabase + production preview). Neither needs repository secrets — both env vars are `optional: true` in `@astro.config.mjs`, so the build succeeds without them. Husky + lint-staged auto-fixes `*.{ts,tsx,astro}` with ESLint and `*.{json,css,md}` with Prettier on commit.
+`@.github/workflows/ci.yml` gates `main` with two jobs: `ci` (lint, `astro check`, `week-check`, `npm test`, build) and `smoke` (local Supabase + production preview). Neither needs repository secrets — both env vars are `optional: true` in `@astro.config.mjs`, so the build succeeds without them. Husky + lint-staged auto-fixes `*.{ts,tsx,astro}` with ESLint and `*.{json,css,md}` with Prettier on commit.

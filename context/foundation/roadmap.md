@@ -45,7 +45,7 @@ A person who trains at home starts every session with an unstructured decision �
 | F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done     |
 | F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done     |
 | S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done     |
-| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | proposed |
+| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | in-progress |
 | S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | proposed |
 | S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | proposed |
 | S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed |
@@ -143,7 +143,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What does the five-day weight-loss template actually look like — how many cardio days, how many strength days, how intensity is sequenced, what recovery spacing is required? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
 - **Risk:** This is the north star, so it is placed as early as its Prerequisites allow — but it genuinely cannot be planned in detail until `F-02` says what kind of day each day is. Marking it `blocked` rather than guessing the template is the point: a proposal produced by an invented rule would look finished and prove nothing. Two guardrails belong here and are easy to lose — the same video is never proposed two days running, and the plan survives a reload unchanged. The §NFRs reference covers both non-functional requirements: the proposal is on screen within 2 seconds, and the person never sees a day without an answer.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-03: A person says whether the last session happened
 
