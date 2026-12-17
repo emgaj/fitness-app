@@ -1,0 +1,21 @@
+context/changes/todays-pick/plan.md
+  s_ce77cf688c16ab::t_c9e20933ca496d 349-352,356,362-365,369
+scripts/rls-check.mjs
+  s_ce77cf688c16ab::t_f128429e875c2b 2-3,33-34,509-653,674-680,687-689
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c45c1e8b054097251a10f50db654a278cd359352",
+  "prompts": {},
+  "sessions": {
+    "s_ce77cf688c16ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e56c280-fc2f-43e8-a710-09b8e50b71a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
