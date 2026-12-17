@@ -1,0 +1,19 @@
+supabase/migrations/20261217120000_create_catalogue.sql
+  s_108e4647693fda::t_fc34db6a2636a8 1-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "37cd44c1cfa1be8081f53377fceca288338efd6e",
+  "prompts": {},
+  "sessions": {
+    "s_108e4647693fda": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a95ebaff5652d2419",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
