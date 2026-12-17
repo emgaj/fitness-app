@@ -1,6 +1,18 @@
 ---
 name: 10x-impl-review
 description: Review implementation against plan for drift, dangerous decisions, and pattern compliance
+argument-hint: <plan-path> [phase N] | <saved-review-path>
+allowed-tools:
+  - Read
+  - Glob
+  - Grep
+  - Bash
+  - Agent
+  - AskUserQuestion
+  - TaskCreate
+  - TaskUpdate
+  - TaskList
+  - TaskGet
 ---
 
 # Implementation Review
@@ -21,13 +33,13 @@ Two modes:
 2. Argument is a `<change-id>` and `context/changes/<change-id>/plan.md` exists → fresh review on that plan
 3. Plan path provided (e.g. `@context/changes/<change-id>/plan.md`) → fresh review on that plan
 4. Phase number provided (e.g. "phase 3") → review only that phase
-5. No argument → enumerate `context/changes/*/change.md`; pick the most recently `updated` change with `status` in `{implementing, implemented}` and ask the user to confirm.
+5. No argument → enumerate `context/changes/*/change.md`; pick the most recently `updated` change with `status` in `{implementing, implemented}` and confirm via AskUserQuestion
 
 If the resolved plan path starts with `context/archive/`, refuse: print "This change is archived. Reviews are not appended to archived plans." and STOP.
 
 ## Step 1: Load plan and detect change scope
 
-Create a task: "Implementation Review" with active status "Loading context".
+TaskCreate: "Implementation Review" / activeForm "Loading context"
 
 1. **Read the plan file fully** — no limit/offset.
 2. **Read `context/foundation/lessons.md` if present** and use accepted rules as priors when scanning for findings — a deviation that violates a known recurring rule is a stronger signal than a generic style nit.
@@ -48,15 +60,15 @@ Compare changed-file list against plan-file list:
 - **In diff but NOT in plan** → unplanned change, investigate and flag
 - **In plan but NOT in diff** → potentially missing implementation
 
-Don't pre-read every changed file into the main context — let parallel review agents read what they need. Main context should carry the plan and the diff summary, not the full source of 20 files.
+Don't pre-read every changed file into the main context — let the sub-agents read what they need. Main context should carry the plan and the diff summary, not the full source of 20 files.
 
-## Step 2: Parallel review via review agents
+## Step 2: Parallel review via sub-agents
 
-Update the task status to "Gathering evidence".
+TaskUpdate: activeForm "Gathering evidence"
 
-Launch **two** parallel review agents simultaneously. Each gets targeted context — don't dump the full plan into both.
+Launch **two** sub-agents simultaneously. Each gets targeted context — don't dump the full plan into both.
 
-**Agent 1 — Plan Drift Detection** (`general-purpose`)
+**Agent 1 — Plan Drift Detection** (`subagent_type: "general-purpose"`)
 
 Give it: the "Changes Required" text for the reviewed phases, the list of file paths to read.
 
@@ -67,7 +79,7 @@ Instructions: for each planned change, read the actual file and verify implement
 
 Report each: file path, what the plan said, what exists, verdict (MATCH / DRIFT / MISSING / EXTRA).
 
-**Agent 2 — Safety, Quality & Pattern Compliance** (`general-purpose`)
+**Agent 2 — Safety, Quality & Pattern Compliance** (`subagent_type: "general-purpose"`)
 
 Give it: the full list of changed files to read, the project root path.
 
@@ -87,17 +99,17 @@ Report each finding with: file, line number, category, severity (CRITICAL / WARN
 
 ## Step 3: Verify success criteria
 
-Update the task status to "Verifying success criteria".
+TaskUpdate: activeForm "Verifying success criteria"
 
 For each reviewed phase:
 
-**Automated**: run each command from the "Automated Verification" checkboxes in a shell. Record command, pass/fail, actual output (truncate if huge).
+**Automated**: run each command from the "Automated Verification" checkboxes with Bash. Record command, pass/fail, actual output (truncate if huge).
 
 **Manual**: in the `## Progress` section, check Manual items as `- [x]` vs `- [ ]`. Flag items marked complete that lack observable evidence in the diff (possible rubber-stamping); acknowledge unchecked items as pending.
 
 ## Step 4: Compile findings and present report
 
-Update the task status to "Compiling findings".
+TaskUpdate: activeForm "Compiling findings"
 
 Each finding has:
 - **ID**: F1, F2, F3…
@@ -330,15 +342,20 @@ The `<!-- IMPL-REVIEW-REPORT -->` marker and `Decision: PENDING` fields enable r
 
 ### Proceed options
 
-With the report already saved and `change.md` already stamped, ask the user:
+With the report already saved and `change.md` already stamped, ask how to proceed:
 
-**Review saved to `<report-path>`. How would you like to proceed?**
-
-**Implementation Review — [N] findings**
-
-- **Triage findings now**: Walk through each finding and decide. Decisions are written back to the saved report.
-- **Triage later**: Resume with `/10x-impl-review <report-path>`.
-- **Done**: Report saved — I'll handle the findings myself.
+```
+question: "Review saved to <report-path>. How would you like to proceed?"
+header: "Implementation Review — [N] findings"
+options:
+  - label: "Triage findings now"
+    description: "Walk through each finding and decide. Decisions are written back to the saved report."
+  - label: "Triage later"
+    description: "Resume with /10x-impl-review <report-path>."
+  - label: "Done"
+    description: "Report saved — I'll handle the findings myself."
+multiSelect: false
+```
 
 - **Triage findings now** → proceed to Step 5; the saved report is the working copy.
 - **Triage later** → print the saved report path and remind them to run `/10x-impl-review <report-path>`.
@@ -348,7 +365,7 @@ Whichever they pick, the report file and the `impl_reviewed` stamp already exist
 
 ## Step 5: Interactive triage
 
-Update the task status to "Triage".
+TaskUpdate: activeForm "Triage"
 
 ### Resume mode
 
@@ -359,55 +376,41 @@ If entered via saved file: read it, parse `### F` headers, filter to `Decision: 
 Walk findings in severity order (CRITICAL → WARNING → OBSERVATION). For each:
 
 **With 2 fix options:**
-
-Ask the user:
-
-**F[N] — [title]**
-
-Severity: [sev icon] [SEV]  
-Impact: [impact icon] [LEVEL] — [meaning]  
-Dimension: [dim]  
-Location: [loc]
-
-Detail: [detail]
-
-[Fix A block]
-
-[Fix B block]
-
-**Finding [current] of [total remaining]**
-
-- **Apply Fix A ⭐**: [Fix A one-liner]
-- **Apply Fix B**: [Fix B one-liner]
-- **Skip**: Not worth fixing now.
-- **Record as lesson**: Save as a recurring project rule via `/10x-lesson`.
+```
+question: "F[N] — [title]\n\nSeverity: [sev icon] [SEV]\nImpact: [impact icon] [LEVEL] — [meaning]\nDimension: [dim]\nLocation: [loc]\n\nDetail: [detail]\n\n[Fix A block]\n\n[Fix B block]"
+header: "Finding [current] of [total remaining]"
+options:
+  - label: "Apply Fix A ⭐"
+    description: "[Fix A one-liner]"
+  - label: "Apply Fix B"
+    description: "[Fix B one-liner]"
+  - label: "Skip"
+    description: "Not worth fixing now."
+  - label: "Record as lesson"
+    description: "Save as a recurring project rule via /10x-lesson."
+multiSelect: false
+```
 
 **With 1 fix option:**
-
-Ask the user:
-
-**F[N] — [title]**
-
-Severity: [sev icon] [SEV]  
-Impact: [impact icon] [LEVEL] — [meaning]  
-Dimension: [dim]  
-Location: [loc]
-
-Detail: [detail]
-
-[Fix block]
-
-**Finding [current] of [total remaining]**
-
-- **Fix now**: [Fix one-liner]
-- **Fix differently**: Different approach — let's discuss.
-- **Skip**: Not worth fixing now.
-- **Record as lesson**: Save as a recurring project rule via `/10x-lesson`.
+```
+question: "F[N] — [title]\n\nSeverity: [sev icon] [SEV]\nImpact: [impact icon] [LEVEL] — [meaning]\nDimension: [dim]\nLocation: [loc]\n\nDetail: [detail]\n\n[Fix block]"
+header: "Finding [current] of [total remaining]"
+options:
+  - label: "Fix now"
+    description: "[Fix one-liner]"
+  - label: "Fix differently"
+    description: "Different approach — let's discuss."
+  - label: "Skip"
+    description: "Not worth fixing now."
+  - label: "Record as lesson"
+    description: "Save as a recurring project rule via /10x-lesson."
+multiSelect: false
+```
 
 **Handling responses:**
 - **Apply Fix A/B / Fix now**: show the exact before/after code change. Brief confirmation ("Apply this?"), then edit. Mark FIXED (record which option, e.g. "Fixed via Fix A").
 - **Fix differently**: ask the preferred approach, apply, mark FIXED.
-- **Record as lesson**: pre-fill four lessons-entry fields directly from the finding — `Context` from the finding's Location, `Problem` from the finding's Detail, `Rule` and `Applies to` left as empty placeholders for the user to fill. Show the proposed entry as a complete markdown block and ask the user to edit or confirm: "Approve this entry?" with options "Approve this entry?", "Edit before saving", or "Cancel". On confirm, append the entry as a new H2 section to `context/foundation/lessons.md` — if the file does not exist, create it first with this canonical 5-line header (no separate template file; the header is embedded inline here):
+- **Record as lesson**: pre-fill four lessons-entry fields directly from the finding — `Context` from the finding's Location, `Problem` from the finding's Detail, `Rule` and `Applies to` left as empty placeholders for the user to fill. Show the proposed entry as a complete markdown block and ask the user to edit / confirm via AskUserQuestion ("Approve this entry?" / "Edit before saving" / "Cancel"). On confirm, append the entry as a new H2 section to `context/foundation/lessons.md` — if the file does not exist, create it first with this canonical 5-line header (no separate template file; the header is embedded inline here):
 
   ```
   # Lessons Learned
@@ -416,7 +419,7 @@ Detail: [detail]
 
   ```
 
-  The pre-fill-then-confirm flow is the load-bearing UX detail; the user must see the full proposed entry with the pre-filled Context/Problem and have a chance to edit Rule and Applies-to before append. After the append succeeds, **always** ask the user: "Lesson saved. Also apply the fix to the current code?" with options "Yes — fix now" / "No — lesson only". **Never skip this question or decide on the user's behalf** — whether the fix is trivial, out of scope, or spans many files, the decision belongs to the user. If yes: show the before/after code change, apply, mark `FIXED + ACCEPTED-AS-RULE: <rule title>`. If no: mark `ACCEPTED-AS-RULE: <rule title>` (finding stays unfixed, rule is recorded for future work).
+  The pre-fill-then-confirm flow is the load-bearing UX detail; the user must see the full proposed entry with the pre-filled Context/Problem and have a chance to edit Rule and Applies-to before append. After the append succeeds, **always** ask a follow-up via AskUserQuestion: "Lesson saved. Also apply the fix to the current code?" with options "Yes — fix now" / "No — lesson only". **Never skip this question or decide on the user's behalf** — whether the fix is trivial, out of scope, or spans many files, the decision belongs to the user. If yes: show the before/after code change, apply, mark `FIXED + ACCEPTED-AS-RULE: <rule title>`. If no: mark `ACCEPTED-AS-RULE: <rule title>` (finding stays unfixed, rule is recorded for future work).
 - **Skip** → SKIPPED. Move on, don't argue.
 - **Other (free text)**: interpret the user's intent. Common intents: "fix differently" (especially in dual-fix context) → ask the preferred approach, apply, mark FIXED; "accept risk" → mark ACCEPTED with the user's justification; "dismiss"/"disagree" → mark DISMISSED.
 
