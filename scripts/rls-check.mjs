@@ -1,5 +1,6 @@
 // RLS check: proves Supabase Auth creates one profile per account and profile rows are isolated by owner,
-// and that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role.
+// that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role,
+// and that day_proposals rows and profiles.timezone are isolated by owner.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
 // Requires email confirmations disabled so signUp returns a usable session immediately.
@@ -29,6 +30,8 @@ const seededTrainers = [
   { id: "caroline_girvan", display_name: "Caroline Girvan" },
   { id: "codziennie_fit", display_name: "CodziennieFit" },
 ];
+// Seeded active cardio/light videos from 20261217140000_seed_catalogue_videos.sql.
+const seededVideoIds = ["cf-cardio-starter", "cf-super-start", "cg-liss-cardio-30"];
 
 let failed = 0;
 
@@ -503,6 +506,151 @@ async function checkCatalogue(user) {
   );
 }
 
+async function checkDayProposals(user, other) {
+  const proposalDate = "2026-12-17";
+  const ownRow = (owner, overrides = {}) => ({
+    user_id: owner.id,
+    local_date: proposalDate,
+    type: "cardio",
+    intensity: "light",
+    pick_video_id: seededVideoIds[0],
+    alt_1_video_id: seededVideoIds[1],
+    alt_2_video_id: seededVideoIds[2],
+    ...overrides,
+  });
+  // day_proposals has no id column; alias user_id so the shared row helpers compare owners.
+  const ownerSelect = "id:user_id";
+
+  expectRows(
+    `${user.label} inserts ${user.label}'s own day proposal`,
+    await user.client.from("day_proposals").insert(ownRow(user)).select(ownerSelect),
+    [user.id],
+  );
+
+  expectRows(
+    `${user.label} selects only ${user.label}'s own day proposals`,
+    await user.client.from("day_proposals").select(ownerSelect),
+    [user.id],
+  );
+
+  expectRows(
+    `${user.label} updates ${user.label}'s own day proposal`,
+    await user.client
+      .from("day_proposals")
+      .update({ generated_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .eq("local_date", proposalDate)
+      .select(ownerSelect),
+    [user.id],
+  );
+
+  return {
+    async crossChecks() {
+      expectZeroRowsByPolicy(
+        `${user.label} cannot select ${other.label}'s day proposals`,
+        await user.client.from("day_proposals").select(ownerSelect).eq("user_id", other.id),
+      );
+
+      expectZeroRowsByPolicy(
+        `${user.label} cannot update ${other.label}'s day proposal`,
+        await user.client
+          .from("day_proposals")
+          .update({ generated_at: new Date().toISOString() })
+          .eq("user_id", other.id)
+          .select(ownerSelect),
+      );
+
+      expectRlsRejection(
+        `${user.label} cannot insert a day proposal for ${other.label}`,
+        await user.client
+          .from("day_proposals")
+          .insert(ownRow(other, { local_date: "2026-12-18" }))
+          .select(ownerSelect),
+      );
+
+      expectCatalogueWriteDenied(
+        `${user.label} cannot delete ${user.label}'s own day proposal`,
+        await user.client.from("day_proposals").delete().eq("user_id", user.id).select(ownerSelect),
+        "day_proposals",
+      );
+
+      expectCatalogueWriteDenied(
+        `${user.label} cannot delete ${other.label}'s day proposal`,
+        await user.client.from("day_proposals").delete().eq("user_id", other.id).select(ownerSelect),
+        "day_proposals",
+      );
+    },
+  };
+}
+
+async function checkDayProposalConstraints(user) {
+  expectCheckViolation(
+    "day_proposals rejects an alternative equal to the pick",
+    await user.client
+      .from("day_proposals")
+      .insert({
+        user_id: user.id,
+        local_date: "2026-12-19",
+        type: "cardio",
+        intensity: "light",
+        pick_video_id: seededVideoIds[0],
+        alt_1_video_id: seededVideoIds[0],
+        alt_2_video_id: null,
+      })
+      .select("id:user_id"),
+    "day_proposals_videos_distinct",
+  );
+
+  expectCheckViolation(
+    "day_proposals rejects a second alternative without a first",
+    await user.client
+      .from("day_proposals")
+      .insert({
+        user_id: user.id,
+        local_date: "2026-12-19",
+        type: "cardio",
+        intensity: "light",
+        pick_video_id: seededVideoIds[0],
+        alt_1_video_id: null,
+        alt_2_video_id: seededVideoIds[1],
+      })
+      .select("id:user_id"),
+    "day_proposals_alternatives_in_order",
+  );
+
+  expectAnonCatalogueDenied(
+    "anon cannot read day_proposals at the table-grant layer",
+    await makeClient().from("day_proposals").select("user_id").limit(1),
+    "day_proposals",
+  );
+}
+
+async function checkTimezone(user, other) {
+  const timezone = "Europe/Warsaw";
+  const result = await user.client.from("profiles").update({ timezone }).eq("id", user.id).select("id, timezone");
+  const row = Array.isArray(result.data) ? result.data[0] : null;
+
+  report(`${user.label} sets ${user.label}'s own profile timezone`, !result.error && row?.timezone === timezone, [
+    `expected one row with timezone ${timezone}`,
+    `observed ${result.error ? describeResult(result) : JSON.stringify(result.data)}`,
+  ]);
+
+  expectZeroRowsByPolicy(
+    `${user.label} cannot set ${other.label}'s profile timezone`,
+    await user.client.from("profiles").update({ timezone }).eq("id", other.id).select("id"),
+  );
+
+  expectCheckViolation(
+    "profiles.timezone rejects a value longer than 64 characters",
+    await user.client
+      .from("profiles")
+      .update({ timezone: "x".repeat(65) })
+      .eq("id", user.id)
+      .select("id"),
+    "profiles_timezone_length",
+  );
+}
+
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   const missing = ["SUPABASE_URL", "SUPABASE_KEY"].filter((name) => !process.env[name]).join(", ");
 
@@ -523,11 +671,20 @@ if (userA && userB) {
   await checkSurveyConstraints(userA);
   await checkCatalogue(userA);
 
+  const proposalsA = await checkDayProposals(userA, userB);
+  const proposalsB = await checkDayProposals(userB, userA);
+  await proposalsA.crossChecks();
+  await proposalsB.crossChecks();
+  await checkDayProposalConstraints(userA);
+  await checkTimezone(userA, userB);
+
   expectAnonPermissionDenied(
     "anon cannot read profiles at the table-grant layer",
     await makeClient().from("profiles").select("id").limit(1),
   );
 }
 
-console.log(failed ? `\n${failed} assertion(s) failed` : "\nAll RLS isolation and catalogue assertions passed");
+console.log(
+  failed ? `\n${failed} assertion(s) failed` : "\nAll RLS isolation, catalogue and day proposal assertions passed",
+);
 process.exit(failed ? 1 : 0);

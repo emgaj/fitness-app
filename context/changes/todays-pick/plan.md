@@ -346,27 +346,27 @@ The migration is additive (a new table and a nullable column), so no backfill is
 
 #### Automated
 
-- [x] 1.1 `npm test` passes, including all 13 template fixtures and the 210-template T7 enumeration
-- [x] 1.2 `npm run lint` passes
-- [x] 1.3 `npx astro sync && npx astro check` passes
-- [x] 1.4 `npm run week-check` still passes
+- [x] 1.1 `npm test` passes, including all 13 template fixtures and the 210-template T7 enumeration — 12c7de0
+- [x] 1.2 `npm run lint` passes — 12c7de0
+- [x] 1.3 `npx astro sync && npx astro check` passes — 12c7de0
+- [x] 1.4 `npm run week-check` still passes — 12c7de0
 
 #### Manual
 
-- [x] 1.5 Temporarily breaking T3 in `coaching-week.ts` makes `npm test` fail (then revert)
+- [x] 1.5 Temporarily breaking T3 in `coaching-week.ts` makes `npm test` fail (then revert) — 12c7de0
 
 ### Phase 2: Schema — day proposals and timezone
 
 #### Automated
 
-- [ ] 2.1 `npm run db:reset` applies all migrations cleanly
-- [ ] 2.2 `npm run rls-check` passes, including the new `day_proposals` and `timezone` assertions
-- [ ] 2.3 `npm run db:types` regenerates `src/db/database.types.ts` with `day_proposals` and `profiles.timezone`
-- [ ] 2.4 `git show --stat HEAD` for the migration commit lists only the migration file
+- [x] 2.1 `npm run db:reset` applies all migrations cleanly
+- [x] 2.2 `npm run rls-check` passes, including the new `day_proposals` and `timezone` assertions
+- [x] 2.3 `npm run db:types` regenerates `src/db/database.types.ts` with `day_proposals` and `profiles.timezone`
+- [x] 2.4 `git show --stat HEAD` for the migration commit lists only the migration file
 
 #### Manual
 
-- [ ] 2.5 In Supabase Studio (local), `day_proposals` shows RLS enabled and the expected policies
+- [x] 2.5 In Supabase Studio (local), `day_proposals` shows RLS enabled and the expected policies
 
 ### Phase 3: Pick service and timezone capture
 
