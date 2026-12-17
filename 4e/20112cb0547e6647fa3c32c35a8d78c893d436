@@ -1,0 +1,33 @@
+context/changes/todays-pick/plan-brief.md
+  s_ce77cf688c16ab::t_2f2768a28e28bc 26,69
+context/changes/todays-pick/plan.md
+  s_ce77cf688c16ab::t_beee4c51f13370 59,362-365,369,375-378,382
+src/db/database.types.ts
+  s_ce77cf688c16ab::t_9f2d2951a6a2ae 31-88,104,122,140
+src/lib/services/survey.ts
+  s_ce77cf688c16ab::t_0a38dca23d856c 3,102,107,120,158-168
+src/lib/services/todays-pick.ts
+  s_ce77cf688c16ab::t_b277ec2e55783e 1-350
+src/types.ts
+  s_ce77cf688c16ab::t_6d9921563ac8e4 2,24-27,54-76
+src/components/survey/SurveyForm.tsx
+  s_ce77cf688c16ab::t_6f03a080991360 1,96-99,254,522-535
+src/lib/services/todays-pick.test.ts
+  s_ce77cf688c16ab::t_5d104898c53837 1-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4e20112cb0547e6647fa3c32c35a8d78c893d436",
+  "prompts": {},
+  "sessions": {
+    "s_ce77cf688c16ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e56c280-fc2f-43e8-a710-09b8e50b71a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
