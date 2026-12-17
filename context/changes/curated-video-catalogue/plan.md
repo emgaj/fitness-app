@@ -324,27 +324,27 @@ The survey adds one small query (2 rows). The catalogue (~20–24 rows) is small
 
 #### Automated
 
-- [x] 1.1 Both files exist and pass formatting
+- [x] 1.1 Both files exist and pass formatting — 9f573e0
 
 #### Manual
 
-- [x] 1.2 The user has read the tagging guide and accepts every definition
+- [x] 1.2 The user has read the tagging guide and accepts every definition — 9f573e0
 
 ### Phase 2: Catalogue tables
 
 #### Automated
 
-- [ ] 2.1 Migrations apply cleanly from scratch
-- [ ] 2.2 Generated types are current
-- [ ] 2.3 RLS check passes, including the new catalogue assertions
-- [ ] 2.4 Type check and lint pass
-- [ ] 2.5 Week check still passes
+- [x] 2.1 Migrations apply cleanly from scratch
+- [x] 2.2 Generated types are current
+- [x] 2.3 RLS check passes, including the new catalogue assertions
+- [x] 2.4 Type check and lint pass
+- [x] 2.5 Week check still passes
 
 #### Manual
 
-- [ ] 2.6 Local Supabase Studio shows exactly the two trainer rows and an empty videos table
-- [ ] 2.7 rls-catalog.sql output shows only a select grant to authenticated and the expected policies
-- [ ] 2.8 The migration commit contains only the migration file
+- [x] 2.6 Local Supabase Studio shows exactly the two trainer rows and an empty videos table
+- [x] 2.7 rls-catalog.sql output shows only a select grant to authenticated and the expected policies
+- [x] 2.8 The migration commit contains only the migration file
 
 ### Phase 3: Survey reads trainers from the database
 

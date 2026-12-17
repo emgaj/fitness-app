@@ -1,4 +1,5 @@
-// RLS check: proves Supabase Auth creates one profile per account and profile rows are isolated by owner.
+// RLS check: proves Supabase Auth creates one profile per account and profile rows are isolated by owner,
+// and that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
 // Requires email confirmations disabled so signUp returns a usable session immediately.
@@ -24,6 +25,10 @@ const surveyColumnSelect = [
   "survey_version",
   "survey_completed_at",
 ].join(", ");
+const seededTrainers = [
+  { id: "caroline_girvan", display_name: "Caroline Girvan" },
+  { id: "codziennie_fit", display_name: "CodziennieFit" },
+];
 
 let failed = 0;
 
@@ -41,8 +46,8 @@ function makeClient() {
   return createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 }
 
-function isPermissionDenied(error) {
-  return error?.code === "42501" && /permission denied for table profiles/i.test(error.message);
+function isPermissionDenied(error, table = "profiles") {
+  return error?.code === "42501" && new RegExp(`permission denied for table ${table}\\b`, "i").test(error.message);
 }
 
 function isRlsViolation(error) {
@@ -60,8 +65,8 @@ function idsFromRows(rows) {
 
 function describeResult({ data, error }) {
   if (error) {
-    if (isPermissionDenied(error)) {
-      return `permission denied for table profiles (${error.code})`;
+    if (error.code === "42501" && /permission denied for table/i.test(error.message)) {
+      return `${error.message} (${error.code})`;
     }
     if (isRlsViolation(error)) {
       return `new row violates row-level security policy (${error.code})`;
@@ -117,6 +122,40 @@ function expectAnonPermissionDenied(name, result) {
     "expected anon grant rejection: permission denied for table profiles",
     "zero rows would mean anon still has a table grant and only the policy is protecting profiles",
     `observed ${describeResult(result)}`,
+  ]);
+}
+
+function expectCatalogueWriteDenied(name, result, table) {
+  const ok = isPermissionDenied(result.error, table);
+  report(name, ok, [
+    `expected grant rejection: permission denied for table ${table}`,
+    `any other outcome would mean authenticated holds a write privilege on ${table}`,
+    `observed ${describeResult(result)}`,
+  ]);
+}
+
+function expectAnonCatalogueDenied(name, result, table) {
+  const ok = isPermissionDenied(result.error, table);
+  report(name, ok, [
+    `expected anon grant rejection: permission denied for table ${table}`,
+    `zero rows would mean anon still has a table grant and only the policy is protecting ${table}`,
+    `observed ${describeResult(result)}`,
+  ]);
+}
+
+function expectSeededTrainers(name, result) {
+  const rows = Array.isArray(result.data) ? [...result.data].sort((a, b) => a.id.localeCompare(b.id)) : null;
+  const ok =
+    !result.error &&
+    rows !== null &&
+    rows.length === seededTrainers.length &&
+    rows.every(
+      (row, index) => row.id === seededTrainers[index].id && row.display_name === seededTrainers[index].display_name,
+    );
+  report(name, ok, [
+    `expected exactly ${JSON.stringify(seededTrainers)}`,
+    "permission denied would mean the authenticated select grant is missing",
+    `observed ${result.error ? describeResult(result) : JSON.stringify(rows)}`,
   ]);
 }
 
@@ -391,6 +430,79 @@ async function checkSurveyConstraints(user) {
   );
 }
 
+async function checkCatalogue(user) {
+  const video = {
+    id: "cg-rls-check",
+    trainer_id: "caroline_girvan",
+    title: "RLS check",
+    url: `https://example.com/rls-check-${runId}`,
+    duration_minutes: 30,
+    type: "cardio",
+    intensity: "light",
+    high_impact: false,
+  };
+
+  expectSeededTrainers(
+    `${user.label} reads both seeded trainers`,
+    await user.client.from("trainers").select("id, display_name"),
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot insert a trainer`,
+    await user.client.from("trainers").insert({ id: "rls_check", display_name: "RLS check" }).select("id"),
+    "trainers",
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot update trainers`,
+    await user.client.from("trainers").update({ display_name: "RLS check" }).neq("id", "").select("id"),
+    "trainers",
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot delete trainers`,
+    await user.client.from("trainers").delete().neq("id", "").select("id"),
+    "trainers",
+  );
+
+  expectSeededTrainers(
+    `trainers are unchanged after ${user.label}'s write attempts`,
+    await user.client.from("trainers").select("id, display_name"),
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot insert a video`,
+    await user.client.from("videos").insert(video).select("id"),
+    "videos",
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot update videos`,
+    await user.client.from("videos").update({ is_active: false }).neq("id", "").select("id"),
+    "videos",
+  );
+
+  expectCatalogueWriteDenied(
+    `${user.label} cannot delete videos`,
+    await user.client.from("videos").delete().neq("id", "").select("id"),
+    "videos",
+  );
+
+  const anon = makeClient();
+
+  expectAnonCatalogueDenied(
+    "anon cannot read trainers at the table-grant layer",
+    await anon.from("trainers").select("id").limit(1),
+    "trainers",
+  );
+
+  expectAnonCatalogueDenied(
+    "anon cannot read videos at the table-grant layer",
+    await anon.from("videos").select("id").limit(1),
+    "videos",
+  );
+}
+
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   const missing = ["SUPABASE_URL", "SUPABASE_KEY"].filter((name) => !process.env[name]).join(", ");
 
@@ -409,6 +521,7 @@ if (userA && userB) {
   await checkUserAgainstOther(userA, userB);
   await checkUserAgainstOther(userB, userA);
   await checkSurveyConstraints(userA);
+  await checkCatalogue(userA);
 
   expectAnonPermissionDenied(
     "anon cannot read profiles at the table-grant layer",
@@ -416,5 +529,5 @@ if (userA && userB) {
   );
 }
 
-console.log(failed ? `\n${failed} assertion(s) failed` : "\nAll RLS isolation assertions passed");
+console.log(failed ? `\n${failed} assertion(s) failed` : "\nAll RLS isolation and catalogue assertions passed");
 process.exit(failed ? 1 : 0);

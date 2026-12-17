@@ -82,6 +82,71 @@ export type Database = {
         };
         Relationships: [];
       };
+      trainers: {
+        Row: {
+          created_at: string;
+          display_name: string;
+          id: string;
+        };
+        Insert: {
+          created_at?: string;
+          display_name: string;
+          id: string;
+        };
+        Update: {
+          created_at?: string;
+          display_name?: string;
+          id?: string;
+        };
+        Relationships: [];
+      };
+      videos: {
+        Row: {
+          created_at: string;
+          duration_minutes: number;
+          high_impact: boolean;
+          id: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          is_active: boolean;
+          title: string;
+          trainer_id: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          url: string;
+        };
+        Insert: {
+          created_at?: string;
+          duration_minutes: number;
+          high_impact: boolean;
+          id: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          is_active?: boolean;
+          title: string;
+          trainer_id: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          url: string;
+        };
+        Update: {
+          created_at?: string;
+          duration_minutes?: number;
+          high_impact?: boolean;
+          id?: string;
+          intensity?: Database["public"]["Enums"]["workout_intensity"];
+          is_active?: boolean;
+          title?: string;
+          trainer_id?: string;
+          type?: Database["public"]["Enums"]["workout_type"];
+          url?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "videos_trainer_id_fkey";
+            columns: ["trainer_id"];
+            isOneToOne: false;
+            referencedRelation: "trainers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -96,6 +161,8 @@ export type Database = {
       survey_goal: "weight_loss" | "healthy_lifestyle" | "strength";
       survey_session_minutes: "20" | "30" | "45" | "60_plus";
       weekday: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+      workout_intensity: "light" | "moderate" | "intense";
+      workout_type: "cardio" | "strength";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -222,6 +289,8 @@ export const Constants = {
       survey_goal: ["weight_loss", "healthy_lifestyle", "strength"],
       survey_session_minutes: ["20", "30", "45", "60_plus"],
       weekday: ["mon", "tue", "wed", "thu", "fri", "sat", "sun"],
+      workout_intensity: ["light", "moderate", "intense"],
+      workout_type: ["cardio", "strength"],
     },
   },
 } as const;
