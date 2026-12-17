@@ -350,30 +350,30 @@ The survey adds one small query (2 rows). The catalogue (~20–24 rows) is small
 
 #### Automated
 
-- [x] 3.1 No reference to the provisional list remains
-- [x] 3.2 Type check, lint and build pass
-- [x] 3.3 Auth smoke test passes against a running server
+- [x] 3.1 No reference to the provisional list remains — 74a3ba0
+- [x] 3.2 Type check, lint and build pass — 74a3ba0
+- [x] 3.3 Auth smoke test passes against a running server — 74a3ba0
 
 #### Manual
 
-- [x] 3.4 The survey lists trainers from the database and pre-checks a saved selection
-- [x] 3.5 Saving stores the selected trainer id, or no_preference when none is selected
-- [x] 3.6 A failing trainers query shows both confirmed messages
-- [x] 3.7 The Phase 2 migration is applied to the hosted project before this phase is pushed
+- [x] 3.4 The survey lists trainers from the database and pre-checks a saved selection — 74a3ba0
+- [x] 3.5 Saving stores the selected trainer id, or no_preference when none is selected — 74a3ba0
+- [x] 3.6 A failing trainers query shows both confirmed messages — 74a3ba0
+- [x] 3.7 The Phase 2 migration is applied to the hosted project before this phase is pushed — 74a3ba0
 
 ### Phase 4: Load your videos and check coverage
 
 #### Automated
 
-- [ ] 4.1 Migrations apply cleanly from scratch
-- [ ] 4.2 Coverage check passes
-- [ ] 4.3 RLS check still passes
-- [ ] 4.4 Lint and type check pass
+- [x] 4.1 Migrations apply cleanly from scratch
+- [x] 4.2 Coverage check passes
+- [x] 4.3 RLS check still passes
+- [x] 4.4 Lint and type check pass
 - [ ] 4.5 CI's smoke job runs catalogue-check and passes
 
 #### Manual
 
-- [ ] 4.6 Every URL opens the intended video with matching duration and high-impact tag
-- [ ] 4.7 The per-slot tally is reviewed and thin short-video slots are noted for S-02
-- [ ] 4.8 The data migration commit contains only the migration file
+- [x] 4.6 Every URL opens the intended video with matching duration and high-impact tag
+- [x] 4.7 The per-slot tally is reviewed and thin short-video slots are noted for S-02
+- [x] 4.8 The data migration commit contains only the migration file
 - [ ] 4.9 Both catalogue migrations are applied to the hosted project

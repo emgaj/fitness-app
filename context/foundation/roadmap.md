@@ -114,6 +114,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - Does ~20 videos give enough coverage across two types × three intensities × the trainers a person might prefer to fill a five-day week without repeating a video on consecutive days? — Owner: user. Block: no.
+    - **Answered 2026-12-17:** yes for the coverage bar. `npm run catalogue-check` reports 25 active, all non-high-impact videos (Caroline Girvan 10, Codziennie Fit 15): cardio · light 6, cardio · moderate 5, cardio · intense 4, strength · light 3, strength · moderate 4, strength · intense 3 — every slot ≥ 3. Thin for S-02: no video is 20 minutes or less, and the intense slots have nothing at 30 minutes or less.
 - **Risk:** Hand-curation is slow but not hard, and it parallelises perfectly against `F-01` and `F-02`, which is why it is placed at the front under a `time` risk. The tag vocabulary is already fixed by the PRD (two types, three intensities), so curation can start before `F-02` lands; only the final coverage check — are there enough of each kind — depends on the template `F-02` produces.
 - **Status:** in-progress
 

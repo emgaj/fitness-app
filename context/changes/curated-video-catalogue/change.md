@@ -9,4 +9,8 @@ archived_at: null
 
 ## Notes
 
-<!-- Free-form notes for this change: links, ad-hoc context, decisions that don't belong in research/frame/plan. -->
+- 2026-12-17 — Curation changed from "product owner picks, Claude scaffolds" to "Claude proposes
+  from the trainers' channels, product owner approves". Tags come from titles and the trainers'
+  own labels, not from watching the videos; rows marked "spot-check" in the worksheet are the
+  least certain. Strength picks are full-body only, by product-owner preference. Codziennie Fit
+  STARTER videos were added to cardio · light as beginner-safe (no jumping).

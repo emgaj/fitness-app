@@ -48,6 +48,8 @@ jobs:
           cp .env .dev.vars
       - name: Run RLS isolation check
         run: npm run rls-check
+      - name: Run catalogue coverage check
+        run: npm run catalogue-check
       - name: Guard generated database types
         run: npm run db:types && git diff --exit-code src/db/database.types.ts
       - run: npm run build

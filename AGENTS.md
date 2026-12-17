@@ -18,6 +18,7 @@ Astro 7 SSR app (React 19 islands, Tailwind 4, shadcn/ui, Supabase auth) deploye
 - `BASE_URL=http://localhost:4321 npm run smoke` — auth-flow smoke test against a running server
 - `npm run rls-check` — dependency-free local RLS isolation check for `public.profiles`
 - `npm run week-check` — dependency-free coaching-week fixture invariant check
+- `npm run catalogue-check` — dependency-free local check that the video catalogue meets the coverage bar in `@context/foundation/video-catalogue-rubric.md`
 - `npm run db:reset` — reset the local Supabase database and apply migrations
 - `npm run db:types` — regenerate `@src/db/database.types.ts`; never edit it by hand
 - `npm run db:push` — apply migrations to the linked hosted Supabase project as a human-approved step
@@ -25,7 +26,7 @@ Astro 7 SSR app (React 19 islands, Tailwind 4, shadcn/ui, Supabase auth) deploye
 
 ## Testing
 
-There is no unit-test framework yet. `@scripts/smoke.mjs` is a dependency-free HTTP walkthrough of the auth flow; it needs a reachable Supabase with email confirmation disabled. `@scripts/rls-check.mjs` is the second dependency-free check; it uses the publishable key against local Supabase to prove profile creation and per-person RLS isolation. `@scripts/week-check.mjs` is the third dependency-free check; it validates `@context/foundation/coaching-week-fixtures.json` against the invariants in `@context/foundation/coaching-week-spec.md` and needs no server or Supabase. To run one smoke scenario, comment out entries in its `steps` array — there is no per-test selector. Add a real test runner before building product features.
+There is no unit-test framework yet. `@scripts/smoke.mjs` is a dependency-free HTTP walkthrough of the auth flow; it needs a reachable Supabase with email confirmation disabled. `@scripts/rls-check.mjs` is the second dependency-free check; it uses the publishable key against local Supabase to prove profile creation and per-person RLS isolation. `@scripts/week-check.mjs` is the third dependency-free check; it validates `@context/foundation/coaching-week-fixtures.json` against the invariants in `@context/foundation/coaching-week-spec.md` and needs no server or Supabase. `@scripts/catalogue-check.mjs` is the fourth dependency-free check; it signs up a throwaway user with the publishable key against local Supabase and asserts that every type × intensity slot has at least three non-high-impact active videos, every trainer has a video, and every URL is unique `https://`. To run one smoke scenario, comment out entries in its `steps` array — there is no per-test selector. Add a real test runner before building product features.
 
 ## Auth conventions
 
