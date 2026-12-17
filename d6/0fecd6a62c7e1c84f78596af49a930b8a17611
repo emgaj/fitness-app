@@ -1,0 +1,33 @@
+context/changes/curated-video-catalogue/plan.md
+  s_3411fb464b6c9d::t_32557253c04c1c 327,331,337-341,345-347
+scripts/rls-check.mjs
+  s_3411fb464b6c9d::t_32101a9f2e89cc 1-2,28-31,49-50,68-69,128-161,433-505,524,532
+src/db/database.types.ts
+  s_3411fb464b6c9d::t_53431dd3412bab 85-149,164-165,292-293
+scripts/rls-catalog.sql
+  s_108e4647693fda::t_0d4558dfc2f5ca 1-10,12-15,22,25-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d60fecd6a62c7e1c84f78596af49a930b8a17611",
+  "prompts": {},
+  "sessions": {
+    "s_108e4647693fda": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a95ebaff5652d2419",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_3411fb464b6c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25c07369-b241-4c62-880a-7f6dd3036447",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
