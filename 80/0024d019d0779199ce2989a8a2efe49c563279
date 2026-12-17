@@ -1,0 +1,21 @@
+context/archive/2026-12-17-curated-video-catalogue/change.md
+  s_3411fb464b6c9d::t_bbc559df06813d 4,7
+context/foundation/roadmap.md
+  s_3411fb464b6c9d::t_ff26560ed94fb4 42-52,119,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "800024d019d0779199ce2989a8a2efe49c563279",
+  "prompts": {},
+  "sessions": {
+    "s_3411fb464b6c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25c07369-b241-4c62-880a-7f6dd3036447",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
