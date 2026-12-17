@@ -1,0 +1,33 @@
+.github/workflows/ci.yml
+  s_3411fb464b6c9d::t_43baf1d4c7efa0 51-52
+AGENTS.md
+  s_3411fb464b6c9d::t_51368527864a72 21,29
+context/changes/curated-video-catalogue/catalogue-worksheet.md
+  s_3411fb464b6c9d::t_972b5ab499c925 18-25,28-54,62-72
+context/changes/curated-video-catalogue/plan.md
+  s_3411fb464b6c9d::t_130d41568af330 353-355,359-362,368-371,376-378
+context/foundation/roadmap.md
+  s_3411fb464b6c9d::t_9e21a509019b1d 117
+package.json
+  s_3411fb464b6c9d::t_dc70c8763bfe89 15
+context/changes/curated-video-catalogue/change.md
+  s_3411fb464b6c9d::t_749b547b135670 12-16
+scripts/catalogue-check.mjs
+  s_3411fb464b6c9d::t_773e5f64b1c038 1-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3d9498011c324b08299ac3d0ac6c79f5223e3286",
+  "prompts": {},
+  "sessions": {
+    "s_3411fb464b6c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25c07369-b241-4c62-880a-7f6dd3036447",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
