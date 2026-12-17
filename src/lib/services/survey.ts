@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
+import { isValidTimezone } from "@/lib/services/todays-pick";
 import {
   NO_PREFERENCE,
   SURVEY_ACTIVITY_LEVELS,
@@ -8,7 +9,6 @@ import {
   SURVEY_SESSION_MINUTES,
   WEEKDAY_ORDER,
   type SurveyActivityLevel,
-  type SurveyAnswers,
   type SurveyExperience,
   type SurveyGoal,
   type SurveySessionMinutes,
@@ -99,11 +99,12 @@ export function parseSurveySubmission(form: FormData, trainerIds: ReadonlySet<st
       session_minutes: sessionMinutes,
       impact_allowed: impactAllowed,
       preferred_trainers: readPreferredTrainers(form, trainerIds),
+      timezone: readTimezone(form),
     },
   };
 }
 
-export async function saveSurveyAnswers(supabase: SupabaseClient<Database>, userId: string, answers: SurveyAnswers) {
+export async function saveSurveyAnswers(supabase: SupabaseClient<Database>, userId: string, answers: SurveySubmission) {
   return supabase
     .from("profiles")
     .update({
@@ -116,6 +117,7 @@ export async function saveSurveyAnswers(supabase: SupabaseClient<Database>, user
       session_minutes: answers.session_minutes,
       impact_allowed: answers.impact_allowed,
       preferred_trainers: answers.preferred_trainers,
+      timezone: answers.timezone,
       survey_version: 1,
       survey_completed_at: new Date().toISOString(),
     })
@@ -151,6 +153,17 @@ function readWeekdays(form: FormData, field: string): Weekday[] | null {
   }
 
   return WEEKDAY_ORDER.filter((day) => selected.has(day));
+}
+
+// The hidden field carries the browser's IANA zone. A missing or invalid value is saved as NULL (the dashboard
+// then falls back to FALLBACK_TIMEZONE) and never blocks the survey, so it records no validation error.
+export function readTimezone(form: FormData): string | null {
+  const value = form.get("timezone");
+  if (typeof value !== "string") {
+    return null;
+  }
+  const timezone = value.trim();
+  return isValidTimezone(timezone) ? timezone : null;
 }
 
 function readPreferredTrainers(form: FormData, trainerIds: ReadonlySet<string>): string[] {

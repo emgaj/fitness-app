@@ -28,6 +28,64 @@ export type Database = {
   };
   public: {
     Tables: {
+      day_proposals: {
+        Row: {
+          alt_1_video_id: string | null;
+          alt_2_video_id: string | null;
+          created_at: string;
+          generated_at: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          local_date: string;
+          pick_video_id: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          user_id: string;
+        };
+        Insert: {
+          alt_1_video_id?: string | null;
+          alt_2_video_id?: string | null;
+          created_at?: string;
+          generated_at?: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          local_date: string;
+          pick_video_id: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          user_id: string;
+        };
+        Update: {
+          alt_1_video_id?: string | null;
+          alt_2_video_id?: string | null;
+          created_at?: string;
+          generated_at?: string;
+          intensity?: Database["public"]["Enums"]["workout_intensity"];
+          local_date?: string;
+          pick_video_id?: string;
+          type?: Database["public"]["Enums"]["workout_type"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "day_proposals_alt_1_video_id_fkey";
+            columns: ["alt_1_video_id"];
+            isOneToOne: false;
+            referencedRelation: "videos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "day_proposals_alt_2_video_id_fkey";
+            columns: ["alt_2_video_id"];
+            isOneToOne: false;
+            referencedRelation: "videos";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "day_proposals_pick_video_id_fkey";
+            columns: ["pick_video_id"];
+            isOneToOne: false;
+            referencedRelation: "videos";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           activity_last_month: Database["public"]["Enums"]["survey_activity_level"] | null;
@@ -43,6 +101,7 @@ export type Database = {
           strength_experience: Database["public"]["Enums"]["survey_experience"] | null;
           survey_completed_at: string | null;
           survey_version: number | null;
+          timezone: string | null;
           training_days: Database["public"]["Enums"]["weekday"][] | null;
           updated_at: string;
         };
@@ -60,6 +119,7 @@ export type Database = {
           strength_experience?: Database["public"]["Enums"]["survey_experience"] | null;
           survey_completed_at?: string | null;
           survey_version?: number | null;
+          timezone?: string | null;
           training_days?: Database["public"]["Enums"]["weekday"][] | null;
           updated_at?: string;
         };
@@ -77,6 +137,7 @@ export type Database = {
           strength_experience?: Database["public"]["Enums"]["survey_experience"] | null;
           survey_completed_at?: string | null;
           survey_version?: number | null;
+          timezone?: string | null;
           training_days?: Database["public"]["Enums"]["weekday"][] | null;
           updated_at?: string;
         };

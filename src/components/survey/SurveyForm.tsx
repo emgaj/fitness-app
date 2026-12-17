@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useSyncExternalStore } from "react";
 import { CircleAlert, Dumbbell } from "lucide-react";
 import { ServerError } from "@/components/auth/ServerError";
 import { SubmitButton } from "@/components/auth/SubmitButton";
@@ -93,6 +93,10 @@ const SESSION_MINUTES_LABELS: Record<SurveySessionMinutes, string> = {
 };
 
 export default function SurveyForm({ initialAnswers = {}, trainerOptions, serverError }: Props) {
+  // The hidden timezone field is rendered from React state, never written to the DOM by hand: a submit with
+  // validation errors re-renders the form, which would reset a hand-set value back to its defaultValue. The
+  // server snapshot is "" so hydration matches the server markup; the browser's zone replaces it right after.
+  const timezone = useSyncExternalStore(subscribeToNothing, browserTimezone, () => "");
   const trainerChoices = useMemo<Trainer[]>(
     () => [...trainerOptions, { id: NO_PREFERENCE, display_name: NO_PREFERENCE_LABEL }],
     [trainerOptions],
@@ -247,6 +251,7 @@ export default function SurveyForm({ initialAnswers = {}, trainerOptions, server
 
   return (
     <form method="POST" action="/api/survey" className="space-y-6" onSubmit={handleSubmit} noValidate>
+      <input type="hidden" name="timezone" value={timezone} />
       <ServerError message={serverError} />
 
       <div className="rounded-2xl border border-white/10 bg-white/10 p-4 text-white backdrop-blur-xl">
@@ -512,6 +517,20 @@ export default function SurveyForm({ initialAnswers = {}, trainerOptions, server
       </SubmitButton>
     </form>
   );
+}
+
+// The zone never changes while the page is open, so there is nothing to subscribe to.
+function subscribeToNothing(): () => void {
+  return () => undefined;
+}
+
+// The server validates the zone and saves NULL when it is missing or invalid, so a failure here is harmless.
+function browserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return "";
+  }
 }
 
 interface SurveySectionProps {

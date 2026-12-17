@@ -1,4 +1,5 @@
 import { Constants, type Enums, type Tables } from "@/db/database.types";
+import type { Slot, WeekSlot } from "@/lib/services/coaching-week";
 
 type Profile = Tables<"profiles">;
 
@@ -20,7 +21,10 @@ export interface SurveyAnswers {
   preferred_trainers: NonNullable<Profile["preferred_trainers"]>;
 }
 
-export type SurveySubmission = SurveyAnswers;
+// The browser's IANA zone, captured by the survey's hidden field. NULL when it is missing or invalid.
+export interface SurveySubmission extends SurveyAnswers {
+  timezone: string | null;
+}
 
 export const SURVEY_BLOCKING_FIELDS = [
   "goal",
@@ -47,3 +51,26 @@ export type CatalogueVideo = Pick<
 >;
 
 export const NO_PREFERENCE = "no_preference";
+
+export interface TodayProposal {
+  id: string;
+  title: string;
+  url: string;
+  duration_minutes: number;
+  trainer_display_name: string;
+}
+
+export type TodayWeek = Record<Weekday, WeekSlot>;
+
+export type TodayResult =
+  | { kind: "survey_incomplete" }
+  | { kind: "error" }
+  | {
+      kind: "training_day";
+      date: string;
+      slot: Slot;
+      pick: TodayProposal;
+      alternatives: TodayProposal[];
+      week: TodayWeek;
+    }
+  | { kind: "rest_day"; date: string; next: { weekday: Weekday; slot: Slot }; week: TodayWeek };

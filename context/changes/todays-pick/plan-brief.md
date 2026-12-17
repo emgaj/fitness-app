@@ -23,7 +23,7 @@ On a training day, `/dashboard` shows `Today`, the slot (e.g. `Cardio · moderat
 | Rule scope | Port template + gates only (T1–T4, G1–G5), `w = 1` | Only these can change today's output while history is empty |
 | Test runner | Vitest, `npm test`, CI step | First real product logic, as AGENTS.md requires |
 | No repeat | Yesterday's stored pick is excluded from all three of today's proposals; alternatives may repeat | Never empties a slot, and matches US-01's wording |
-| Ranking | Duration fit → preferred trainer → least recently proposed → id | PRD order (trainer preference is a tie-breaker); rotation adds variety without randomness |
+| Ranking | Duration fit (yes/no) → preferred trainer → least recently proposed → id | PRD order (trainer preference is a tie-breaker); rotation adds variety without randomness |
 | Non-training day | Rest note with the next planned day; no videos | Never blank, and doesn't pre-empt S-06's paths |
 | Week view | Mon–Sun strip of slots; videos only for today | Covers FR-005 without picking future videos early |
 | Opening a video | Link out in a new tab, nothing recorded | One click; respects the no-playback-tracking non-goal |
@@ -66,7 +66,7 @@ There are two pure modules. `coaching-week.ts` maps answers and `w` to a week of
 ## Open Risks & Assumptions
 
 - The catalogue tags were set from titles, not by watching the videos (F-03). A mistagged video shows up as a wrong-slot pick until someone checks it by watching.
-- No video is ≤ 20 min and the intense slots have none ≤ 30 min, so short-session people get the shortest available, not a fit.
+- No video is ≤ 20 min and the intense slots have none ≤ 30 min, so short-session people get non-fitting videos, rotated like any others (length is not a sort key).
 - Existing profiles use `Europe/Warsaw` until they resubmit the survey.
 - `w = 1` means people who aren't regularly active get no intense sessions until S-03 can advance the progression week.
 

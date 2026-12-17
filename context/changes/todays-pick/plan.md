@@ -56,7 +56,7 @@ The rule is a pure function from profile answers and `w` to a week of slots, por
 | Q3 | Rule scope | Port T1–T4 + G1–G5 only; `w = 1` |
 | Q4 | Test runner | Vitest, `npm test`, CI step |
 | Q5 | No repeat | Yesterday's (previous calendar day's) stored pick is excluded from **all three** of today's proposals; yesterday's alternatives may reappear; no stored row for yesterday → nothing excluded |
-| Q6 | Ranking | Hard filters: active, slot match, `high_impact = false` when `impact_allowed = false`, not yesterday's pick. Then sort by: 1) fits `session_minutes` (if none fit, shortest first), 2) preferred trainer, 3) least recently proposed to this person (never proposed first), 4) video id. First = pick, next two = alternatives |
+| Q6 | Ranking | Hard filters: active, slot match, `high_impact = false` when `impact_allowed = false`, not yesterday's pick. Then sort by: 1) fits `session_minutes` — a yes/no bucket; length is not a sort key, so videos that don't fit still rotate (changed from "if none fit, shortest first" during Phase 3), 2) preferred trainer, 3) least recently proposed to this person (never proposed first), 4) video id. First = pick, next two = alternatives |
 | Q7 | Non-training day | Rest note naming the next planned day and its slot; no videos |
 | Q8 | Week view | Mon–Sun strip of slots, today marked; videos only for today |
 | Q9 | Opening a video | Link to the catalogue URL, `target="_blank" rel="noopener noreferrer"`; nothing recorded |
@@ -359,27 +359,27 @@ The migration is additive (a new table and a nullable column), so no backfill is
 
 #### Automated
 
-- [x] 2.1 `npm run db:reset` applies all migrations cleanly
-- [x] 2.2 `npm run rls-check` passes, including the new `day_proposals` and `timezone` assertions
-- [x] 2.3 `npm run db:types` regenerates `src/db/database.types.ts` with `day_proposals` and `profiles.timezone`
-- [x] 2.4 `git show --stat HEAD` for the migration commit lists only the migration file
+- [x] 2.1 `npm run db:reset` applies all migrations cleanly — c45c1e8
+- [x] 2.2 `npm run rls-check` passes, including the new `day_proposals` and `timezone` assertions — c45c1e8
+- [x] 2.3 `npm run db:types` regenerates `src/db/database.types.ts` with `day_proposals` and `profiles.timezone` — c45c1e8
+- [x] 2.4 `git show --stat HEAD` for the migration commit lists only the migration file — c45c1e8
 
 #### Manual
 
-- [x] 2.5 In Supabase Studio (local), `day_proposals` shows RLS enabled and the expected policies
+- [x] 2.5 In Supabase Studio (local), `day_proposals` shows RLS enabled and the expected policies — c45c1e8
 
 ### Phase 3: Pick service and timezone capture
 
 #### Automated
 
-- [ ] 3.1 `npm test` passes, including the new `todays-pick` and survey-timezone tests
-- [ ] 3.2 `npm run lint` passes
-- [ ] 3.3 `npx astro check` passes
-- [ ] 3.4 `git diff --exit-code src/db/database.types.ts` is clean after `npm run db:types`
+- [x] 3.1 `npm test` passes, including the new `todays-pick` and survey-timezone tests
+- [x] 3.2 `npm run lint` passes
+- [x] 3.3 `npx astro check` passes
+- [x] 3.4 `git diff --exit-code src/db/database.types.ts` is clean after `npm run db:types`
 
 #### Manual
 
-- [ ] 3.5 After submitting the survey locally, `profiles.timezone` holds the browser's zone (e.g. `Europe/Warsaw`)
+- [x] 3.5 After submitting the survey locally, `profiles.timezone` holds the browser's zone (e.g. `Europe/Warsaw`)
 
 ### Phase 4: Dashboard UI
 
