@@ -12,7 +12,7 @@ const { week, today } = Astro.props;
 ---
 
 <section class="mt-8">
-  <h2 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">This week</h2>
+  <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">This week</h3>
   <ol class="grid grid-cols-7 gap-1.5">
     {WEEKDAY_ORDER.map((day) => {
       const planned = week[day];

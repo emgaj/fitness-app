@@ -22,7 +22,7 @@ const { today } = Astro.props;
       </div>
       {today.alternatives.length > 0 && (
         <div class="mt-6">
-          <h2 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">Or try one of these</h2>
+          <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">Or try one of these</h3>
           <ul class="flex flex-col gap-3">
             {today.alternatives.map((video) => (
               <li>

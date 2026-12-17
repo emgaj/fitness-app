@@ -154,7 +154,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Parallel with:** —
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** Separated from `S-04` deliberately: this slice only captures the fact, it does not yet react to it, so it can ship and be verified while the counterbalancing map is still being written. It is the input the whole adaptation story starves without — the PRD notes nobody returns to the app right after training, which is why the question is asked on the next visit rather than after the workout. The MVP records a day without a session but does not react to it; that restraint is a PRD non-goal, not an oversight.
+- **Risk:** Separated from `S-04` deliberately: this slice only captures the fact, it does not yet react to it, so it can ship and be verified while the counterbalancing map is still being written. It is the input the whole adaptation story starves without — the PRD notes nobody returns to the app right after training, which is why the question is asked on the next visit rather than after the workout. The MVP records a day without a session but does not react to it; that restraint is a PRD non-goal, not an oversight. Note from the S-02 review (F10): owners can UPDATE every column of their own `day_proposals` rows through the API, so this slice must not treat those rows as trustworthy evidence — tighten the grants (column-level or an RPC) before relying on them.
 - **Status:** proposed
 
 ### S-04: The rest of the week responds to what was done
@@ -167,7 +167,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - What is the counterbalancing map, concretely — what counts as a run of one type, and what should each pattern be answered with? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
-- **Risk:** The PRD's own test of whether the product works ("a plan that never changes in response to what actually happened has not proven the product"), so getting it wrong is not a cosmetic failure. Two properties are easy to violate and worth stating up front: the change follows from the running balance across the week, not only from yesterday's session; and replanning runs forward only.
+- **Risk:** The PRD's own test of whether the product works ("a plan that never changes in response to what actually happened has not proven the product"), so getting it wrong is not a cosmetic failure. Two properties are easy to violate and worth stating up front: the change follows from the running balance across the week, not only from yesterday's session; and replanning runs forward only. Note from the S-02 review (F10): owners can UPDATE every column of their own `day_proposals` rows through the API, so this slice must not treat those rows as trustworthy evidence — tighten the grants (column-level or an RPC) before relying on them.
 - **Status:** proposed
 
 ### S-05: A person logs a workout the app did not propose

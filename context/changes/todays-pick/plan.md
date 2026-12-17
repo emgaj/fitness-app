@@ -60,7 +60,9 @@ The rule is a pure function from profile answers and `w` to a week of slots, por
 | Q7 | Non-training day | Rest note naming the next planned day and its slot; no videos |
 | Q8 | Week view | Mon–Sun strip of slots, today marked; videos only for today |
 | Q9 | Opening a video | Link to the catalogue URL, `target="_blank" rel="noopener noreferrer"`; nothing recorded |
-| Q10 | Survey edit | If `profiles.survey_completed_at` is later than today's row's `generated_at`, rebuild today's row on the next open; earlier rows are never touched |
+| Q10 | Survey edit | If `profiles.survey_completed_at` is later than today's row's `generated_at`, rebuild today's row on the next open; earlier rows are never touched. Review F1 widened this: a stored row whose slot no longer matches today's slot is rebuilt too |
+
+> Addendum (impl review F8): Phase 4 added `src/lib/copy.ts`, a shared module for approved labels — `WEEKDAY_LABELS` (moved unchanged from `SurveyForm.tsx`), `WEEKDAY_NAMES` and `slotLine()`. It holds no new copy.
 
 ### Approved copy
 
@@ -231,7 +233,7 @@ Pure video ranking, local-date computation, timezone capture in the survey, and 
 
 **Contract**: The test cases are:
 - **Q5:** yesterday's pick is absent from all three proposals in the same slot; yesterday's alternatives may appear; no row for yesterday excludes nothing.
-- **Q6:** a video that fits `session_minutes` outranks one that doesn't; with no fitting video, the shortest ranks first; `60_plus` treats every video as fitting; a preferred trainer breaks a tie only after fit; never-proposed outranks proposed, and older outranks newer; id breaks the final tie; `impact_allowed = false` excludes `high_impact` videos.
+- **Q6:** a video that fits `session_minutes` outranks one that doesn't; fit is a yes/no bucket, so length does not order videos that don't fit and they rotate (Q6 as revised in Phase 3); `60_plus` treats every video as fitting; a preferred trainer breaks a tie only after fit; never-proposed outranks proposed, and older outranks newer; id breaks the final tie; `impact_allowed = false` excludes `high_impact` videos.
 - **Q2:** `localDate` around midnight for two different zones; an invalid zone falls back to Europe/Warsaw.
 - **Timezone parsing:** a valid zone, an invalid zone and a missing value.
 

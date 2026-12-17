@@ -117,7 +117,8 @@ export async function saveSurveyAnswers(supabase: SupabaseClient<Database>, user
       session_minutes: answers.session_minutes,
       impact_allowed: answers.impact_allowed,
       preferred_trainers: answers.preferred_trainers,
-      timezone: answers.timezone,
+      // A missing or invalid zone (e.g. submitted before hydration) keeps the stored one rather than clearing it.
+      ...(answers.timezone !== null && { timezone: answers.timezone }),
       survey_version: 1,
       survey_completed_at: new Date().toISOString(),
     })

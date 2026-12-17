@@ -280,10 +280,27 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   const videos: VideoWithTrainer[] = videosResult.data;
   const rows = rowsResult.data;
   const todayRow = rows.find((row) => row.local_date === date);
-  // Q10: a survey saved after today's row was generated rebuilds it; earlier rows are never touched.
-  const stale = todayRow !== undefined && Date.parse(profile.survey_completed_at) > Date.parse(todayRow.generated_at);
+  const byId = new Map(videos.map((video) => [video.id, video]));
+  const { type, intensity } = slotToCatalogue(todaySlot.slot);
+  // Q10: a survey saved after today's row was generated rebuilds it, and so does a stored slot that no longer
+  // matches today's slot (review F1: once the progression week or the template changes, the slot line and
+  // the videos must not disagree) or a stored video that has since been retired (review F6). Earlier rows
+  // are never touched.
+  const stale =
+    todayRow !== undefined &&
+    (Date.parse(profile.survey_completed_at) > Date.parse(todayRow.generated_at) ||
+      todayRow.type !== type ||
+      todayRow.intensity !== intensity ||
+      [todayRow.pick_video_id, todayRow.alt_1_video_id, todayRow.alt_2_video_id].some(
+        (id) => id !== null && byId.get(id)?.is_active !== true,
+      ));
 
-  if (!todayRow || stale) {
+  // A fresh row is rendered as read; only a write needs the read-back (review F2).
+  let storedRow: Pick<DayProposalRow, "pick_video_id" | "alt_1_video_id" | "alt_2_video_id"> | undefined = stale
+    ? undefined
+    : todayRow;
+
+  if (!storedRow) {
     const { excludeVideoId, lastProposedOn } = proposalHistory(rows, date);
     const ranked = rankVideos({
       slot: todaySlot.slot,
@@ -298,7 +315,6 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
     if (ranked.length === 0) return { kind: "error" };
     const [pick, ...alternatives] = ranked.slice(0, MAX_PROPOSALS).map((video) => video.id);
 
-    const { type, intensity } = slotToCatalogue(todaySlot.slot);
     const proposal = {
       type,
       intensity,
@@ -316,7 +332,8 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
           .update(proposal)
           .eq("user_id", userId)
           .eq("local_date", date)
-          .lt("generated_at", profile.survey_completed_at)
+          // Only the row this request read: a racing tab that rebuilt first leaves this update a no-op.
+          .eq("generated_at", todayRow.generated_at)
       : await supabase
           .from("day_proposals")
           .upsert(
@@ -324,17 +341,17 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
             { onConflict: "user_id,local_date", ignoreDuplicates: true },
           );
     if (writeError) return { kind: "error" };
+
+    const { data: rereadRow, error: readError } = await supabase
+      .from("day_proposals")
+      .select("pick_video_id, alt_1_video_id, alt_2_video_id")
+      .eq("user_id", userId)
+      .eq("local_date", date)
+      .single();
+    if (readError) return { kind: "error" };
+    storedRow = rereadRow;
   }
 
-  const { data: storedRow, error: readError } = await supabase
-    .from("day_proposals")
-    .select("pick_video_id, alt_1_video_id, alt_2_video_id")
-    .eq("user_id", userId)
-    .eq("local_date", date)
-    .single();
-  if (readError) return { kind: "error" };
-
-  const byId = new Map(videos.map((video) => [video.id, video]));
   const pick = toProposal(byId.get(storedRow.pick_video_id));
   if (!pick) return { kind: "error" };
 
