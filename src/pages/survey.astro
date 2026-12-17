@@ -13,13 +13,16 @@ const { supabase, user } = Astro.locals;
 if (!supabase) {
   error ??= "Supabase is not configured. Saved survey answers cannot be loaded right now.";
 } else if (user) {
-  const { data, error: loadError } = await supabase
-    .from("profiles")
-    .select(
-      "goal, activity_last_month, cardio_experience, strength_experience, training_days, intense_days, session_minutes, impact_allowed, preferred_trainers",
-    )
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data, error: loadError }, trainers] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(
+        "goal, activity_last_month, cardio_experience, strength_experience, training_days, intense_days, session_minutes, impact_allowed, preferred_trainers",
+      )
+      .eq("id", user.id)
+      .maybeSingle(),
+    listTrainers(supabase),
+  ]);
 
   if (loadError) {
     error ??= "We could not load your saved survey answers. You can still submit the form.";
@@ -37,7 +40,6 @@ if (!supabase) {
     };
   }
 
-  const trainers = await listTrainers(supabase);
   if ("error" in trainers) {
     error ??= "We could not load the trainer list. You can still submit the form without choosing a trainer.";
   } else {

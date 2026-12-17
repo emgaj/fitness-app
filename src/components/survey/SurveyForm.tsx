@@ -118,6 +118,12 @@ export default function SurveyForm({ initialAnswers = {}, trainerOptions, server
     getInitialTrainerSelection(initialAnswers.preferred_trainers, trainerOptions),
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  // Without a trainer list the saved trainers cannot be shown, so they are resubmitted unchanged
+  // unless the person picks "No preference" on purpose.
+  const keptSavedTrainers =
+    trainerOptions.length === 0 && !preferredTrainers.includes(NO_PREFERENCE)
+      ? (initialAnswers.preferred_trainers ?? []).filter((trainerId) => trainerId !== NO_PREFERENCE)
+      : [];
 
   const completedRequiredSections = useMemo(() => {
     const completed = [
@@ -486,6 +492,9 @@ export default function SurveyForm({ initialAnswers = {}, trainerOptions, server
               />
             ))}
           </div>
+          {keptSavedTrainers.map((trainerId) => (
+            <input key={trainerId} type="hidden" name="preferred_trainers" value={trainerId} />
+          ))}
         </CheckboxQuestion>
       </SurveySection>
 

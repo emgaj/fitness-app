@@ -23,6 +23,13 @@ owner on 2026-12-17. Tags were not set by watching the videos; rows noted "spot-
 least certain. Titles and lengths are as published on YouTube on 2026-12-17; every link was
 confirmed to resolve that day. Pipes in titles are escaped as `\|`.
 
+What check 4.6 covered (implementation review, 2026-12-17): every link opens the named video,
+and its length matches the published length (both verified automatically). The product owner
+spot-checked videos by hand. Intensity and high-impact tags were set from titles and the
+trainers' own labels; the rubric's talk test and its "alternative shown on screen" rule have not
+been checked by watching every video. Watch-checking the tags is carried to S-02, the first
+slice that depends on them.
+
 ## Videos
 
 | id                              | trainer_id      | title                                                                                                   | url                                         | duration_minutes | type     | intensity | high_impact | notes                                |
@@ -66,7 +73,7 @@ Count only rows with `high_impact = false`. Every slot needs at least 3.
 | strength · moderate | 4                      | 3      |
 | strength · intense  | 3                      | 3      |
 
-Each trainer also needs at least one video: Caroline Girvan 10, Codziennie Fit 15 (25 in total).
+Each trainer also needs at least one video: Caroline Girvan 11, Codziennie Fit 14 (25 in total).
 
 Short videos are thin: 3 videos are 25 minutes or less and 7 are 30 or less, none of them in the
 intense slots. Noted for S-02.

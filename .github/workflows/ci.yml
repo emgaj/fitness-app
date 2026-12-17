@@ -33,6 +33,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Pinned: Supabase CLI v3 rejects [inbucket] in supabase/config.toml. Upgrade the local CLI, move it to [local_smtp], then lift this pin.
       - uses: supabase/setup-cli@v1
         with:
           version: 2.117.0
