@@ -1,9 +1,12 @@
 ---
 import SurveyForm, { type SurveyFormInitialAnswers } from "@/components/survey/SurveyForm";
 import Layout from "@/layouts/Layout.astro";
+import { listTrainers } from "@/lib/services/catalogue";
+import type { Trainer } from "@/types";
 
 let error = Astro.url.searchParams.get("error");
 let initialAnswers: SurveyFormInitialAnswers = {};
+let trainerOptions: Trainer[] = [];
 
 const { supabase, user } = Astro.locals;
 
@@ -33,6 +36,13 @@ if (!supabase) {
       preferred_trainers: data.preferred_trainers,
     };
   }
+
+  const trainers = await listTrainers(supabase);
+  if ("error" in trainers) {
+    error ??= "We could not load the trainer list. You can still submit the form without choosing a trainer.";
+  } else {
+    trainerOptions = trainers.data;
+  }
 }
 ---
 
@@ -45,7 +55,7 @@ if (!supabase) {
         </h1>
       </div>
 
-      <SurveyForm initialAnswers={initialAnswers} serverError={error} client:load />
+      <SurveyForm initialAnswers={initialAnswers} trainerOptions={trainerOptions} serverError={error} client:load />
     </div>
   </main>
 </Layout>

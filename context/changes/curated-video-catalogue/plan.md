@@ -334,32 +334,32 @@ The survey adds one small query (2 rows). The catalogue (~20–24 rows) is small
 
 #### Automated
 
-- [x] 2.1 Migrations apply cleanly from scratch
-- [x] 2.2 Generated types are current
-- [x] 2.3 RLS check passes, including the new catalogue assertions
-- [x] 2.4 Type check and lint pass
-- [x] 2.5 Week check still passes
+- [x] 2.1 Migrations apply cleanly from scratch — d60fecd
+- [x] 2.2 Generated types are current — d60fecd
+- [x] 2.3 RLS check passes, including the new catalogue assertions — d60fecd
+- [x] 2.4 Type check and lint pass — d60fecd
+- [x] 2.5 Week check still passes — d60fecd
 
 #### Manual
 
-- [x] 2.6 Local Supabase Studio shows exactly the two trainer rows and an empty videos table
-- [x] 2.7 rls-catalog.sql output shows only a select grant to authenticated and the expected policies
-- [x] 2.8 The migration commit contains only the migration file
+- [x] 2.6 Local Supabase Studio shows exactly the two trainer rows and an empty videos table — d60fecd
+- [x] 2.7 rls-catalog.sql output shows only a select grant to authenticated and the expected policies — d60fecd
+- [x] 2.8 The migration commit contains only the migration file — d60fecd
 
 ### Phase 3: Survey reads trainers from the database
 
 #### Automated
 
-- [ ] 3.1 No reference to the provisional list remains
-- [ ] 3.2 Type check, lint and build pass
-- [ ] 3.3 Auth smoke test passes against a running server
+- [x] 3.1 No reference to the provisional list remains
+- [x] 3.2 Type check, lint and build pass
+- [x] 3.3 Auth smoke test passes against a running server
 
 #### Manual
 
-- [ ] 3.4 The survey lists trainers from the database and pre-checks a saved selection
-- [ ] 3.5 Saving stores the selected trainer id, or no_preference when none is selected
-- [ ] 3.6 A failing trainers query shows both confirmed messages
-- [ ] 3.7 The Phase 2 migration is applied to the hosted project before this phase is pushed
+- [x] 3.4 The survey lists trainers from the database and pre-checks a saved selection
+- [x] 3.5 Saving stores the selected trainer id, or no_preference when none is selected
+- [x] 3.6 A failing trainers query shows both confirmed messages
+- [x] 3.7 The Phase 2 migration is applied to the hosted project before this phase is pushed
 
 ### Phase 4: Load your videos and check coverage
 

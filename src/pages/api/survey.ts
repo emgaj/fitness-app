@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { listTrainers } from "@/lib/services/catalogue";
 import { parseSurveySubmission, saveSurveyAnswers } from "@/lib/services/survey";
 import { SURVEY_BLOCKING_FIELDS } from "@/types";
 
@@ -20,7 +21,14 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/survey?error=${encodeURIComponent("Survey submission could not be read.")}`);
   }
 
-  const parsed = parseSurveySubmission(form);
+  const trainers = await listTrainers(supabase);
+  if ("error" in trainers) {
+    return context.redirect(
+      `/survey?error=${encodeURIComponent("We could not check the trainer list, so the survey was not saved. Please try again.")}`,
+    );
+  }
+
+  const parsed = parseSurveySubmission(form, new Set(trainers.data.map((trainer) => trainer.id)));
   if (!parsed.success) {
     const message =
       SURVEY_BLOCKING_FIELDS.map((field) => parsed.errors[field]).find(Boolean) ?? "Survey submission is invalid.";

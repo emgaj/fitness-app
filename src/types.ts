@@ -39,11 +39,11 @@ export const SURVEY_ACTIVITY_LEVELS = Constants.public.Enums.survey_activity_lev
 export const SURVEY_EXPERIENCE_LEVELS = Constants.public.Enums.survey_experience;
 export const SURVEY_SESSION_MINUTES = Constants.public.Enums.survey_session_minutes;
 
-// Provisional survey trainer vocabulary owned by F-03 curated-video-catalogue; replace it there.
-export const SURVEY_TRAINER_OPTIONS = [
-  { id: "caroline_girvan", label: "Caroline Girvan" },
-  { id: "codziennie_fit", label: "CodziennieFit" },
-  { id: "no_preference", label: "No preference" },
-] as const;
+export type Trainer = Pick<Tables<"trainers">, "id" | "display_name">;
 
-export type SurveyTrainerId = (typeof SURVEY_TRAINER_OPTIONS)[number]["id"];
+export type CatalogueVideo = Pick<
+  Tables<"videos">,
+  "id" | "trainer_id" | "title" | "url" | "duration_minutes" | "type" | "intensity" | "high_impact"
+>;
+
+export const NO_PREFERENCE = "no_preference";

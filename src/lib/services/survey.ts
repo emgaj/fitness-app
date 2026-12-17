@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
 import {
+  NO_PREFERENCE,
   SURVEY_ACTIVITY_LEVELS,
   SURVEY_EXPERIENCE_LEVELS,
   SURVEY_GOALS,
   SURVEY_SESSION_MINUTES,
-  SURVEY_TRAINER_OPTIONS,
   WEEKDAY_ORDER,
   type SurveyActivityLevel,
   type SurveyAnswers,
@@ -13,7 +13,6 @@ import {
   type SurveyGoal,
   type SurveySessionMinutes,
   type SurveySubmission,
-  type SurveyTrainerId,
   type Weekday,
 } from "@/types";
 
@@ -22,13 +21,7 @@ type SurveyValidationErrors = Partial<Record<keyof SurveySubmission, string>>;
 type ParseSurveyResult =
   { success: true; answers: SurveySubmission } | { success: false; errors: SurveyValidationErrors };
 
-const NO_PREFERENCE: SurveyTrainerId = "no_preference";
-const TRAINER_IDS = new Set<SurveyTrainerId>(SURVEY_TRAINER_OPTIONS.map((trainer) => trainer.id));
-const REAL_TRAINER_IDS = SURVEY_TRAINER_OPTIONS.filter((trainer) => trainer.id !== NO_PREFERENCE).map(
-  (trainer) => trainer.id,
-);
-
-export function parseSurveySubmission(form: FormData): ParseSurveyResult {
+export function parseSurveySubmission(form: FormData, trainerIds: ReadonlySet<string>): ParseSurveyResult {
   const errors: SurveyValidationErrors = {};
 
   const goal = readEnumValue<SurveyGoal>(form, "goal", SURVEY_GOALS);
@@ -105,7 +98,7 @@ export function parseSurveySubmission(form: FormData): ParseSurveyResult {
       intense_days: intenseDays,
       session_minutes: sessionMinutes,
       impact_allowed: impactAllowed,
-      preferred_trainers: readPreferredTrainers(form),
+      preferred_trainers: readPreferredTrainers(form, trainerIds),
     },
   };
 }
@@ -160,14 +153,15 @@ function readWeekdays(form: FormData, field: string): Weekday[] | null {
   return WEEKDAY_ORDER.filter((day) => selected.has(day));
 }
 
-function readPreferredTrainers(form: FormData): string[] {
-  const selected = new Set<SurveyTrainerId>();
+function readPreferredTrainers(form: FormData, trainerIds: ReadonlySet<string>): string[] {
+  const selected = new Set<string>();
   form.getAll("preferred_trainers").forEach((value) => {
-    if (typeof value === "string" && TRAINER_IDS.has(value as SurveyTrainerId)) {
-      selected.add(value as SurveyTrainerId);
+    if (typeof value === "string" && value !== NO_PREFERENCE && trainerIds.has(value)) {
+      selected.add(value);
     }
   });
 
-  const trainers = REAL_TRAINER_IDS.filter((trainer) => selected.has(trainer));
+  // Keep the order of the loaded trainer list so a saved selection is stable across submissions.
+  const trainers = [...trainerIds].filter((trainer) => selected.has(trainer));
   return trainers.length > 0 ? trainers : [NO_PREFERENCE];
 }

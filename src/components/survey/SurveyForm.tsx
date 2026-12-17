@@ -9,19 +9,19 @@ import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import {
+  NO_PREFERENCE,
   SURVEY_ACTIVITY_LEVELS,
   SURVEY_BLOCKING_FIELDS,
   SURVEY_EXPERIENCE_LEVELS,
   SURVEY_GOALS,
   SURVEY_SESSION_MINUTES,
-  SURVEY_TRAINER_OPTIONS,
   WEEKDAY_ORDER,
   type SurveyActivityLevel,
   type SurveyAnswers,
   type SurveyExperience,
   type SurveyGoal,
   type SurveySessionMinutes,
-  type SurveyTrainerId,
+  type Trainer,
   type Weekday,
 } from "@/types";
 
@@ -31,6 +31,7 @@ export type SurveyFormInitialAnswers = Partial<{
 
 interface Props {
   initialAnswers?: SurveyFormInitialAnswers;
+  trainerOptions: Trainer[];
   serverError?: string | null;
 }
 
@@ -38,7 +39,7 @@ type BlockingField = (typeof SURVEY_BLOCKING_FIELDS)[number];
 type FieldErrors = Partial<Record<BlockingField, string>>;
 type ImpactAllowedValue = "" | "true" | "false";
 
-const NO_PREFERENCE: SurveyTrainerId = "no_preference";
+const NO_PREFERENCE_LABEL = "No preference";
 const REQUIRED_SECTION_COUNT = 4;
 
 const QUESTION_TEXT = {
@@ -91,7 +92,12 @@ const SESSION_MINUTES_LABELS: Record<SurveySessionMinutes, string> = {
   "60_plus": "60 minutes or more",
 };
 
-export default function SurveyForm({ initialAnswers = {}, serverError }: Props) {
+export default function SurveyForm({ initialAnswers = {}, trainerOptions, serverError }: Props) {
+  const trainerChoices = useMemo<Trainer[]>(
+    () => [...trainerOptions, { id: NO_PREFERENCE, display_name: NO_PREFERENCE_LABEL }],
+    [trainerOptions],
+  );
+
   const [goal, setGoal] = useState<SurveyGoal | "">(initialAnswers.goal ?? "weight_loss");
   const [activityLastMonth, setActivityLastMonth] = useState<SurveyActivityLevel | "">(
     initialAnswers.activity_last_month ?? "",
@@ -108,8 +114,8 @@ export default function SurveyForm({ initialAnswers = {}, serverError }: Props) 
   const [impactAllowed, setImpactAllowed] = useState<ImpactAllowedValue>(
     getInitialImpactAllowed(initialAnswers.impact_allowed),
   );
-  const [preferredTrainers, setPreferredTrainers] = useState<SurveyTrainerId[]>(
-    getInitialTrainerSelection(initialAnswers.preferred_trainers),
+  const [preferredTrainers, setPreferredTrainers] = useState<string[]>(() =>
+    getInitialTrainerSelection(initialAnswers.preferred_trainers, trainerOptions),
   );
   const [errors, setErrors] = useState<FieldErrors>({});
 
@@ -220,7 +226,7 @@ export default function SurveyForm({ initialAnswers = {}, serverError }: Props) 
     clearError("intense_days");
   }
 
-  function updatePreferredTrainer(trainerId: SurveyTrainerId, checked: boolean) {
+  function updatePreferredTrainer(trainerId: string, checked: boolean) {
     setPreferredTrainers((current) => {
       if (trainerId === NO_PREFERENCE) {
         return checked ? [NO_PREFERENCE] : [];
@@ -228,7 +234,7 @@ export default function SurveyForm({ initialAnswers = {}, serverError }: Props) 
 
       const withoutNoPreference = current.filter((id) => id !== NO_PREFERENCE);
       return checked
-        ? sortTrainers([...withoutNoPreference, trainerId])
+        ? sortTrainers([...withoutNoPreference, trainerId], trainerOptions)
         : withoutNoPreference.filter((id) => id !== trainerId);
     });
   }
@@ -466,13 +472,13 @@ export default function SurveyForm({ initialAnswers = {}, serverError }: Props) 
       >
         <CheckboxQuestion id="preferred_trainers" question={QUESTION_TEXT.preferred_trainers}>
           <div className="grid gap-3 sm:grid-cols-2">
-            {SURVEY_TRAINER_OPTIONS.map((trainer) => (
+            {trainerChoices.map((trainer) => (
               <CheckboxOption
                 key={trainer.id}
                 id={`preferred-trainer-${trainer.id}`}
                 name="preferred_trainers"
                 value={trainer.id}
-                label={trainer.label}
+                label={trainer.display_name}
                 checked={preferredTrainers.includes(trainer.id)}
                 onCheckedChange={(checked) => {
                   updatePreferredTrainer(trainer.id, checked);
@@ -669,29 +675,23 @@ function sortWeekdays(days: Weekday[]) {
   return WEEKDAY_ORDER.filter((day) => selected.has(day));
 }
 
-function sortTrainers(trainers: SurveyTrainerId[]) {
+function sortTrainers(trainers: string[], trainerOptions: Trainer[]) {
   const selected = new Set(trainers);
-  return SURVEY_TRAINER_OPTIONS.map((trainer) => trainer.id).filter((trainerId) => selected.has(trainerId));
+  return trainerOptions.map((trainer) => trainer.id).filter((trainerId) => selected.has(trainerId));
 }
 
-function getInitialTrainerSelection(values?: string[] | null): SurveyTrainerId[] {
+function getInitialTrainerSelection(values: string[] | null | undefined, trainerOptions: Trainer[]): string[] {
   if (!values) {
     return [];
   }
 
-  const selected = new Set<SurveyTrainerId>();
-  values.forEach((value) => {
-    if (isTrainerId(value)) {
-      selected.add(value);
-    }
-  });
-
-  const realTrainers = sortTrainers([...selected]).filter((trainerId) => trainerId !== NO_PREFERENCE);
+  // Ids that are no longer in the loaded trainer list are simply not pre-checked.
+  const realTrainers = sortTrainers(values, trainerOptions);
   if (realTrainers.length > 0) {
     return realTrainers;
   }
 
-  return selected.has(NO_PREFERENCE) ? [NO_PREFERENCE] : [];
+  return values.includes(NO_PREFERENCE) ? [NO_PREFERENCE] : [];
 }
 
 function getInitialImpactAllowed(value?: boolean | null): ImpactAllowedValue {
@@ -704,8 +704,4 @@ function getInitialImpactAllowed(value?: boolean | null): ImpactAllowedValue {
   }
 
   return "";
-}
-
-function isTrainerId(value: string): value is SurveyTrainerId {
-  return SURVEY_TRAINER_OPTIONS.some((trainer) => trainer.id === value);
 }
