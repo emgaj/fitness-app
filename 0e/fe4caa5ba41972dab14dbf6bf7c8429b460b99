@@ -1,0 +1,19 @@
+supabase/migrations/20261217160000_create_day_proposals_and_profile_timezone.sql
+  s_ce77cf688c16ab::t_09825009162184 1-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0efe4caa5ba41972dab14dbf6bf7c8429b460b99",
+  "prompts": {},
+  "sessions": {
+    "s_ce77cf688c16ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e56c280-fc2f-43e8-a710-09b8e50b71a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
