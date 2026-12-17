@@ -1,0 +1,29 @@
+context/changes/curated-video-catalogue/catalogue-worksheet.md
+  s_3411fb464b6c9d::t_eb7a22118ff7b3 1-36
+context/changes/curated-video-catalogue/change.md
+  s_3411fb464b6c9d::t_a97cdc9a83ff48 1-12
+context/changes/curated-video-catalogue/plan-brief.md
+  s_3411fb464b6c9d::t_0f10caede40cb0 1-72
+context/changes/curated-video-catalogue/plan.md
+  s_3411fb464b6c9d::t_6c41747f9ae0e1 1-379
+context/foundation/roadmap.md
+  s_3411fb464b6c9d::t_5d2eb209cec310 6,42-52,118
+context/foundation/video-catalogue-rubric.md
+  s_3411fb464b6c9d::t_4f85d56d0c1c10 1-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9f573e0826bf770e24738e50204c4e28dca1b1d4",
+  "prompts": {},
+  "sessions": {
+    "s_3411fb464b6c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "25c07369-b241-4c62-880a-7f6dd3036447",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
