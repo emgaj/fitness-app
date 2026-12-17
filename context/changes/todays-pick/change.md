@@ -1,7 +1,7 @@
 ---
 change_id: todays-pick
 title: Todays pick
-status: implementing
+status: implemented
 created: 2026-12-17
 updated: 2026-12-17
 archived_at: null

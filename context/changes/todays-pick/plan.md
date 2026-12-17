@@ -385,17 +385,17 @@ The migration is additive (a new table and a nullable column), so no backfill is
 
 #### Automated
 
-- [x] 4.1 `npm run lint` passes
-- [x] 4.2 `npx astro check` passes
-- [x] 4.3 `npm test` passes
-- [x] 4.4 `npm run build` passes
-- [x] 4.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local server
+- [x] 4.1 `npm run lint` passes — c3a04d9
+- [x] 4.2 `npx astro check` passes — c3a04d9
+- [x] 4.3 `npm test` passes — c3a04d9
+- [x] 4.4 `npm run build` passes — c3a04d9
+- [x] 4.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local server — c3a04d9
 
 #### Manual
 
-- [x] 4.6 On a training day the pick and two alternatives match today's slot, and `Start workout` opens the video in a new tab
-- [x] 4.7 Reloading the page shows the same three videos in the same order
-- [x] 4.8 Setting the local clock to the next day (or editing `local_date` of today's row to yesterday) excludes that pick from today's proposals when the slot repeats
-- [x] 4.9 Changing the survey so today is a non-training day shows `Rest day` with the next planned day; changing it back rebuilds today's row
-- [x] 4.10 The proposal is on screen within 2 seconds on `npm run preview` (DevTools: document response + render)
-- [x] 4.11 Only the approved copy appears on the page
+- [x] 4.6 On a training day the pick and two alternatives match today's slot, and `Start workout` opens the video in a new tab — c3a04d9
+- [x] 4.7 Reloading the page shows the same three videos in the same order — c3a04d9
+- [x] 4.8 Setting the local clock to the next day (or editing `local_date` of today's row to yesterday) excludes that pick from today's proposals when the slot repeats — c3a04d9
+- [x] 4.9 Changing the survey so today is a non-training day shows `Rest day` with the next planned day; changing it back rebuilds today's row — c3a04d9
+- [x] 4.10 The proposal is on screen within 2 seconds on `npm run preview` (DevTools: document response + render) — c3a04d9
+- [x] 4.11 Only the approved copy appears on the page — c3a04d9
