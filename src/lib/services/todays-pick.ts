@@ -1,6 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
-import { PROGRESSION_WEEK, slotToCatalogue, weekTemplate, type Slot } from "@/lib/services/coaching-week";
+import {
+  PROGRESSION_WEEK,
+  slotToCatalogue,
+  weekTemplate,
+  type CatalogueSlot,
+  type Slot,
+} from "@/lib/services/coaching-week";
 import {
   NO_PREFERENCE,
   SURVEY_BLOCKING_FIELDS,
@@ -166,6 +172,43 @@ export function rankVideos({
     });
 }
 
+export interface TodayRowActionInput {
+  todayRow: DayProposalRow | undefined;
+  surveyCompletedAt: string;
+  todaySlot: CatalogueSlot;
+  // The whole catalogue, retired videos included.
+  videosById: ReadonlyMap<string, CatalogueSlot & { is_active: boolean }>;
+}
+
+// Q1: the first open of the day creates the row. Q10: a survey saved later than the row was generated rebuilds
+// it. So does a stored slot that no longer matches today's slot (review F1: once the progression week or the
+// template changes, the slot line and the videos must not disagree), or a stored video that has since been
+// retired or removed (review F6) or re-tagged to another type or intensity. Anything else keeps the row, so
+// the plan survives a reload. An empty alternative is valid (Q6). Earlier rows are never touched.
+export function todayRowAction({
+  todayRow,
+  surveyCompletedAt,
+  todaySlot,
+  videosById,
+}: TodayRowActionInput): "create" | "rebuild" | "keep" {
+  if (!todayRow) return "create";
+
+  const matchesSlot = ({ type, intensity }: CatalogueSlot) =>
+    type === todaySlot.type && intensity === todaySlot.intensity;
+  const isUsable = (id: string) => {
+    const video = videosById.get(id);
+    return video !== undefined && video.is_active && matchesSlot(video);
+  };
+
+  const stale =
+    Date.parse(surveyCompletedAt) > Date.parse(todayRow.generated_at) ||
+    !matchesSlot(todayRow) ||
+    [todayRow.pick_video_id, todayRow.alt_1_video_id, todayRow.alt_2_video_id].some(
+      (id) => id !== null && !isUsable(id),
+    );
+  return stale ? "rebuild" : "keep";
+}
+
 type ProfileRow = Pick<
   Tables<"profiles">,
   (typeof SURVEY_BLOCKING_FIELDS)[number] | "preferred_trainers" | "timezone" | "survey_completed_at"
@@ -281,24 +324,17 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   const rows = rowsResult.data;
   const todayRow = rows.find((row) => row.local_date === date);
   const byId = new Map(videos.map((video) => [video.id, video]));
-  const { type, intensity } = slotToCatalogue(todaySlot.slot);
-  // Q10: a survey saved after today's row was generated rebuilds it, and so does a stored slot that no longer
-  // matches today's slot (review F1: once the progression week or the template changes, the slot line and
-  // the videos must not disagree) or a stored video that has since been retired (review F6). Earlier rows
-  // are never touched.
-  const stale =
-    todayRow !== undefined &&
-    (Date.parse(profile.survey_completed_at) > Date.parse(todayRow.generated_at) ||
-      todayRow.type !== type ||
-      todayRow.intensity !== intensity ||
-      [todayRow.pick_video_id, todayRow.alt_1_video_id, todayRow.alt_2_video_id].some(
-        (id) => id !== null && byId.get(id)?.is_active !== true,
-      ));
+  const catalogueSlot = slotToCatalogue(todaySlot.slot);
+  const action = todayRowAction({
+    todayRow,
+    surveyCompletedAt: profile.survey_completed_at,
+    todaySlot: catalogueSlot,
+    videosById: byId,
+  });
 
   // A fresh row is rendered as read; only a write needs the read-back (review F2).
-  let storedRow: Pick<DayProposalRow, "pick_video_id" | "alt_1_video_id" | "alt_2_video_id"> | undefined = stale
-    ? undefined
-    : todayRow;
+  let storedRow: Pick<DayProposalRow, "pick_video_id" | "alt_1_video_id" | "alt_2_video_id"> | undefined =
+    action === "keep" ? todayRow : undefined;
 
   if (!storedRow) {
     const { excludeVideoId, lastProposedOn } = proposalHistory(rows, date);
@@ -316,8 +352,7 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
     const [pick, ...alternatives] = ranked.slice(0, MAX_PROPOSALS).map((video) => video.id);
 
     const proposal = {
-      type,
-      intensity,
+      ...catalogueSlot,
       pick_video_id: pick,
       alt_1_video_id: alternatives.at(0) ?? null,
       alt_2_video_id: alternatives.at(1) ?? null,

@@ -6,9 +6,11 @@ import {
   previousDate,
   proposalHistory,
   rankVideos,
+  todayRowAction,
   weekdayOf,
   type DayProposalRow,
   type RankVideosInput,
+  type TodayRowActionInput,
 } from "@/lib/services/todays-pick";
 import type { CatalogueVideo } from "@/types";
 
@@ -159,6 +161,92 @@ describe("Q6: ranking", () => {
     expect(rank({ videos, sessionMinutes: "30" })).toEqual(
       rank({ videos: [...videos].reverse(), sessionMinutes: "30" }),
     );
+  });
+});
+
+describe("today's row: create, rebuild or keep", () => {
+  type StoredVideo = CatalogueVideo & { is_active: boolean };
+  const stored = (id: string, overrides: Partial<StoredVideo> = {}): StoredVideo => ({
+    ...video(id),
+    is_active: true,
+    ...overrides,
+  });
+  const catalogue = (...videos: StoredVideo[]) => new Map(videos.map((v) => [v.id, v]));
+
+  // A fresh row: generated after the survey, for today's slot, from three active videos of that slot.
+  const GENERATED_AT = "2026-12-17T06:00:00+00:00";
+  const freshRow: DayProposalRow = { ...row(TODAY, "v1", "v2", "v3"), generated_at: GENERATED_AT };
+  const action = (overrides: Partial<TodayRowActionInput> = {}) =>
+    todayRowAction({
+      todayRow: freshRow,
+      surveyCompletedAt: "2026-12-10T08:00:00+00:00",
+      todaySlot: { type: "cardio", intensity: "moderate" },
+      videosById: catalogue(stored("v1"), stored("v2"), stored("v3")),
+      ...overrides,
+    });
+
+  it("Q1: creates the row when there is none for today", () => {
+    expect(action({ todayRow: undefined })).toBe("create");
+  });
+
+  it("Q10: rebuilds when the survey was saved after the row was generated", () => {
+    expect(action({ surveyCompletedAt: "2026-12-17T06:00:01+00:00" })).toBe("rebuild");
+  });
+
+  it("Q10: keeps the row when the survey was saved before it was generated", () => {
+    expect(action({ surveyCompletedAt: "2026-12-17T05:59:59+00:00" })).toBe("keep");
+  });
+
+  it("Q10: keeps the row when the survey was saved at exactly the same time", () => {
+    expect(action({ surveyCompletedAt: GENERATED_AT })).toBe("keep");
+  });
+
+  it.each([
+    ["2026-12-17T06:00:00Z", "2026-12-17T06:00:00+00:00"],
+    ["2026-12-17T06:00:00+00:00", "2026-12-17T06:00:00Z"],
+  ])("Q10: compares instants, not text: survey %s, row %s", (surveyCompletedAt, generated_at) => {
+    expect(action({ surveyCompletedAt, todayRow: { ...freshRow, generated_at } })).toBe("keep");
+  });
+
+  it("F1: rebuilds when the stored type differs from today's slot", () => {
+    expect(action({ todayRow: { ...freshRow, type: "strength" } })).toBe("rebuild");
+  });
+
+  it("F1: rebuilds when the stored intensity differs from today's slot", () => {
+    expect(action({ todayRow: { ...freshRow, intensity: "intense" } })).toBe("rebuild");
+  });
+
+  describe.each([
+    ["pick", "v1"],
+    ["first alternative", "v2"],
+    ["second alternative", "v3"],
+  ])("a stored video in the %s position", (_position, id) => {
+    const others = ["v1", "v2", "v3"].filter((other) => other !== id).map((other) => stored(other));
+
+    it("F6: rebuilds when it was retired", () => {
+      expect(action({ videosById: catalogue(...others, stored(id, { is_active: false })) })).toBe("rebuild");
+    });
+
+    it("F6: rebuilds when it is missing from the catalogue", () => {
+      expect(action({ videosById: catalogue(...others) })).toBe("rebuild");
+    });
+
+    it("re-tagging: rebuilds when its type changed", () => {
+      expect(action({ videosById: catalogue(...others, stored(id, { type: "strength" })) })).toBe("rebuild");
+    });
+
+    it("re-tagging: rebuilds when its intensity changed", () => {
+      expect(action({ videosById: catalogue(...others, stored(id, { intensity: "intense" })) })).toBe("rebuild");
+    });
+  });
+
+  it("Q6: keeps a fresh row whose alternatives are empty", () => {
+    expect(action({ todayRow: { ...freshRow, alt_1_video_id: null, alt_2_video_id: null } })).toBe("keep");
+  });
+
+  it("Q1: keeps the row when a new matching video is added", () => {
+    // "v0" would rank first by id, so a re-ranked row would change.
+    expect(action({ videosById: catalogue(stored("v0"), stored("v1"), stored("v2"), stored("v3")) })).toBe("keep");
   });
 });
 
