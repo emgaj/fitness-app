@@ -1,0 +1,31 @@
+context/changes/testing-todays-answer/plan.md
+  s_c0a935d8f6e813::t_aaa9ea7ff44e38 352-355,359,365-368,372-374
+src/lib/copy.ts
+  s_c0a935d8f6e813::t_0e1cf3250f0237 26-28
+src/lib/services/testing/fake-supabase.ts
+  s_c0a935d8f6e813::t_7f73a417ff9057 61-65
+src/lib/supabase.test.ts
+  s_c0a935d8f6e813::t_48c4ddc583f1c1 1-56
+src/lib/supabase.ts
+  s_c0a935d8f6e813::t_3fe3ee2f7b7af4 21-23
+src/middleware.test.ts
+  s_c0a935d8f6e813::t_674dcf3eeee47a 1-131
+src/middleware.ts
+  s_c0a935d8f6e813::t_c3247e26319146 1,3,20-27,32,36,39,46-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "af350a8b660e42d5ecb8ad30a6d31d9646ac2607",
+  "prompts": {},
+  "sessions": {
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
