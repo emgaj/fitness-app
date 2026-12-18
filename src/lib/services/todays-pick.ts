@@ -360,7 +360,7 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
     };
 
     // Two tabs may race: the insert ignores a duplicate and the guarded update is idempotent, so both
-    // requests render whichever row was stored.
+    // requests read back whichever row was stored.
     const { error: writeError } = todayRow
       ? await supabase
           .from("day_proposals")
@@ -379,11 +379,16 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
 
     const { data: rereadRow, error: readError } = await supabase
       .from("day_proposals")
-      .select("pick_video_id, alt_1_video_id, alt_2_video_id")
+      .select("type, intensity, pick_video_id, alt_1_video_id, alt_2_video_id")
       .eq("user_id", userId)
       .eq("local_date", date)
       .single();
     if (readError) return { kind: "error" };
+    // Another tab may have stored a row for a different slot around a survey edit. Its videos must not appear
+    // under this request's label; the next load repairs the row.
+    if (rereadRow.type !== catalogueSlot.type || rereadRow.intensity !== catalogueSlot.intensity) {
+      return { kind: "error" };
+    }
     storedRow = rereadRow;
   }
 

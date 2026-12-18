@@ -337,26 +337,26 @@ A timed-out save may still have been stored by the database even though the pers
 
 #### Automated
 
-- [x] 1.1 Unit tests pass, including every row of the decision table: `npm test`
-- [x] 1.2 Lint passes: `npm run lint`
-- [x] 1.3 Type check passes: `npx astro sync && npx astro check`
+- [x] 1.1 Unit tests pass, including every row of the decision table: `npm test` — 9a4b683
+- [x] 1.2 Lint passes: `npm run lint` — 9a4b683
+- [x] 1.3 Type check passes: `npx astro sync && npx astro check` — 9a4b683
 
 #### Manual
 
-- [x] 1.4 Each decision test's expected value traces to Q1, Q6, Q10, F1, F6 or the re-tagging decision, not to current output
+- [x] 1.4 Each decision test's expected value traces to Q1, Q6, Q10, F1, F6 or the re-tagging decision, not to current output — 9a4b683
 
 ### Phase 2: Today's answer end to end
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass, including every `getToday` case listed above: `npm test`
-- [ ] 2.2 The different-slot race test fails against the code before the fix and passes after it
-- [ ] 2.3 Lint passes: `npm run lint`
-- [ ] 2.4 Type check passes: `npx astro sync && npx astro check`
+- [x] 2.1 Unit tests pass, including every `getToday` case listed above: `npm test`
+- [x] 2.2 The different-slot race test fails against the code before the fix and passes after it
+- [x] 2.3 Lint passes: `npm run lint`
+- [x] 2.4 Type check passes: `npx astro sync && npx astro check`
 
 #### Manual
 
-- [ ] 2.5 Temporarily removing one error check in `loadToday` makes the matching failure test fail
+- [x] 2.5 Temporarily removing one error check in `loadToday` makes the matching failure test fail
 
 ### Phase 3: Outages
 
