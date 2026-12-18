@@ -1,0 +1,25 @@
+context/changes/testing-todays-answer/plan.md
+  s_c0a935d8f6e813::t_fc95491bfa4f12 340-342,346,352-355,359
+src/lib/services/get-today.test.ts
+  s_c0a935d8f6e813::t_9133794e5d161d 1-325
+src/lib/services/testing/fake-supabase.ts
+  s_c0a935d8f6e813::t_d04132ea8eb008 1-102
+src/lib/services/todays-pick.ts
+  s_c0a935d8f6e813::t_5e86a68529dd8b 363,382,387-391
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "78d12e8069b72dd425a86d01218a73dd7713fcb3",
+  "prompts": {},
+  "sessions": {
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
