@@ -10,7 +10,7 @@ const astroViteConfig = getViteConfig({
 
 // Astro's Vite config carries the `@/*` alias from tsconfig.json, so tests import the way app code does.
 // The Cloudflare adapter's Vite plugins move SSR into workerd, which Vitest's Node runner cannot start
-// ("module is not defined"), so they are dropped here. Tests cover pure modules, not the Worker runtime.
+// ("module is not defined"), so they are dropped here. Tests do not cover the Worker runtime.
 const isCloudflarePlugin = (plugin: PluginOption) =>
   typeof plugin === "object" &&
   plugin !== null &&

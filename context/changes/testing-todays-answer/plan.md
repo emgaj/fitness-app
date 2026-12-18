@@ -362,26 +362,26 @@ A timed-out save may still have been stored by the database even though the pers
 
 #### Automated
 
-- [x] 3.1 Unit tests pass, including the middleware and client cases listed above: `npm test`
-- [x] 3.2 Lint passes: `npm run lint`
-- [x] 3.3 Type check passes: `npx astro sync && npx astro check`
-- [x] 3.4 Production build succeeds: `npm run build`
+- [x] 3.1 Unit tests pass, including the middleware and client cases listed above: `npm test` — af350a8
+- [x] 3.2 Lint passes: `npm run lint` — af350a8
+- [x] 3.3 Type check passes: `npx astro sync && npx astro check` — af350a8
+- [x] 3.4 Production build succeeds: `npm run build` — af350a8
 
 #### Manual
 
-- [x] 3.5 With the local database API stopped, the dashboard shows `We couldn't load today's plan. Refresh the page to try again.` within about 5 seconds
-- [x] 3.6 With local auth stopped, opening the dashboard while signed in shows the approved message on the sign-in page
-- [x] 3.7 After auth restarts, opening the dashboard again works without signing in
+- [x] 3.5 With the local database API stopped, the dashboard shows `We couldn't load today's plan. Refresh the page to try again.` within about 5 seconds — af350a8
+- [x] 3.6 With local auth stopped, opening the dashboard while signed in shows the approved message on the sign-in page — af350a8
+- [x] 3.7 After auth restarts, opening the dashboard again works without signing in — af350a8
 
 ### Phase 4: Smoke, docs and cookbook
 
 #### Automated
 
-- [ ] 4.1 Smoke passes against a production preview with local Supabase: `BASE_URL=http://localhost:4321 npm run smoke`
-- [ ] 4.2 All unit tests pass: `npm test`
-- [ ] 4.3 Lint passes: `npm run lint`
-- [ ] 4.4 Changed documents are formatted: `npx prettier --check AGENTS.md context/foundation/prd.md context/foundation/test-plan.md`
+- [x] 4.1 Smoke passes against a production preview with local Supabase: `BASE_URL=http://localhost:4321 npm run smoke`
+- [x] 4.2 All unit tests pass: `npm test`
+- [x] 4.3 Lint passes: `npm run lint`
+- [x] 4.4 Changed documents are formatted: `npx prettier --check AGENTS.md context/foundation/prd.md context/foundation/test-plan.md`
 
 #### Manual
 
-- [ ] 4.5 Test-plan §6.1 and §6.2 are enough to add a similar test without reading this plan
+- [x] 4.5 Test-plan §6.1 and §6.2 are enough to add a similar test without reading this plan

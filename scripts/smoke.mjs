@@ -64,33 +64,45 @@ async function request(path, { method = "GET", form } = {}) {
   };
 }
 
-// The today screen is whichever of the two the CI date lands on. A training day is identified by its pick URL
-// (the first new-tab link on the page), a rest day by the whole body, so a reload can be compared to it.
-let firstToday = null;
+// The dashboard's approved load-error message (src/pages/dashboard.astro). It is served with status 200, so a
+// status check alone would accept it.
+const LOAD_ERROR = /We couldn(?:'|&#39;)t load today(?:'|&#39;)s plan/;
 
-function todayScreen(actual) {
-  const { body } = actual;
-  const pickUrl = /<a[^>]*href="([^"]+)"[^>]*target="_blank"/.exec(body)?.[1] ?? null;
-  const kind =
-    body.includes("Today's pick") && pickUrl ? "training_day" : body.includes("Rest day") ? "rest_day" : null;
-  return { kind: body.includes("This week") ? kind : null, fingerprint: kind === "training_day" ? pickUrl : body };
+async function dashboard() {
+  const actual = await request("/dashboard");
+  return { ...actual, loaded: !LOAD_ERROR.test(actual.body) };
 }
 
+// The survey below makes today a training day, so the today screen must offer exactly three videos. They are the
+// page's only new-tab links, listed in order: the pick, then the two alternatives.
+let firstVideos = null;
+
 async function dashboardToday() {
-  const actual = await request("/dashboard");
-  firstToday = todayScreen(actual);
-  return { ...actual, today: firstToday.kind !== null };
+  const actual = await dashboard();
+  const videos = [...actual.body.matchAll(/<a[^>]*href="([^"]+)"[^>]*target="_blank"/g)].map((match) => match[1]);
+  const today = actual.body.includes("Today's pick") && actual.body.includes("This week") && videos.length === 3;
+  return { ...actual, videos, today };
+}
+
+async function dashboardFirstOpen() {
+  const actual = await dashboardToday();
+  firstVideos = actual.videos;
+  return actual;
 }
 
 async function dashboardReload() {
-  const actual = await request("/dashboard");
-  const again = todayScreen(actual);
-  return {
-    ...actual,
-    today: again.kind !== null,
-    stable: firstToday !== null && again.kind === firstToday.kind && again.fingerprint === firstToday.fingerprint,
-  };
+  const actual = await dashboardToday();
+  return { ...actual, stable: firstVideos !== null && actual.videos.join() === firstVideos.join() };
 }
+
+// Today and the next four days, so every run lands on a training day. The survey below sends no timezone, so the
+// app uses its Europe/Warsaw fallback and so must this.
+const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const todayInWarsaw = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" })
+  .format(new Date())
+  .toLowerCase();
+const trainingDays = [0, 1, 2, 3, 4].map((offset) => WEEKDAYS[(WEEKDAYS.indexOf(todayInWarsaw) + offset) % 7]);
+const intenseDays = [trainingDays[0], trainingDays[2]];
 
 // Built as entry pairs, not an object literal: training_days and intense_days repeat their key.
 const validSurvey = () =>
@@ -99,29 +111,26 @@ const validSurvey = () =>
     ["activity_last_month", "1_2"],
     ["cardio_experience", "occasional"],
     ["strength_experience", "none"],
-    ["training_days", "mon"],
-    ["training_days", "tue"],
-    ["training_days", "wed"],
-    ["training_days", "thu"],
-    ["training_days", "fri"],
-    ["intense_days", "tue"],
-    ["intense_days", "thu"],
+    ...trainingDays.map((day) => ["training_days", day]),
+    ...intenseDays.map((day) => ["intense_days", day]),
     ["session_minutes", "30"],
     ["impact_allowed", "true"],
   ]);
 
-// Four training days - the exactly-five rule must reject this server-side.
+// Four training days - the exactly-five rule must reject this server-side. Both intense days stay valid.
 const invalidSurvey = () => {
   const form = validSurvey();
   form.delete("training_days");
-  for (const day of ["mon", "tue", "wed", "thu"]) form.append("training_days", day);
+  for (const day of trainingDays.slice(0, 4)) form.append("training_days", day);
   return form;
 };
 
+// `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
+// auth outage redirects to the same page with ?error=.
 const steps = [
   ["home renders", () => request("/"), { status: 200 }],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
-  ["survey redirects anonymous user", () => request("/survey"), { status: 302, location: "/auth/signin" }],
+  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, exactLocation: "/auth/signin" }],
+  ["survey redirects anonymous user", () => request("/survey"), { status: 302, exactLocation: "/auth/signin" }],
   [
     "signup creates account",
     () => request("/api/auth/signup", { method: "POST", form: { email, password } }),
@@ -139,8 +148,8 @@ const steps = [
   ],
   [
     "dashboard renders with the survey unfinished (soft gate)",
-    () => request("/dashboard"),
-    { status: 200, cacheControl: "no-store" },
+    dashboard,
+    { status: 200, loaded: true, cacheControl: "no-store" },
   ],
   [
     "survey rejects four training days",
@@ -152,8 +161,16 @@ const steps = [
     () => request("/api/survey", { method: "POST", form: validSurvey() }),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
-  ["dashboard still renders after completing the survey", dashboardToday, { status: 200, today: true }],
-  ["dashboard shows the same plan on reload", dashboardReload, { status: 200, today: true, stable: true }],
+  [
+    "dashboard offers three videos after completing the survey",
+    dashboardFirstOpen,
+    { status: 200, loaded: true, today: true },
+  ],
+  [
+    "dashboard shows the same three videos on reload",
+    dashboardReload,
+    { status: 200, loaded: true, today: true, stable: true },
+  ],
   ...(REFRESH_WAIT_SECONDS > 0
     ? [
         [
@@ -173,7 +190,7 @@ const steps = [
     () => request("/api/auth/signout", { method: "POST" }),
     { status: 302, location: "/", cacheControl: "no-store" },
   ],
-  ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, exactLocation: "/auth/signin" }],
 ];
 
 let failed = 0;
@@ -182,6 +199,8 @@ for (const [name, run, expected] of steps) {
   const ok =
     actual.status === expected.status &&
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
+    (expected.exactLocation === undefined || actual.location === expected.exactLocation) &&
+    (expected.loaded === undefined || actual.loaded === expected.loaded) &&
     (expected.refreshed === undefined || actual.refreshed === expected.refreshed) &&
     (expected.today === undefined || actual.today === expected.today) &&
     (expected.stable === undefined || actual.stable === expected.stable) &&
@@ -189,15 +208,20 @@ for (const [name, run, expected] of steps) {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}  -> ${actual.status} ${actual.location}`);
   if (!ok) {
     failed++;
-    console.log(`      expected ${expected.status} ${expected.location ?? ""}`);
+    console.log(`      expected ${expected.status} ${expected.exactLocation ?? expected.location ?? ""}`);
+    if (expected.loaded !== undefined && actual.loaded !== expected.loaded) {
+      console.log(`      the page shows the load-error message`);
+    }
     if (expected.refreshed !== undefined && actual.refreshed !== expected.refreshed) {
       console.log(`      auth cookies were not rotated - the access token was replayed, not refreshed`);
     }
     if (expected.today !== undefined && actual.today !== expected.today) {
-      console.log(`      body is missing "This week" and "Today's pick" (with a pick link) or "Rest day"`);
+      console.log(
+        `      expected "Today's pick", "This week" and three video links, got ${actual.videos.length} link(s)`,
+      );
     }
     if (expected.stable !== undefined && actual.stable !== expected.stable) {
-      console.log(`      the reload showed a different pick URL (training day) or body (rest day)`);
+      console.log(`      the reload showed different videos, or the same ones in another order`);
     }
     if (expected.cacheControl !== undefined && !actual.cacheControl.includes(expected.cacheControl)) {
       console.log(

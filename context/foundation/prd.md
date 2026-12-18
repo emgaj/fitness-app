@@ -40,7 +40,7 @@ The insight: a search box gives no recommendation based on what the person alrea
 
 ### Guardrails
 
-- The same video is never proposed two days in a row.
+- The same video is never the day's pick two days in a row, and yesterday's pick is not offered as an alternative.
 - The weekly plan survives a page reload and a return on a later day — it is the same plan the person left.
 - No day is ever a dead end. Every day the person opens the app gives them an answer — a workout, or a reason to rest.
 

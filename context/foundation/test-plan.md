@@ -78,15 +78,15 @@ Test-base profile on 2026-12-18: **sparse**. Vitest is configured with two
 test files, both in `src/lib/services/`. Dependency-free scripts cover the
 auth flow, data isolation, the catalogue and the coaching-week fixtures.
 
-| Layer                | Tool                                                        | Version              | Notes                                                                                 |
-| -------------------- | ----------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------- |
-| unit                 | Vitest                                                      | 5.1.2                | Runs in Node, not workerd; keep to pure modules                                       |
-| integration          | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                              |
-| component / endpoint | none yet — see Phase 1                                      | —                    | Add only if research finds a risk the layers above cannot reach                       |
-| API mocking          | none                                                        | —                    | Not planned; prefer pure logic or local Supabase                                      |
-| e2e                  | none                                                        | —                    | No current risk needs a browser test                                                  |
-| accessibility        | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                   |
-| AI-native            | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests |
+| Layer                | Tool                                                        | Version              | Notes                                                                                                                             |
+| -------------------- | ----------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| unit                 | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch` |
+| integration          | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                          |
+| component / endpoint | none                                                        | —                    | Phase 1 needed none: request-boundary tests in the unit layer reach the middleware                                                |
+| API mocking          | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client       |
+| e2e                  | none                                                        | —                    | No current risk needs a browser test                                                                                              |
+| accessibility        | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                               |
+| AI-native            | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                             |
 
 **Stack grounding tools (current session):**
 
@@ -121,11 +121,62 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.1 Adding a unit test for pick or coaching logic
 
-- TBD — see §3 Phase 1 for the keep/rebuild/no-repeat pattern.
+For rules that take plain values and return plain values: no Supabase, no
+clock, no Astro.
+
+- **Location and naming**: next to the module, `src/lib/services/<module>.test.ts`.
+- **Reference test**: "today's row: create, rebuild or keep" in `src/lib/services/todays-pick.test.ts`.
+- **Run**: `npx vitest run src/lib/services/todays-pick.test.ts`, or `npm test` for everything.
+
+1. If the rule sits inside a function that reads the database, extract it as a
+   pure function first. Pass the date or time in as an argument.
+2. Build one valid baseline, then change exactly one thing per test.
+3. Start the test name with the rule it proves (`Q10: rebuilds when …`). Take the
+   expected value from that rule or from `coaching-week-fixtures.json`, never
+   from current output.
+4. Cover the boundary as well as both sides: equal timestamps, an empty
+   alternative, each of the three video positions.
+5. Break the rule in the code and check that the test fails. Then restore it.
 
 ### 6.2 Adding a test for missing data or a database failure
 
-- TBD — see §3 Phase 1 for the "every day has an answer" pattern.
+Fake only the HTTP response and keep the real Supabase client, so the client
+still turns each failure into an error.
+
+- **Location and naming**: next to the code under test, `<module>.test.ts`.
+- **Helper**: `src/lib/services/testing/fake-supabase.ts` (test-only).
+- **Reference tests**: `src/lib/services/get-today.test.ts` for a service that takes
+  its client as an argument; `src/middleware.test.ts` for code that creates its own.
+- **Run**: `npx vitest run src/lib/services/get-today.test.ts`, or `npm test` for everything.
+
+1. List the answers by method and table, in the order they are used:
+
+   ```ts
+   const { client, requests, unexpected } = createFakeSupabase({
+     "GET profiles": [singleRow(profile)],
+     "GET videos": [failure()],
+     "GET day_proposals": [rows([])],
+   });
+   const result = await getToday(client, USER_ID, NOW);
+   expect(unexpected).toEqual([]);
+   expect(result).toEqual({ kind: "error" });
+   ```
+
+   `singleRow(null)` is a missing row, `failure()` a 500 and `networkFailure` a
+   request that never gets a response. For `.insert()` and `.update()` use
+   `inserted` and `updated`.
+
+2. Always assert that `unexpected` is empty. The code may catch the failure of an
+   unplanned request, which looks like a passing failure test.
+3. Assert which requests were sent, to show that the intended one failed and that
+   nothing was written after it.
+4. The fake ignores filters and returns whole rows. Assert the filters in
+   `requests[n].url`; `rls-check` and `smoke` cover the real database.
+5. Code that calls `createClient()` itself: mock only `astro:env/server` and pass
+   `createFakeFetch(...).fetch` to `vi.stubGlobal("fetch", …)`. Give a fake session
+   an expiry an hour ahead, so no token refresh starts.
+6. An error message is user-facing copy: use the approved wording
+   (`context/foundation/lessons.md`).
 
 ### 6.3 Adding an isolation test for a new personal table
 
@@ -141,7 +192,22 @@ the relevant rollout phase ships; before that, the sub-section reads
 
 ### 6.6 Per-rollout-phase notes
 
-- None yet.
+**Phase 1 — Today's answer** (2026-12-18, `testing-todays-answer`)
+
+- Four fixes shipped with the tests: a re-tagged video rebuilds today's row; a row
+  stored by another tab for a different slot gives the load error; a failed sign-in
+  check is explained on the sign-in page; database requests are not retried and end
+  after 5 seconds.
+- `smoke` now picks training days that include today, so it checks videos on every
+  day of the week.
+- Known gaps:
+  - An expired session while Supabase Auth is unreachable can still take about 25 s.
+    The client has no setting for it.
+  - A survey edit saved while the dashboard is loading can be missed until the next
+    day. The window is the length of one save; there is no timing test.
+  - The dashboard's error markup was checked by hand, not by an automated test.
+- Handed to Phase 3, both in `POST /api/survey`: during an auth outage it redirects to
+  a plain sign-in page, and a failed save shows raw client error text.
 
 ## 7. What We Deliberately Don't Test
 
