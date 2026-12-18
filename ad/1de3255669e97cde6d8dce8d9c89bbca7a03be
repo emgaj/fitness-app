@@ -1,0 +1,21 @@
+context/archive/2026-12-17-todays-pick/change.md
+  s_ce77cf688c16ab::t_a1b5f0ee7ffc74 4,6-7
+context/foundation/roadmap.md
+  s_ce77cf688c16ab::t_5c2fa3ac6173bb 6,48,146,247
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ad1de3255669e97cde6d8dce8d9c89bbca7a03be",
+  "prompts": {},
+  "sessions": {
+    "s_ce77cf688c16ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e56c280-fc2f-43e8-a710-09b8e50b71a2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
