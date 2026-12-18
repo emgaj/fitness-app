@@ -1,10 +1,10 @@
 ---
 change_id: todays-pick
 title: Todays pick
-status: impl_reviewed
+status: archived
 created: 2026-12-17
-updated: 2026-12-17
-archived_at: null
+updated: 2026-12-18
+archived_at: 2026-12-18T08:40:59Z
 ---
 
 ## Notes
