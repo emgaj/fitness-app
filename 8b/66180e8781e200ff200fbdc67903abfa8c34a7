@@ -1,0 +1,29 @@
+AGENTS.md
+  s_c0a935d8f6e813::t_ef5d05e1303dff 30
+context/changes/testing-todays-answer/plan.md
+  s_c0a935d8f6e813::t_b573eb5b451ca0 365-368,372-374,380-383,387
+context/foundation/prd.md
+  s_c0a935d8f6e813::t_7889d097488648 43
+context/foundation/test-plan.md
+  s_c0a935d8f6e813::t_62d53a88beb85a 81-89,124-139,143-179,195-210
+scripts/smoke.mjs
+  s_c0a935d8f6e813::t_0e670d6d654760 67-73,76-79,81-90,94-95,98-106,114-115,120,124,128-129,132-133,151-152,164-173,193,202-203,211-214,219-221,224
+vitest.config.ts
+  s_c0a935d8f6e813::t_1ae36ba038dc45 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8b66180e8781e200ff200fbdc67903abfa8c34a7",
+  "prompts": {},
+  "sessions": {
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
