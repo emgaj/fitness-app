@@ -1,0 +1,77 @@
+context/changes/testing-todays-answer/change.md
+  s_c0a935d8f6e813::t_944f5d7f41957f 1-17
+context/changes/testing-todays-answer/plan-brief.md
+  s_dd0f35fbff6a9d::t_e089f20d4438f1 1-76
+context/changes/testing-todays-answer/plan.md
+  s_c0a935d8f6e813::t_25e22a55827720 1-387
+context/changes/testing-todays-answer/research.md
+  s_1dda4f73dbc1c9::t_dd1bcdd1629ffc 1-228
+context/foundation/test-plan.md
+  s_edc56a0511ffbe::t_23c8f376e82e70 1-166
+src/lib/services/todays-pick.test.ts
+  s_c0a935d8f6e813::t_ea11ac8a5b5fd6 9,13,167-252
+src/lib/services/todays-pick.ts
+  s_c0a935d8f6e813::t_f24a5ae647cb87 3-9,175-211,327-333,336-337,355
+.claude/launch.json
+  s_ce77cf688c16ab::t_a82be87deb67a7 1-11
+.claude/.10x-cli-manifest.json
+  s_c0a935d8f6e813::t_a4888a0b3eb286 5-6,294-313,1315-1513,1520,1524
+.claude/skills/10x-test-plan/SKILL.md
+  s_c0a935d8f6e813::t_5edd4e4442b43c 1-626
+.claude/skills/10x-test-plan/references/test-plan-schema.md
+  s_c0a935d8f6e813::t_c9a87ade35606f 1-357
+.claude/skills/10x-ui/SKILL.md
+  s_c0a935d8f6e813::t_b0039f403aa006 1-288
+.claude/skills/10x-ui/references/ui-quality-checklist.md
+  s_c0a935d8f6e813::t_408fd406574e95 1-31
+CLAUDE.md
+  s_c0a935d8f6e813::t_bbfcb8ef681975 9,11,14-20,23,29-32,34,36,38-44,46,48,50-70,72-86,88-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9a4b683e1549812d168fb73001972bcbea0e02ce",
+  "prompts": {},
+  "sessions": {
+    "s_1dda4f73dbc1c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "62fa3e0b-c600-4292-8ba7-416777616f45",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_ce77cf688c16ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e56c280-fc2f-43e8-a710-09b8e50b71a2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_dd0f35fbff6a9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0ddd66a3-26f3-4868-83e0-c4398d2343d3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_edc56a0511ffbe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "544660b2-3324-4cc8-b777-57ec56dff500",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
