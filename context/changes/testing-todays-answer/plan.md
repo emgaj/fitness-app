@@ -377,11 +377,11 @@ A timed-out save may still have been stored by the database even though the pers
 
 #### Automated
 
-- [x] 4.1 Smoke passes against a production preview with local Supabase: `BASE_URL=http://localhost:4321 npm run smoke`
-- [x] 4.2 All unit tests pass: `npm test`
-- [x] 4.3 Lint passes: `npm run lint`
-- [x] 4.4 Changed documents are formatted: `npx prettier --check AGENTS.md context/foundation/prd.md context/foundation/test-plan.md`
+- [x] 4.1 Smoke passes against a production preview with local Supabase: `BASE_URL=http://localhost:4321 npm run smoke` — 8b66180
+- [x] 4.2 All unit tests pass: `npm test` — 8b66180
+- [x] 4.3 Lint passes: `npm run lint` — 8b66180
+- [x] 4.4 Changed documents are formatted: `npx prettier --check AGENTS.md context/foundation/prd.md context/foundation/test-plan.md` — 8b66180
 
 #### Manual
 
-- [x] 4.5 Test-plan §6.1 and §6.2 are enough to add a similar test without reading this plan
+- [x] 4.5 Test-plan §6.1 and §6.2 are enough to add a similar test without reading this plan — 8b66180

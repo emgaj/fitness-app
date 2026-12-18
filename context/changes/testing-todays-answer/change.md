@@ -1,7 +1,7 @@
 ---
 change_id: testing-todays-answer
 title: Test that every day gets a correct, stable answer, even on failure
-status: implementing
+status: implemented
 created: 2026-12-18
 updated: 2026-12-18
 archived_at: null
