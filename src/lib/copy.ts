@@ -23,6 +23,9 @@ export const WEEKDAY_NAMES: Record<Weekday, string> = {
   sun: "Sunday",
 };
 
+// Shown on the sign-in page when the sign-in check itself failed (approved in context/changes/testing-todays-answer/plan.md).
+export const AUTH_CHECK_FAILED = "We couldn't check your sign-in. Wait a moment, then open your dashboard again.";
+
 const TYPE_LABELS = { cardio: "Cardio", strength: "Strength" } as const;
 
 // `Cardio · moderate`

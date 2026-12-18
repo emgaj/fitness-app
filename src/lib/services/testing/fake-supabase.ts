@@ -58,6 +58,11 @@ export const failure = (status = 500): FakeAnswer => ({
   body: { code: "XX000", details: null, hint: null, message: "fake failure" },
 });
 
+// The request never gets a response, so fetch itself rejects.
+export const networkFailure = (): never => {
+  throw new TypeError("fetch failed");
+};
+
 export function createFakeFetch(routes: FakeRoutes): FakeFetch {
   const requests: RecordedRequest[] = [];
   const unexpected: string[] = [];

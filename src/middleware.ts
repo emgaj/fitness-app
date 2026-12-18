@@ -1,4 +1,6 @@
+import { isAuthApiError, isAuthSessionMissingError, type AuthError } from "@supabase/supabase-js";
 import { defineMiddleware } from "astro:middleware";
+import { AUTH_CHECK_FAILED } from "@/lib/copy";
 import { createClient } from "@/lib/supabase";
 
 // /survey joins /dashboard here so the authentication gate below covers it. /api/survey is
@@ -15,22 +17,35 @@ const PROTECTED_ROUTES = ["/dashboard", "/survey"];
 // not touch their immutable caching. Carve this out before adding any cacheable public page.
 const NO_STORE = "private, no-cache, no-store, must-revalidate, max-age=0";
 
+// Signed out means there is no session, or Supabase Auth rejected it (a 4xx). Anything else, including a rate
+// limit (429), means we could not find out, so a protected page must not imply that the person was signed out.
+function authCheckFailed(error: AuthError): boolean {
+  if (isAuthSessionMissingError(error)) return false;
+  const rejected = isAuthApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429;
+  return !rejected;
+}
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const supabase = createClient(context.request.headers, context.cookies);
   context.locals.supabase = supabase;
 
+  let checkFailed = false;
   if (supabase) {
     const {
       data: { user },
+      error,
     } = await supabase.auth.getUser();
     context.locals.user = user ?? null;
+    checkFailed = error !== null && authCheckFailed(error);
   } else {
     context.locals.user = null;
   }
 
   if (PROTECTED_ROUTES.some((route) => context.url.pathname.startsWith(route))) {
     if (!context.locals.user) {
-      const redirect = context.redirect("/auth/signin");
+      const redirect = context.redirect(
+        checkFailed ? `/auth/signin?error=${encodeURIComponent(AUTH_CHECK_FAILED)}` : "/auth/signin",
+      );
       redirect.headers.set("Cache-Control", NO_STORE);
       return redirect;
     }

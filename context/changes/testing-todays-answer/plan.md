@@ -349,29 +349,29 @@ A timed-out save may still have been stored by the database even though the pers
 
 #### Automated
 
-- [x] 2.1 Unit tests pass, including every `getToday` case listed above: `npm test`
-- [x] 2.2 The different-slot race test fails against the code before the fix and passes after it
-- [x] 2.3 Lint passes: `npm run lint`
-- [x] 2.4 Type check passes: `npx astro sync && npx astro check`
+- [x] 2.1 Unit tests pass, including every `getToday` case listed above: `npm test` — 78d12e8
+- [x] 2.2 The different-slot race test fails against the code before the fix and passes after it — 78d12e8
+- [x] 2.3 Lint passes: `npm run lint` — 78d12e8
+- [x] 2.4 Type check passes: `npx astro sync && npx astro check` — 78d12e8
 
 #### Manual
 
-- [x] 2.5 Temporarily removing one error check in `loadToday` makes the matching failure test fail
+- [x] 2.5 Temporarily removing one error check in `loadToday` makes the matching failure test fail — 78d12e8
 
 ### Phase 3: Outages
 
 #### Automated
 
-- [ ] 3.1 Unit tests pass, including the middleware and client cases listed above: `npm test`
-- [ ] 3.2 Lint passes: `npm run lint`
-- [ ] 3.3 Type check passes: `npx astro sync && npx astro check`
-- [ ] 3.4 Production build succeeds: `npm run build`
+- [x] 3.1 Unit tests pass, including the middleware and client cases listed above: `npm test`
+- [x] 3.2 Lint passes: `npm run lint`
+- [x] 3.3 Type check passes: `npx astro sync && npx astro check`
+- [x] 3.4 Production build succeeds: `npm run build`
 
 #### Manual
 
-- [ ] 3.5 With the local database API stopped, the dashboard shows `We couldn't load today's plan. Refresh the page to try again.` within about 5 seconds
-- [ ] 3.6 With local auth stopped, opening the dashboard while signed in shows the approved message on the sign-in page
-- [ ] 3.7 After auth restarts, opening the dashboard again works without signing in
+- [x] 3.5 With the local database API stopped, the dashboard shows `We couldn't load today's plan. Refresh the page to try again.` within about 5 seconds
+- [x] 3.6 With local auth stopped, opening the dashboard while signed in shows the approved message on the sign-in page
+- [x] 3.7 After auth restarts, opening the dashboard again works without signing in
 
 ### Phase 4: Smoke, docs and cookbook
 
