@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "prepare": "husky",
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
@@ -15,10 +16,11 @@
     "rls-check": "node --env-file=.env scripts/rls-check.mjs",
     "catalogue-check": "node --env-file=.env scripts/catalogue-check.mjs",
     "week-check": "node scripts/week-check.mjs",
+    "migration-check": "node scripts/assert-migrations.mjs",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/db/database.types.ts && prettier --write src/db/database.types.ts",
     "db:push": "supabase db push",
-    "predeploy": "node scripts/assert-secrets.mjs",
+    "predeploy": "node scripts/assert-secrets.mjs && node scripts/assert-migrations.mjs",
     "deploy": "astro build && wrangler deploy"
   },
   "dependencies": {

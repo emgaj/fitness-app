@@ -1,0 +1,165 @@
+// Release guard: refuses a release that contains a migration production does not have yet.
+// New code on an old schema is otherwise silent until pages and saves fail for everyone -
+// CI cannot see it, because CI builds a fresh database from the same commit.
+//
+// Runs automatically before both kinds of release:
+//   .husky/pre-push   `--pre-push`, because a push to main deploys. Reads the PUSHED commits,
+//                     not the working tree, which may differ.
+//   npm's `predeploy` no argument, because a manual deploy ships what is on disk.
+//
+// It only ever reads production. Applying a migration (`npm run db:push`) is a human decision.
+//
+// Escape hatch for when production cannot be read (offline, logged out, Supabase down):
+//   ALLOW_UNREADABLE_MIGRATIONS=1 git push
+// It never lets a known-missing migration, a bad file name or a wrong project through.
+
+import { execFileSync, spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { compareMigrations } from "./migration-state.mjs";
+
+// An identifier, not a credential: it is part of the public API URL.
+const PRODUCTION_PROJECT_REF = "xijobatfcjptlbnhnhvq";
+const PROJECT_REF_FILE = "supabase/.temp/project-ref";
+const MIGRATIONS_DIR = "supabase/migrations";
+const READ_TIMEOUT_MS = 60_000;
+
+const prePush = process.argv.includes("--pre-push");
+const allowUnreadable = process.env.ALLOW_UNREADABLE_MIGRATIONS === "1";
+
+function bail(message) {
+  console.error(`\n[assert-migrations] RELEASE BLOCKED\n${message}\n`);
+  process.exit(1);
+}
+
+const list = (items) => items.map((item) => `  ${item}`).join("\n");
+
+// Git passes one line per ref: `<local ref> <local sha> <remote ref> <remote sha>`. The local ref
+// can be any expression the user typed, spaces included, so the fields are counted from the end.
+function commitsPushedToMain(stdin) {
+  return stdin
+    .split("\n")
+    .map((line) => line.trim().split(" ").slice(-3))
+    .filter(([localSha, remoteRef]) => remoteRef === "refs/heads/main" && !/^0+$/.test(localSha))
+    .map(([localSha]) => localSha);
+}
+
+// `-z` keeps unusual file names unquoted. A commit without the folder gives an empty list.
+function filesInCommit(commit) {
+  return execFileSync("git", ["ls-tree", "-z", "--name-only", "--full-tree", commit, `${MIGRATIONS_DIR}/`], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  })
+    .split("\0")
+    .filter(Boolean)
+    .map((file) => file.slice(MIGRATIONS_DIR.length + 1));
+}
+
+function readReleasedFiles() {
+  try {
+    if (!prePush) return readdirSync(MIGRATIONS_DIR).sort();
+
+    const commits = commitsPushedToMain(readFileSync(0, "utf8"));
+    if (!commits.length) process.exit(0); // Not a release.
+    return [...new Set(commits.flatMap(filesInCommit))].sort();
+  } catch (error) {
+    return bail(`Could not read the migration files being released.\n\n${error.message}`);
+  }
+}
+
+// Returns the CLI's stdout, or why production could not be read.
+function readProduction() {
+  let linkedRef;
+  try {
+    linkedRef = readFileSync(PROJECT_REF_FILE, "utf8").trim();
+  } catch (error) {
+    return { reason: `this clone is not linked to a Supabase project (${error.message})` };
+  }
+  if (linkedRef !== PRODUCTION_PROJECT_REF) {
+    bail(
+      `This clone is linked to the wrong project: "${linkedRef}" instead of "${PRODUCTION_PROJECT_REF}".\n` +
+        `Link it to production with:\n  npx supabase link --project-ref ${PRODUCTION_PROJECT_REF}`,
+    );
+  }
+
+  // Either variable would make the CLI read a project other than the one verified above.
+  const env = { ...process.env };
+  delete env.SUPABASE_PROJECT_ID;
+  delete env.SUPABASE_WORKDIR;
+
+  const { error, status, signal, stdout, stderr } = spawnSync(
+    "npx",
+    ["supabase", "migration", "list", "--linked", "--output-format", "json"],
+    { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: READ_TIMEOUT_MS },
+  );
+  const detail = stderr?.trim() ?? "";
+  if (error?.code === "ETIMEDOUT") {
+    return { reason: `the Supabase CLI did not answer within ${READ_TIMEOUT_MS / 1000} seconds`, detail };
+  }
+  if (error) return { reason: `the Supabase CLI could not be started (${error.message})`, detail };
+  if (status !== 0) return { reason: `the Supabase CLI failed (${signal ?? `exit code ${status}`})`, detail };
+  return { cliOutput: stdout, detail };
+}
+
+function stopUnreadable(reason, detail) {
+  const because = `Could not read production's migrations: ${reason}.${detail ? `\n\n${detail}\n` : ""}`;
+
+  if (allowUnreadable) {
+    console.warn(`[assert-migrations] ${because}`);
+    console.warn(
+      "[assert-migrations] ALLOW_UNREADABLE_MIGRATIONS=1 - continuing. Production's migrations were NOT checked.",
+    );
+    process.exit(0);
+  }
+  bail(
+    `${because}\n` +
+      "Log in and link this clone, then try again:\n" +
+      "  npx supabase login\n" +
+      `  npx supabase link --project-ref ${PRODUCTION_PROJECT_REF}\n` +
+      "To release without this check, set ALLOW_UNREADABLE_MIGRATIONS=1 for that one command.",
+  );
+}
+
+function bailInvalidFiles(files) {
+  bail(
+    `The Supabase CLI would silently skip these migration files:\n${list(files)}\n` +
+      "Rename them to YYYYMMDDHHmmss_short_description.sql.",
+  );
+}
+
+const files = readReleasedFiles();
+
+// File names need no production, so they are judged before anything that can be overridden.
+const namesOnly = compareMigrations({ files, cliOutput: "" });
+if (namesOnly.kind === "invalid_files") bailInvalidFiles(namesOnly.files);
+
+const production = readProduction();
+if (production.reason) stopUnreadable(production.reason, production.detail);
+
+const state = compareMigrations({ files, cliOutput: production.cliOutput });
+
+switch (state.kind) {
+  case "ok": {
+    if (state.productionOnly.length) {
+      console.warn(
+        "[assert-migrations] Production has migrations that this release does not contain. The release continues:\n" +
+          list(state.productionOnly),
+      );
+    }
+    const checked = files.filter((file) => file.endsWith(".sql")).length;
+    console.log(`[assert-migrations] OK - ${checked} migration(s) checked, all applied in production.`);
+    break;
+  }
+  case "missing":
+    bail(
+      `Production does not have these migrations:\n${list(state.files)}\n` +
+        "Apply them first, then release again:\n" +
+        "  npm run db:push\n" +
+        "This changes the production database: a human must approve that step.",
+    );
+    break;
+  case "unreadable":
+    stopUnreadable(state.reason, production.detail);
+    break;
+  default:
+    bail(`Unexpected check result: ${state.kind}`);
+}

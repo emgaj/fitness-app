@@ -396,26 +396,26 @@ Push this change itself the usual way: the six migrations are already in product
 
 #### Automated
 
-- [x] 1.1 Unit tests pass, including every case listed above
-- [x] 1.2 The new test file is picked up
-- [x] 1.3 Lint passes
-- [x] 1.4 Type check passes
+- [x] 1.1 Unit tests pass, including every case listed above — b4b19c0
+- [x] 1.2 The new test file is picked up — b4b19c0
+- [x] 1.3 Lint passes — b4b19c0
+- [x] 1.4 Type check passes — b4b19c0
 
 ### Phase 2: Release check
 
 #### Automated
 
-- [ ] 2.1 All script tests pass
-- [ ] 2.2 Lint passes
-- [ ] 2.3 Type check passes
-- [ ] 2.4 After npm install, hooks are active
-- [ ] 2.5 A dry-run push to a branch other than main is not blocked and does not contact Supabase
+- [x] 2.1 All script tests pass
+- [x] 2.2 Lint passes
+- [x] 2.3 Type check passes
+- [x] 2.4 After npm install, hooks are active
+- [x] 2.5 A dry-run push to a branch other than main is not blocked and does not contact Supabase
 
 #### Manual
 
-- [ ] 2.6 In sync: npm run migration-check reports that all migrations are in production
-- [ ] 2.7 Drift: a dry-run push to main with the probe migration is blocked and names that file
-- [ ] 2.8 The probe branch and file are gone afterwards, and npm run migration-check passes again
+- [x] 2.6 In sync: npm run migration-check reports that all migrations are in production
+- [x] 2.7 Drift: a dry-run push to main with the probe migration is blocked and names that file
+- [x] 2.8 The probe branch and file are gone afterwards, and npm run migration-check passes again
 - [ ] 2.9 The first commit after activation ran lint-staged and contains only intended changes
 
 ### Phase 3: Isolation check
