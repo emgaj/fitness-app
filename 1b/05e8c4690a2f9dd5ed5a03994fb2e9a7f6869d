@@ -1,0 +1,39 @@
+.github/workflows/ci.yml
+  s_58e96a825b4116::t_2e7cd412cd8fdc 11-13
+README.md
+  s_58e96a825b4116::t_d33dab1d2c3979 191,200
+context/changes/testing-quality-gates-wiring/change.md
+  s_58e96a825b4116::t_83851300abe741 4
+context/changes/testing-quality-gates-wiring/reviews/impl-review.md
+  s_58e96a825b4116::t_f6da2045883daa 1-92
+context/foundation/deployment-plan.md
+  s_58e96a825b4116::t_00a3b384d061ee 376-384
+context/foundation/test-plan.md
+  s_58e96a825b4116::t_f6eb2577100d24 474-476
+scripts/assert-migrations.mjs
+  s_58e96a825b4116::t_94dbfbbeba47b0 3,140-146,190-192,226
+scripts/assert-migrations.test.mjs
+  s_58e96a825b4116::t_f8376e05d2e9b9 311-333
+scripts/migration-state.mjs
+  s_58e96a825b4116::t_005d28065afa06 16,51-57
+scripts/migration-state.test.mjs
+  s_58e96a825b4116::t_d5313f5726d49d 126-149
+vitest.config.ts
+  s_58e96a825b4116::t_4f6b56347961f0 8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1b05e8c4690a2f9dd5ed5a03994fb2e9a7f6869d",
+  "prompts": {},
+  "sessions": {
+    "s_58e96a825b4116": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4ea35f7-8bbe-40e3-8d9e-8dac0149120c",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
