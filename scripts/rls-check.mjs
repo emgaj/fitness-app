@@ -2,6 +2,7 @@
 // that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role,
 // and that no person, signed in or anonymous, can read or change another person's rows in any personal table.
 // Every table in src/db/database.types.ts must be classified in `tables` below; the classification drives the checks.
+// It also proves that the database refuses nested or repeated survey days, even in the person's own row.
 // A refusal alone is not trusted: after each attempt the owner reads their rows back and they must be identical.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
@@ -539,6 +540,59 @@ async function checkSurveyConstraints(user) {
       .select("id"),
     "profiles_preferred_trainers_distinct",
   );
+
+  await checkRefusedDaysChangeNothing(user);
+}
+
+// Day lists that the survey endpoint would refuse, written straight to the person's own row. Each attempt breaks one
+// constraint only and also carries a new, valid session length, so storing only part of it would show.
+async function checkRefusedDaysChangeNothing(user) {
+  const answers = surveyAnswers();
+  expectSurveyAnswers(
+    "refused days, setup: a complete survey is stored",
+    await user.client.from("profiles").update(answers).eq("id", user.id).select(surveyColumnSelect),
+    answers,
+  );
+  const before = await readOwnerRows("profiles", user);
+  if (!before.rows) {
+    report("refused days, setup: the stored survey can be read", false, [`observed ${before.problem}`]);
+    return;
+  }
+
+  for (const [name, days, constraintName] of [
+    [
+      "training_days rejects a nested list",
+      { training_days: [["mon", "tue", "wed", "thu", "fri"]] },
+      "profiles_training_days_flat",
+    ],
+    ["intense_days rejects a nested list", { intense_days: [["tue"], ["thu"]] }, "profiles_intense_days_flat"],
+    [
+      "training_days rejects a repeated weekday",
+      { training_days: ["mon", "tue", "wed", "thu", "thu"] },
+      "profiles_training_days_five_distinct",
+    ],
+    [
+      "intense_days rejects a repeated weekday",
+      { intense_days: ["tue", "tue"] },
+      "profiles_intense_days_two_of_training_days",
+    ],
+  ]) {
+    expectCheckViolation(
+      name,
+      await user.client
+        .from("profiles")
+        .update(surveyAnswers({ ...days, session_minutes: "45" }))
+        .eq("id", user.id)
+        .select("id"),
+      constraintName,
+    );
+
+    const { rows, problem } = await readOwnerRows("profiles", user);
+    report(`${name}: the stored survey is unchanged`, isDeepStrictEqual(rows, before.rows), [
+      "expected the row to be identical to the one before the attempt",
+      `observed ${problem ?? describeDifference(before.rows, rows)}`,
+    ]);
+  }
 }
 
 async function checkSharedTables(user) {

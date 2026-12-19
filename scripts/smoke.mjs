@@ -1,4 +1,5 @@
-// Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together.
+// Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together, and that
+// survey answers are stored as submitted.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 //
 // Optional token-refresh check (deployment-plan 1.7) - covers the jwt_expiry risk:
@@ -6,6 +7,8 @@
 //   2. npx supabase stop && npx supabase start
 //   3. SMOKE_TOKEN_REFRESH_WAIT=<jwt_expiry + 5> BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 // Unset, the step is skipped - waiting out the hosted 1-hour expiry is not practical in CI.
+
+import { URL } from "node:url";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const REFRESH_WAIT_SECONDS = Number(process.env.SMOKE_TOKEN_REFRESH_WAIT ?? 0);
@@ -73,7 +76,7 @@ async function dashboard() {
   return { ...actual, loaded: !LOAD_ERROR.test(actual.body) };
 }
 
-// The survey below makes today a training day, so the today screen must offer exactly three videos. They are the
+// Survey B below makes today a training day, so the today screen must offer exactly three videos. They are the
 // page's only new-tab links, listed in order: the pick, then the two alternatives.
 let firstVideos = null;
 
@@ -95,35 +98,128 @@ async function dashboardReload() {
   return { ...actual, stable: firstVideos !== null && actual.videos.join() === firstVideos.join() };
 }
 
-// Today and the next four days, so every run lands on a training day. The survey below sends no timezone, so the
-// app uses its Europe/Warsaw fallback and so must this.
+// Both surveys below train today, so every run lands on a training day. They send no timezone, so the app uses its
+// Europe/Warsaw fallback and so must this.
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const todayInWarsaw = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" })
   .format(new Date())
   .toLowerCase();
-const trainingDays = [0, 1, 2, 3, 4].map((offset) => WEEKDAYS[(WEEKDAYS.indexOf(todayInWarsaw) + offset) % 7]);
-const intenseDays = [trainingDays[0], trainingDays[2]];
+const daysFromToday = (...offsets) => offsets.map((offset) => WEEKDAYS[(WEEKDAYS.indexOf(todayInWarsaw) + offset) % 7]);
 
-// Built as entry pairs, not an object literal: training_days and intense_days repeat their key.
-const validSurvey = () =>
-  new URLSearchParams([
-    ["goal", "weight_loss"],
-    ["activity_last_month", "1_2"],
-    ["cardio_experience", "occasional"],
-    ["strength_experience", "none"],
-    ...trainingDays.map((day) => ["training_days", day]),
-    ...intenseDays.map((day) => ["intense_days", day]),
-    ["session_minutes", "30"],
-    ["impact_allowed", "true"],
-  ]);
-
-// Four training days - the exactly-five rule must reject this server-side. Both intense days stay valid.
-const invalidSurvey = () => {
-  const form = validSurvey();
-  form.delete("training_days");
-  for (const day of trainingDays.slice(0, 4)) form.append("training_days", day);
-  return form;
+// Survey A leaves nothing at a value the form starts with, except the goal: version 1 has only one. Survey B differs
+// from A in every other answer. Allowed values: context/foundation/survey-spec.md. Trainers come from the page.
+const surveyA = {
+  goal: "weight_loss",
+  activity_last_month: "3_4",
+  cardio_experience: "regular_under_6m",
+  strength_experience: "regular_6m_plus",
+  training_days: daysFromToday(0, 3, 4, 5, 6),
+  intense_days: daysFromToday(3, 5),
+  session_minutes: "45",
+  impact_allowed: false,
 };
+const surveyB = {
+  goal: "weight_loss",
+  activity_last_month: "1_2",
+  cardio_experience: "occasional",
+  strength_experience: "none",
+  training_days: daysFromToday(0, 1, 2, 3, 4),
+  intense_days: daysFromToday(0, 2),
+  session_minutes: "30",
+  impact_allowed: true,
+};
+
+// Built as entry pairs: every list repeats its key.
+const surveyForm = (answers) =>
+  new URLSearchParams(
+    Object.entries(answers).flatMap(([field, value]) => [value].flat().map((item) => [field, String(item)])),
+  );
+
+const HTML_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+function unescapeHtml(text) {
+  return text.replace(/&(?:#x([\da-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (_, hex, decimal, name) =>
+    name ? HTML_ENTITIES[name.toLowerCase()] : String.fromCodePoint(hex ? parseInt(hex, 16) : Number(decimal)),
+  );
+}
+
+// Astro wraps every value in an island's props as [type, value]. The survey uses plain values and objects (type 0) and
+// arrays (type 1); any other type means this decoder no longer fits the page.
+function decodeProp([type, value]) {
+  if (type === 1) return value.map(decodeProp);
+  if (type !== 0) throw new Error(`the survey form has a prop of unknown type ${type}`);
+  return value !== null && typeof value === "object" ? decodeProps(value) : value;
+}
+
+function decodeProps(props) {
+  return Object.fromEntries(Object.entries(props).map(([name, wrapped]) => [name, decodeProp(wrapped)]));
+}
+
+// The stored answers and the trainer list, from the props that GET /survey gives the form. Every way of not finding
+// them throws, so a broken read can never pass for an empty or an unchanged survey.
+async function readSurvey() {
+  const { status, location, body } = await request("/survey");
+  if (status !== 200) throw new Error(`GET /survey answered ${status} ${location} instead of the form`);
+
+  const attribute = (tag, name) => unescapeHtml(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? "{}");
+  const island = [...body.matchAll(/<astro-island\s[^>]*>/g)]
+    .map(([tag]) => tag)
+    .find((tag) => JSON.parse(attribute(tag, "opts")).name === "SurveyForm");
+  if (!island) throw new Error("GET /survey has no SurveyForm island to read the stored answers from");
+
+  const { initialAnswers, trainerOptions, serverError } = decodeProps(JSON.parse(attribute(island, "props")));
+  if (serverError) throw new Error(`GET /survey shows an error: ${serverError}`);
+  if (!initialAnswers) throw new Error("the SurveyForm island has no initialAnswers prop");
+  if (!trainerOptions) throw new Error("the SurveyForm island has no trainerOptions prop");
+  return { answers: initialAnswers, trainerIds: trainerOptions.map((trainer) => trainer.id) };
+}
+
+// One trainer for each survey, so that a changed choice shows.
+async function chooseTrainers() {
+  const { trainerIds } = await readSurvey();
+  if (trainerIds.length < 2) throw new Error(`the survey needs two trainers to choose from, got ${trainerIds.length}`);
+  surveyA.preferred_trainers = [trainerIds[0]];
+  surveyB.preferred_trainers = [trainerIds[1]];
+}
+
+// The order in which days are stored does not matter.
+function comparable(field, value) {
+  return JSON.stringify(field.endsWith("_days") && Array.isArray(value) ? [...value].sort() : value) ?? "nothing";
+}
+
+// Submits a form, then reads the stored answers back: the redirect alone does not prove what was stored.
+async function submitSurvey(form, expectedAnswers) {
+  const actual = await request("/api/survey", { method: "POST", form });
+  const { answers } = await readSurvey();
+  const problems = Object.entries(expectedAnswers)
+    .map(([field, value]) => [field, comparable(field, value), comparable(field, answers[field])])
+    .filter(([, expected, stored]) => stored !== expected)
+    .map(([field, expected, stored]) => `stored ${field}: expected ${expected}, got ${stored}`);
+  return { ...actual, problems };
+}
+
+async function saveSurveyA() {
+  await chooseTrainers();
+  return submitSurvey(surveyForm(surveyA), surveyA);
+}
+
+// Four training days: the exactly-five rule must refuse this on the server. Both intense days stay valid. The session
+// length is valid and new, so storing only part of a refused survey would show.
+async function refuseFourDays() {
+  const form = surveyForm({ ...surveyA, training_days: surveyA.training_days.slice(0, 4), session_minutes: "20" });
+  const actual = await submitSurvey(form, surveyA);
+  const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
+  // A failed trainer check redirects to the same page, so the message must be about the days.
+  if (!/training days/i.test(message)) actual.problems.push(`refused for another reason: "${message}"`);
+  return actual;
+}
+
+// What the form sends when it could not load the saved answers and the person chose no trainer.
+function saveWithUnknownTrainers() {
+  const form = surveyForm({ ...surveyA, preferred_trainers: [] });
+  form.set("saved_trainers_unknown", "true");
+  return submitSurvey(form, surveyA);
+}
 
 // `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
 // auth outage redirects to the same page with ?error=.
@@ -152,13 +248,23 @@ const steps = [
     { status: 200, loaded: true, cacheControl: "no-store" },
   ],
   [
-    "survey rejects four training days",
-    () => request("/api/survey", { method: "POST", form: invalidSurvey() }),
+    "survey A is stored exactly as submitted",
+    saveSurveyA,
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "survey with four training days is refused and changes nothing",
+    refuseFourDays,
     { status: 302, location: "/survey?error=", cacheControl: "no-store" },
   ],
   [
-    "survey accepts a complete submission",
-    () => request("/api/survey", { method: "POST", form: validSurvey() }),
+    "survey from a form that could not load the saved trainers keeps them",
+    saveWithUnknownTrainers,
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "survey B replaces every answer of survey A",
+    () => submitSurvey(surveyForm(surveyB), surveyB),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
   [
@@ -195,9 +301,19 @@ const steps = [
 
 let failed = 0;
 for (const [name, run, expected] of steps) {
-  const actual = await run();
+  let actual;
+  try {
+    actual = await run();
+  } catch (error) {
+    failed++;
+    console.log(`FAIL  ${name}`);
+    console.log(`      ${error.message}${error.cause?.code ? ` (${error.cause.code})` : ""}`);
+    continue;
+  }
+  const problems = actual.problems ?? [];
   const ok =
     actual.status === expected.status &&
+    problems.length === 0 &&
     (expected.location === undefined || actual.location.startsWith(expected.location)) &&
     (expected.exactLocation === undefined || actual.location === expected.exactLocation) &&
     (expected.loaded === undefined || actual.loaded === expected.loaded) &&
@@ -209,6 +325,7 @@ for (const [name, run, expected] of steps) {
   if (!ok) {
     failed++;
     console.log(`      expected ${expected.status} ${expected.exactLocation ?? expected.location ?? ""}`);
+    for (const problem of problems) console.log(`      ${problem}`);
     if (expected.loaded !== undefined && actual.loaded !== expected.loaded) {
       console.log(`      the page shows the load-error message`);
     }

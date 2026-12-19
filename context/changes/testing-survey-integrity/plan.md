@@ -386,13 +386,13 @@ None. No request is added to the app.
 
 #### Automated
 
-- [ ] 4.1 The isolation check passes with the new assertions: `npm run rls-check`
-- [ ] 4.2 The smoke test passes against a production preview: `npm run build`, `npm run preview`, then `BASE_URL=http://localhost:4321 npm run smoke`
-- [ ] 4.3 The smoke test fails when the save temporarily skips one answer, and passes again once restored
-- [ ] 4.4 All tests and checks pass: `npm test`, `npm run lint`, `npx astro check`
-- [ ] 4.5 Documents are formatted: `npx prettier --check` on the changed Markdown files
+- [x] 4.1 The isolation check passes with the new assertions: `npm run rls-check`
+- [x] 4.2 The smoke test passes against a production preview: `npm run build`, `npm run preview`, then `BASE_URL=http://localhost:4321 npm run smoke`
+- [x] 4.3 The smoke test fails when the save temporarily skips one answer, and passes again once restored
+- [x] 4.4 All tests and checks pass: `npm test`, `npm run lint`, `npx astro check`
+- [x] 4.5 Documents are formatted: `npx prettier --check` on the changed Markdown files
 
 #### Manual
 
-- [ ] 4.6 §6.5 is clear enough to follow for a new endpoint
+- [x] 4.6 §6.5 is clear enough to follow for a new endpoint
 - [ ] 4.7 A human has applied the migration with `npm run db:push`, and `npm run migration-check` passes, before anything that contains it is pushed to `main`

@@ -74,22 +74,24 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 
 ## 4. Stack
 
-Test-base profile on 2026-12-18: **sparse**. Vitest is configured with five
-test files — three in `src/lib/services/`, plus `src/lib/supabase.test.ts` and
-`src/middleware.test.ts`. Dependency-free scripts cover the
-auth flow, data isolation, the catalogue and the coaching-week fixtures.
-Phase 2 added three test files in `scripts/`.
+Test-base profile on 2026-12-19: **sparse**. Vitest is configured with ten
+test files — four in `src/lib/services/`, three in `scripts/`, plus
+`src/lib/supabase.test.ts`, `src/middleware.test.ts` and
+`src/pages/api/_survey.test.ts`. Dependency-free scripts cover the
+auth flow, saved survey answers, data isolation, the catalogue and the
+coaching-week fixtures.
 
-| Layer                | Tool                                                        | Version              | Notes                                                                                                                                |
-| -------------------- | ----------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| unit                 | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`    |
-| integration          | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                             |
-| release check        | `npm run migration-check`                                   | Supabase CLI 2.117.0 | Compares the release's migrations with production's. Runs before a push to `main` and a manual deploy; needs a linked, logged-in CLI |
-| component / endpoint | none                                                        | —                    | Phase 1 needed none: request-boundary tests in the unit layer reach the middleware                                                   |
-| API mocking          | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client          |
-| e2e                  | none                                                        | —                    | No current risk needs a browser test                                                                                                 |
-| accessibility        | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                  |
-| AI-native            | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                |
+| Layer         | Tool                                                        | Version              | Notes                                                                                                                                |
+| ------------- | ----------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`    |
+| integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                             |
+| release check | `npm run migration-check`                                   | Supabase CLI 2.117.0 | Compares the release's migrations with production's. Runs before a push to `main` and a manual deploy; needs a linked, logged-in CLI |
+| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). Only `POST /api/survey` has tests                 |
+| component     | none                                                        | —                    | No current risk needs a component test                                                                                               |
+| API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client          |
+| e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                 |
+| accessibility | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                  |
+| AI-native     | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                |
 
 **Stack grounding tools (current session):**
 
@@ -308,7 +310,67 @@ between applying a migration and pushing its file; otherwise, find out where the
 
 ### 6.5 Adding a test for a form or endpoint that saves data
 
-- TBD — see §3 Phase 3 for the read-back and invalid-submission patterns.
+A redirect does not prove a save. Show three things: a failed save is reported as a
+failure, a refused submission writes nothing, and a saved answer reads back unchanged.
+
+| What to prove                                                 | Where                                           | Reference test                      |
+| ------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------- |
+| Each rule accepts and refuses the right values                | Unit, next to the service: `<module>.test.ts`   | `src/lib/services/survey.test.ts`   |
+| The redirect, its message and the requests sent               | Endpoint, next to the route: `_<route>.test.ts` | `src/pages/api/_survey.test.ts`     |
+| The database stores what was submitted                        | `steps` in `scripts/smoke.mjs`                  | `submitSurvey` and the survey steps |
+| The database refuses a bad value written without the endpoint | An own-row check in `scripts/rls-check.mjs`     | `checkRefusedDaysChangeNothing`     |
+
+- **The underscore is required** for a test inside `src/pages/`. Without it, Astro turns the
+  file into a public route. Vitest finds the file either way.
+- **Helpers**: `fake-supabase.ts` (§6.2) and `fake-session.ts` (a signed-in person), both in
+  `src/lib/services/testing/`.
+- **Run**: `npx vitest run src/pages/api/_survey.test.ts`, or `npm test` for everything;
+  `npm run rls-check`; `BASE_URL=http://localhost:4321 npm run smoke` against a running server.
+
+**Rules**
+
+1. Start from one valid submission and change one thing per test. Take the allowed values from
+   the spec, never from the form's own validation or from current output.
+2. Cover values that must be kept: when an optional answer is missing, assert that the UPDATE
+   body has no key for it. A `null` or a default would erase the stored answer.
+
+**Failed saves**
+
+3. Call the real `POST` with the client from `createFakeSupabase`, as `submit` does in the
+   reference test. Answer the write with `failure()`, `networkFailure`, an `AbortError` (the
+   5-second limit), and an empty 200 and 404. None may lead to the success page.
+4. Report success only when the database returned the saved row: end the write with
+   `.select("id").single()` and check the row, not only `error`. In the test, answer it with
+   `singleRow({ id })`; `updated` has no row, so it counts as a failed save.
+5. Assert the exact approved message, written out in the test, so that raw error text or
+   changed wording fails. After a network failure or a timeout the save may still have
+   happened, so the message must not say that nothing was saved.
+6. For a valid submission, assert the whole body of the write and the person's id in
+   `requests[n].url`, because the fake ignores filters.
+7. For a signed-out person and a failed sign-in check, run the real middleware and then the
+   endpoint, as `submitThroughMiddleware` does. No database request may be sent.
+
+**Refused submissions**
+
+8. In the endpoint test, assert the message and that no write was sent.
+9. In `smoke`, save a valid form first. Then submit one with a broken rule **and** a different,
+   valid value in another field. The first answers must still read back; without the second
+   change, a partial save would go unnoticed.
+10. A person can also write to their own row directly. If a bad value there would break the app,
+    add a database constraint (§6.4) and check it in `rls-check`: store a valid row, attempt the
+    write, expect the constraint by name, then read the row back unchanged.
+
+**Read-back**
+
+11. In `smoke`, read the stored values from the page that shows them. For a React form they are
+    in the island's `props`; `readSurvey` decodes them. A page without the form must be an
+    error, never an empty result.
+12. Save values that differ from the form's defaults, then save a second set that differs in
+    every answer. The first save finds lost answers, the second finds answers that never change.
+13. Leave one optional answer, such as `preferred_trainers`, out of the save in the code and see
+    `smoke` fail and name it. Without a required answer the database refuses the whole save, so
+    that does not test the read-back. Then restore the code. A preview server needs a new
+    `npm run build` and a restart each time.
 
 ### 6.6 Per-rollout-phase notes
 
@@ -328,10 +390,8 @@ between applying a migration and pushing its file; otherwise, find out where the
   - The dashboard's error markup was checked by hand, not by an automated test.
   - A database response that starts and then stalls has no time limit: the client stops
     its timer once the response headers arrive.
-- Handed to Phase 3, both in `POST /api/survey`: during an auth outage it redirects to
-  a plain sign-in page, and a failed save shows raw client error text. A save that runs past
-  the 5-second limit shows raw text too, but the database may still have stored it, so
-  the wording must not say the answers were not saved.
+- Handed to Phase 3 and fixed there, both in `POST /api/survey`: during an auth outage it
+  redirected to a plain sign-in page, and a failed save showed raw client error text.
 
 **Phase 2 — Release and data safety** (2026-12-19, `testing-release-and-data-safety`)
 
@@ -362,6 +422,28 @@ between applying a migration and pushing its file; otherwise, find out where the
   - It tests the migration files on local Supabase, not production.
   - It does not cover `SECURITY DEFINER` functions, storage or realtime. The app exposes none
     today; re-evaluate when one is added.
+
+**Phase 3 — Survey integrity** (2026-12-19, `testing-survey-integrity`)
+
+- Fixes in `POST /api/survey`: a save counts as successful only when the database returned the
+  row. A failed save, a failed sign-in check and a signed-out person each get an approved message.
+- Saving a form that could not load the saved answers keeps the stored trainers, unless the
+  person chose something.
+- The database refuses nested `training_days` and `intense_days`. Before this, a direct write
+  could store them, and the dashboard showed a wrong week without an error.
+- New tests: every survey rule, all 210 possible choices of days, and the endpoint's failures.
+  `smoke` reads the stored answers back, and `rls-check` covers nested and repeated days (§6.5).
+- Known gaps:
+  - Sign-in checks have no time limit; the 5-second limit covers database requests only. With the
+    local auth container stopped, `POST /api/survey` took 60 seconds to show the outage message.
+    This affects every page and is older than this phase. It will be fixed in a separate change.
+  - The answers a person just entered are not kept after a failed or refused save. The form shows
+    the stored answers.
+  - Owners can still write other values to their own row directly, such as another goal, an
+    unknown trainer, an invalid timezone or a completion date. None has a harmful effect today;
+    re-evaluate when code starts to rely on one of them.
+  - When a save fails and the saved answers then fail to load, the page shows only the save error.
+  - `smoke` does not check `timezone`, because the survey page does not show it. Unit tests cover it.
 
 ## 7. What We Deliberately Don't Test
 

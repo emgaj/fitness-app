@@ -153,7 +153,11 @@ Requirements:
    `revoke execute` from the API roles, or add a `BEFORE UPDATE` trigger that rejects a
    client-supplied change to them.
 
-5. **RLS per the F-01 pattern** — granular per-operation, per-role policies, explicit `anon`
+5. **The day lists are flat.** `training_days` and `intense_days` are plain lists of weekdays,
+   never lists inside a list. The app cannot find the days in a nested list, and the rules for
+   count, distinctness and membership do not notice the nesting. The database refuses it with
+   `profiles_training_days_flat` and `profiles_intense_days_flat`.
+6. **RLS per the F-01 pattern** — granular per-operation, per-role policies, explicit `anon`
    denial, grants spelled out with `revoke all` first, and an isolation assertion added to
    `scripts/rls-check.mjs`.
 
