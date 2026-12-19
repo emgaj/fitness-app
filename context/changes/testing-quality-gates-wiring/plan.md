@@ -421,15 +421,15 @@ build command first, then investigate.
 
 #### Automated
 
-- [x] 1.1 New and existing migration tests pass: `npx vitest run scripts/migration-state.test.mjs scripts/assert-migrations.test.mjs`
-- [x] 1.2 The tests cover: a missing migration, a malformed record, a missing record, an ignored override, an unchanged file after a failed read, and no CLI call in offline mode
-- [x] 1.3 The committed record matches production: `npm run migration-record` leaves no diff
-- [x] 1.4 The offline check passes: `npm run migration-record-check`
-- [x] 1.5 The full suite, lint and type checks pass: `npm test`, `npm run lint`, `npx astro check`
+- [x] 1.1 New and existing migration tests pass: `npx vitest run scripts/migration-state.test.mjs scripts/assert-migrations.test.mjs` — 93909c1
+- [x] 1.2 The tests cover: a missing migration, a malformed record, a missing record, an ignored override, an unchanged file after a failed read, and no CLI call in offline mode — 93909c1
+- [x] 1.3 The committed record matches production: `npm run migration-record` leaves no diff — 93909c1
+- [x] 1.4 The offline check passes: `npm run migration-record-check` — 93909c1
+- [x] 1.5 The full suite, lint and type checks pass: `npm test`, `npm run lint`, `npx astro check` — 93909c1
 
 #### Manual
 
-- [x] 1.6 With one version removed from the record, `npm run migration-record-check` names the migration and its message is clear; the file is then restored
+- [x] 1.6 With one version removed from the record, `npm run migration-record-check` names the migration and its message is clear; the file is then restored — 93909c1
 
 ### Phase 2: One release script
 

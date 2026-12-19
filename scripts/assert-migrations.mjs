@@ -155,7 +155,12 @@ function updateRecord() {
   const read = readProductionVersions(production.cliOutput);
   if ("reason" in read) stopUnreadable(read.reason, production.detail);
 
-  writeFileSync(RECORD_FILE, formatRecord(read.versions));
+  // Never save a record that the offline check would refuse.
+  const record = formatRecord(read.versions);
+  const readBack = compareWithRecord({ files: [], record });
+  if (readBack.kind === "unreadable") bail(`Production's migrations cannot be recorded: ${readBack.reason}.`);
+
+  writeFileSync(RECORD_FILE, record);
   console.log(`[assert-migrations] Recorded ${read.versions.size} migration(s) in ${RECORD_FILE}.`);
 }
 
@@ -221,9 +226,11 @@ switch (state.kind) {
   case "missing":
     bail(
       `Production does not have these migrations:\n${list(state.files)}\n` +
-        "Apply them first, then release again:\n" +
+        "Apply them first:\n" +
         "  npm run db:push\n" +
-        "This changes the production database: a human must approve that step.",
+        "This changes the production database: a human must approve that step.\n" +
+        "Then update the record, commit it and release again:\n" +
+        "  npm run migration-record",
     );
     break;
   case "unreadable":

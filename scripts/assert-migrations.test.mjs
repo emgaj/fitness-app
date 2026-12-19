@@ -147,6 +147,7 @@ describe("assert-migrations --pre-push: which commit is checked", () => {
     expect(output).not.toContain(PROFILES);
     expect(output).toContain("npm run db:push");
     expect(output).toMatch(/human must approve/);
+    expect(output).toContain("npm run migration-record");
     expect(cliArguments()).toEqual(MIGRATION_LIST);
   });
 
@@ -363,6 +364,7 @@ describe("assert-migrations --write-record", () => {
   it.each([
     ["the CLI fails", { stdout: IN_SYNC, stderr: "Access token not provided", status: 1 }],
     ["the CLI prints unreadable text", { stdout: "Migrations listed" }],
+    ["a version is not all digits", { stdout: productionHas("20260927120000", "abc") }],
   ])("leaves the record unchanged when %s, also with the override", (_name, answer) => {
     const before = recordOf("20260927120000");
     writeRecordFile(before);
