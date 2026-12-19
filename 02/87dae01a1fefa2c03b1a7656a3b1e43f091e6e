@@ -1,0 +1,21 @@
+context/changes/testing-release-and-data-safety/change.md
+  s_ae26d8ef6155c0::t_6ea84a4cb3f22a 4,15,18
+context/changes/testing-release-and-data-safety/plan.md
+  s_ae26d8ef6155c0::t_8f2585c15dafc8 440-442,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0287dae01a1fefa2c03b1a7656a3b1e43f091e6e",
+  "prompts": {},
+  "sessions": {
+    "s_ae26d8ef6155c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5706e22f-ea14-43e9-9f05-59e4aa6b9240",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
