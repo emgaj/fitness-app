@@ -1,0 +1,25 @@
+AGENTS.md
+  s_ae26d8ef6155c0::t_de7b2a1edcb670 18,20-21,31,45,76-78
+README.md
+  s_ae26d8ef6155c0::t_b373b269bc9aab 59-60,191-206,215,220-221
+context/foundation/test-plan.md
+  s_ae26d8ef6155c0::t_1beca17d298dbd 9,81-92,107-114,186-246,250-303,332-355
+context/changes/testing-release-and-data-safety/plan.md
+  s_ae26d8ef6155c0::t_730636cb0c5322 425-430,434,440-442,446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "86ca5ab9d4351a96a29caabb571c0a945b3aa2cf",
+  "prompts": {},
+  "sessions": {
+    "s_ae26d8ef6155c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5706e22f-ea14-43e9-9f05-59e4aa6b9240",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
