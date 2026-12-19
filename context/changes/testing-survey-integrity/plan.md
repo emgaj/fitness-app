@@ -360,27 +360,27 @@ None. No request is added to the app.
 
 #### Automated
 
-- [x] 2.1 Survey rule tests pass: `npx vitest run src/lib/services/survey.test.ts`
-- [x] 2.2 All tests pass: `npm test`
-- [x] 2.3 Types, lint and build pass: `npx astro check`, `npm run lint`, `npm run build`
+- [x] 2.1 Survey rule tests pass: `npx vitest run src/lib/services/survey.test.ts` — 1cae388
+- [x] 2.2 All tests pass: `npm test` — 1cae388
+- [x] 2.3 Types, lint and build pass: `npx astro check`, `npm run lint`, `npm run build` — 1cae388
 
 #### Manual
 
-- [x] 2.4 With a trainer saved, open `/survey` while the local database API container is stopped, start it again, fill in the required answers and save: the trainer is still selected afterwards
-- [x] 2.5 In the normal form, unchecking every trainer and saving still stores "No preference"
+- [x] 2.4 With a trainer saved, open `/survey` while the local database API container is stopped, start it again, fill in the required answers and save: the trainer is still selected afterwards — 1cae388
+- [x] 2.5 In the normal form, unchecking every trainer and saving still stores "No preference" — 1cae388
 
 ### Phase 3: Database rule
 
 #### Automated
 
-- [ ] 3.1 The migration applies to the local database: `npx supabase migration up --local`
-- [ ] 3.2 Generated types do not change: `npm run db:types`, then `git diff --exit-code src/db/database.types.ts`
-- [ ] 3.3 The isolation check still passes: `npm run rls-check`
-- [ ] 3.4 The release check is blocked and names only this migration: `npm run migration-check`
+- [x] 3.1 The migration applies to the local database: `npx supabase migration up --local` — 73868b2
+- [x] 3.2 Generated types do not change: `npm run db:types`, then `git diff --exit-code src/db/database.types.ts` — 73868b2
+- [x] 3.3 The isolation check still passes: `npm run rls-check` — 73868b2
+- [x] 3.4 The release check is blocked and names only this migration: `npm run migration-check` — 73868b2
 
 #### Manual
 
-- [ ] 3.5 A human has read the migration and confirms that its commit contains nothing else
+- [x] 3.5 A human has read the migration and confirms that its commit contains nothing else — 73868b2
 
 ### Phase 4: Real-database proof and docs
 
