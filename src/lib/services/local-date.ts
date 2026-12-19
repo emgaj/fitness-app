@@ -49,3 +49,8 @@ export function weekdayOf(isoDate: string): Weekday {
 export function previousDate(isoDate: string): string {
   return shiftDate(isoDate, -1);
 }
+
+// The Monday of the date's Mon-Sun week.
+export function weekStart(isoDate: string): string {
+  return shiftDate(isoDate, -WEEKDAY_ORDER.indexOf(weekdayOf(isoDate)));
+}

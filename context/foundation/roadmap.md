@@ -39,17 +39,17 @@ A person who trains at home starts every session with an unstructured decision �
 
 ## At a glance
 
-| ID   | Change ID                 | Outcome (user can …)                                                                                 | Prerequisites    | PRD refs                                     | Status   |
-| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------- | -------- |
-| F-01 | `per-person-data-safety`  | (foundation) per-person rows exist and are unreachable by anyone else                                | —                | FR-002, §Access Control                      | done     |
-| F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done     |
-| F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done     |
-| S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done     |
-| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done     |
-| S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | done     |
-| S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | proposed |
-| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed |
-| S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | proposed |
+| ID   | Change ID                 | Outcome (user can …)                                                                                 | Prerequisites    | PRD refs                                     | Status      |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------- | ----------- |
+| F-01 | `per-person-data-safety`  | (foundation) per-person rows exist and are unreachable by anyone else                                | —                | FR-002, §Access Control                      | done        |
+| F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done        |
+| F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done        |
+| S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done        |
+| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done        |
+| S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | done        |
+| S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | in-progress |
+| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed    |
+| S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | proposed    |
 
 ## Streams
 
@@ -168,7 +168,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What is the counterbalancing map, concretely — what counts as a run of one type, and what should each pattern be answered with? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
 - **Risk:** The PRD's own test of whether the product works ("a plan that never changes in response to what actually happened has not proven the product"), so getting it wrong is not a cosmetic failure. Two properties are easy to violate and worth stating up front: the change follows from the running balance across the week, not only from yesterday's session; and replanning runs forward only. Notes from S-03: the progression week (spec D7) is still fixed at 1, and this slice computes it from all stored answers, not only those from the last 28 days that the dashboard's proposal history covers. An answer can change from yes to no while its day is the latest proposed one, so the plan must recompute from today onward. `day_proposals` is frozen outside UTC yesterday to tomorrow, which settles the S-02 review note (F10) for older rows; owners can still UPDATE rows inside that window through the API, so do not treat those as trustworthy evidence.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-05: A person logs a workout the app did not propose
 

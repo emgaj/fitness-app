@@ -36,6 +36,8 @@ const UNPLANNED_REASONS = ["after_intense", "run_before_today", "gate_week_recov
 const SLOT_PATTERN = /^[CS]-[LMI]$/;
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKLY_SESSION_CAP = 6;
+const SPEC_VERSION = 2;
+const NO_DAYS = new Set();
 
 let failed = 0;
 
@@ -144,11 +146,19 @@ function applyGates(base, gate) {
   return gated;
 }
 
-function buildProfile(answers, w) {
+// `declined` holds the days whose planned session the person said did not happen (P10).
+function buildProfile(answers, w, declined = NO_DAYS) {
   const training = answers.training_days.map((day) => WEEKDAYS.indexOf(day));
   const intense = answers.intense_days.map((day) => WEEKDAYS.indexOf(day));
   const gate = gateOf(answers, w);
-  return { training: new Set(training), intense, w, gate, base: applyGates(placeTemplate(training, intense), gate) };
+  return {
+    training: new Set(training),
+    intense,
+    w,
+    gate,
+    base: applyGates(placeTemplate(training, intense), gate),
+    declined,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -170,14 +180,15 @@ function isOffPlan(p, sessions, s) {
   return s.origin === "own" && !isPlanned(p, sessions, s.day);
 }
 
-function runEnding(sessions, day) {
+// P10: a declined day ends a run, even though the simulation still assumes its session for every other rule.
+function runEnding(sessions, day, declined = NO_DAYS) {
   const days = [];
-  for (let e = day - 1; hasSession(sessions, e); e--) days.push(e);
+  for (let e = day - 1; hasSession(sessions, e) && !declined.has(e); e--) days.push(e);
   return days;
 }
 
 function runFacts(p, sessions, day) {
-  const days = runEnding(sessions, day);
+  const days = runEnding(sessions, day, p.declined);
   const members = days.flatMap((e) => sessionsOn(sessions, e));
   return {
     n: days.length,
@@ -186,11 +197,13 @@ function runFacts(p, sessions, day) {
   };
 }
 
-function cardioStreak(sessions, day) {
+function cardioStreak(sessions, day, declined) {
   const days = [];
   for (
     let e = day - 1;
-    hasSession(sessions, e, (s) => s.type === "C") && !hasSession(sessions, e, (s) => s.type === "S");
+    !declined.has(e) &&
+    hasSession(sessions, e, (s) => s.type === "C") &&
+    !hasSession(sessions, e, (s) => s.type === "S");
     e--
   ) {
     days.push(e);
@@ -249,7 +262,7 @@ function mapAnswer(p, sessions, day) {
       fired.push(strengthYesterday ? "M3" : "M4");
     }
   } else if (strengthBefore < 2 && !strengthYesterday) {
-    const streak = cardioStreak(sessions, day);
+    const streak = cardioStreak(sessions, day, p.declined);
     const streakOffPlan = streak.some((e) => sessionsOn(sessions, e).some((s) => isOffPlan(p, sessions, s)));
     if (streak.length >= 3 && streakOffPlan) {
       type = "S";
@@ -590,6 +603,20 @@ function parseHistory(history, today, errors) {
   return sessions;
 }
 
+// P10: a declined day is a past day without a recorded session.
+function parseDeclined(declined, today, recorded, errors) {
+  if (!Array.isArray(declined) || !declined.every(isIsoDate)) {
+    errors.push("schema: input.declined must be an array of ISO dates");
+    return new Set();
+  }
+  const days = declined.map(toDay);
+  for (const day of days) {
+    if (day >= today) errors.push(`schema: declined ${toIso(day)} is not before today`);
+    if (hasSession(recorded, day)) errors.push(`schema: declined ${toIso(day)} has a recorded session`);
+  }
+  return new Set(days);
+}
+
 // Rules the reference saw decide the answers of the case being checked; counted only if the case passes.
 let observed = new Set();
 const observe = (answer) => {
@@ -625,7 +652,7 @@ function checkCase(c, knownIds) {
   if (!KINDS.includes(c.kind)) return [...errors, `schema: kind ${canon(c.kind)} is not one of ${KINDS.join(", ")}`];
   const input = c.input;
   if (!isObject(input)) return [...errors, "schema: input must be an object"];
-  const allowed = ["answers", "progression_week", "today", "history", "history_complete", "plan"];
+  const allowed = ["answers", "progression_week", "today", "history", "history_complete", "declined", "plan"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) errors.push(`schema: input.${key} is not allowed`);
   validateAnswers(input.answers, errors);
   if (!Number.isInteger(input.progression_week) || input.progression_week < 1) {
@@ -640,10 +667,14 @@ function checkCase(c, knownIds) {
   const today = toDay(input.today);
   const recorded = parseHistory(input.history, today, errors);
   const start = weekStart(today);
-  if (c.kind === "template" && recorded.length > 0) errors.push("schema: a template has no history");
+  const declined = parseDeclined(input.declined ?? [], today, recorded, errors);
+  if (c.kind === "template" && recorded.length + declined.size > 0) errors.push("schema: a template has no history");
   if (errors.length > 0) return errors;
 
-  const p = buildProfile(input.answers, input.progression_week);
+  const p = buildProfile(input.answers, input.progression_week, declined);
+  for (const day of declined) {
+    if (!isPlanned(p, recorded, day)) errors.push(`P10: ${label(day)} is declined but is not a planned day`);
+  }
   errors.push(...checkOrigins(p, recorded));
 
   // D7: the progression week counts earlier Mon-Sun weeks with a recorded session; empty weeks do not advance it.
@@ -876,7 +907,7 @@ function checkAllTemplates() {
         }
         for (const gate of states) {
           replays++;
-          const p = { training: new Set(training), intense, gate, base: applyGates(base, gate) };
+          const p = { training: new Set(training), intense, gate, base: applyGates(base, gate), declined: NO_DAYS };
           const found = checkTemplateInvariants(p, start);
           if (found.length > 0 && errors.length < 10) {
             errors.push(
@@ -927,7 +958,8 @@ report(
 );
 
 const headerErrors = [];
-if (fixtures.spec_version !== 1) headerErrors.push(`spec_version is ${canon(fixtures.spec_version)}, expected 1`);
+if (fixtures.spec_version !== SPEC_VERSION)
+  headerErrors.push(`spec_version is ${canon(fixtures.spec_version)}, expected ${SPEC_VERSION}`);
 if (!Array.isArray(fixtures.rules) || !Array.isArray(fixtures.cases))
   headerErrors.push("rules and cases must be arrays");
 else {
@@ -991,6 +1023,16 @@ function checkSelfTests() {
   expect("M4", "M4", checkHardRules(open, [session(0, "S-M"), session(2, "S-M")], [proposal(4, "S-M")]));
   const run = [session(0, "C-I", "one_off"), session(1, "C-M"), session(2, "C-M")];
   expect("M1/M2", "M1/M2", checkRestTriggers(open, run, [], monday + 3, { kind: "session", slot: "C-L" }));
+  const declinedLast = { ...open, declined: new Set([monday + 2]) };
+  expect(
+    "P10 rest after a declined day",
+    "M1",
+    checkRestTriggers(declinedLast, run, [], monday + 3, {
+      kind: "rest",
+      reason: "off_plan_run_intense",
+      offer: "C-L",
+    }),
+  );
   const fiveCardio = new Map(base.base);
   for (const [index, slot] of fiveCardio) fiveCardio.set(index, { ...slot, type: "C" });
   expect("T1", "T1", checkTemplateInvariants({ ...base, base: fiveCardio }, monday));
