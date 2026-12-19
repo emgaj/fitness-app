@@ -534,27 +534,27 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 #### Automated
 
-- [x] 2.1 `npm run db:reset` applies every migration cleanly
-- [x] 2.2 `npm run db:types` adds `own_workouts` and `rest_reason`, and a second run changes nothing
-- [x] 2.3 `npm run rls-check` passes, including the owner's delete and the refused delete by another person
-- [x] 2.4 `npm run lint` passes after the script changes
-- [x] 2.5 The migration commit contains only the migration file
+- [x] 2.1 `npm run db:reset` applies every migration cleanly — 9156d21
+- [x] 2.2 `npm run db:types` adds `own_workouts` and `rest_reason`, and a second run changes nothing — 9156d21
+- [x] 2.3 `npm run rls-check` passes, including the owner's delete and the refused delete by another person — 9156d21
+- [x] 2.4 `npm run lint` passes after the script changes — 9156d21
+- [x] 2.5 The migration commit contains only the migration file — e9cb39d
 
 #### Manual
 
-- [x] 2.6 Changing the `own_workouts` select and delete policies to `using (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores them
+- [x] 2.6 Changing the `own_workouts` select and delete policies to `using (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores them — 9156d21
 
 ### Phase 3: Logging endpoint
 
 #### Automated
 
-- [ ] 3.1 `npm test` passes, including the endpoint and session-question tests
-- [ ] 3.2 `npm run lint` passes with the endpoint
-- [ ] 3.3 `npx astro check` reports no errors in the endpoint
+- [x] 3.1 `npm test` passes, including the endpoint and session-question tests
+- [x] 3.2 `npm run lint` passes with the endpoint
+- [x] 3.3 `npx astro check` reports no errors in the endpoint
 
 #### Manual
 
-- [ ] 3.4 Removing the window check from the endpoint makes a test fail, then restore it
+- [x] 3.4 Removing the window check from the endpoint makes a test fail, then restore it
 
 ### Phase 4: Dashboard data
 

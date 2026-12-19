@@ -268,7 +268,10 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   const toPast = (proposals: ProposedDay[] | null, answers: StoredAnswer[] | null): PastSessions => {
     if (!proposals || !answers) return { kind: "unavailable" };
     const surveyDate = localDate(new Date(profile.survey_completed_at), profile.timezone);
-    return { kind: "loaded", ...pastSessions({ proposals, answers, week, today: date, surveyDate }) };
+    return {
+      kind: "loaded",
+      ...pastSessions({ proposals, answers, ownWorkoutDates: [], week, today: date, surveyDate }),
+    };
   };
 
   if (!todaySlot) {

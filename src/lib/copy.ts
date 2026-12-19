@@ -47,6 +47,19 @@ export const SESSION_SIGNED_OUT = "You're signed out, so your answer was not sav
 export const SESSION_AUTH_CHECK_FAILED =
   "We couldn't check your sign-in, so your answer was not saved. Wait a moment, then open your dashboard again.";
 
+// Own workouts (approved in context/changes/week-reshaping/plan.md). Only the first two follow a write that was
+// attempted, so only they leave the outcome open.
+export const WORKOUT_SAVE_UNCONFIRMED =
+  "We couldn't confirm that your workout was saved. Check it below and try again.";
+export const WORKOUT_REMOVAL_UNCONFIRMED =
+  "We couldn't confirm that your workout was removed. Check below and try again.";
+export const WORKOUT_NOT_PROCESSED = "We couldn't process that, so nothing was changed. Try again.";
+export const WORKOUT_OUTSIDE_WINDOW =
+  "You can only log workouts for today and the last 6 days, so nothing was changed.";
+export const WORKOUT_SIGNED_OUT = "You're signed out, so nothing was changed. Sign in, then try again.";
+export const WORKOUT_AUTH_CHECK_FAILED =
+  "We couldn't check your sign-in, so nothing was changed. Wait a moment, then open your dashboard again.";
+
 const TYPE_LABELS = { cardio: "Cardio", strength: "Strength" } as const;
 
 // `Cardio · moderate`

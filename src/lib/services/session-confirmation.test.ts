@@ -31,7 +31,15 @@ const proposed = (local_date: string, slot: Slot): ProposedDay => ({ local_date,
 
 // Wednesday, nothing opened yet, and a survey from before this week.
 const past = (changes: Partial<PastSessionsInput> = {}) =>
-  pastSessions({ proposals: [], answers: [], week: WEEK, today: WEDNESDAY, surveyDate: "2026-12-01", ...changes });
+  pastSessions({
+    proposals: [],
+    answers: [],
+    ownWorkoutDates: [],
+    week: WEEK,
+    today: WEDNESDAY,
+    surveyDate: "2026-12-01",
+    ...changes,
+  });
 
 describe("which day is asked about", () => {
   it.each<{ name: string; dates: string[]; today: string; expected: string | null }>([
@@ -46,7 +54,15 @@ describe("which day is asked about", () => {
     { name: "D4: across Sunday to Monday", dates: [LAST_SATURDAY], today: MONDAY, expected: LAST_SATURDAY },
     { name: "nothing stored", dates: [], today: WEDNESDAY, expected: null },
   ])("$name", ({ dates, today, expected }) => {
-    expect(askableDate(dates, today)).toBe(expected);
+    expect(askableDate(dates, [], today)).toBe(expected);
+  });
+
+  it.each<{ name: string; logged: string[]; expected: string | null }>([
+    { name: "not the latest day when it has an own workout, nor an older one", logged: [TUESDAY], expected: null },
+    { name: "the latest day when only an older day has an own workout", logged: [MONDAY], expected: TUESDAY },
+    { name: "the latest day when only today has an own workout", logged: [WEDNESDAY], expected: TUESDAY },
+  ])("$name", ({ logged, expected }) => {
+    expect(askableDate([MONDAY, TUESDAY], logged, WEDNESDAY)).toBe(expected);
   });
 });
 
@@ -71,6 +87,11 @@ describe("the previous session", () => {
       previous: { date: LAST_SATURDAY, weekday: "sat", slot: "S-M", happened: null },
       marks: {},
     });
+  });
+
+  it("is empty when that day has an own workout, even if it was answered", () => {
+    const answers = [{ local_date: TUESDAY, happened: true }];
+    expect(past({ proposals, answers, ownWorkoutDates: [TUESDAY] }).previous).toBeNull();
   });
 
   it("D3: is empty when only today is stored", () => {

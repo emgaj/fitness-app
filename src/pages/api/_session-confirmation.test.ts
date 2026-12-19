@@ -38,8 +38,9 @@ const stored = (local_date: string, happened: boolean) => singleRow({ local_date
 const READABLE: FakeRoutes = {
   "GET profiles": [singleRow({ timezone: "Europe/Warsaw" })],
   "GET day_proposals": [proposals(MONDAY, TUESDAY)],
+  "GET own_workouts": [rows([])],
 };
-const READS = ["GET profiles", "GET day_proposals"];
+const READS = ["GET profiles", "GET day_proposals", "GET own_workouts"];
 const SAVE = "POST session_confirmations";
 
 const answerForm = (local_date = TUESDAY, happened = "true") => new URLSearchParams({ local_date, happened });
@@ -86,10 +87,13 @@ describe("an answer for the day being asked about", () => {
     expect({ path, error }).toEqual({ path: "/dashboard", error: null });
     expect(sent).toEqual([...READS, SAVE]);
 
-    const [profileRead, proposalsRead, save] = requests;
+    const [profileRead, proposalsRead, workoutsRead, save] = requests;
     expect(profileRead.url.searchParams.get("id")).toBe(`eq.${FAKE_USER.id}`);
     expect(proposalsRead.url.searchParams.get("user_id")).toBe(`eq.${FAKE_USER.id}`);
     expect(proposalsRead.url.searchParams.getAll("local_date")).toEqual(["gte.2026-12-10", `lt.${WEDNESDAY}`]);
+
+    expect(workoutsRead.url.searchParams.get("user_id")).toBe(`eq.${FAKE_USER.id}`);
+    expect(workoutsRead.url.searchParams.getAll("local_date")).toEqual(["gte.2026-12-10", `lt.${WEDNESDAY}`]);
 
     expect(save.body).toEqual({
       user_id: FAKE_USER.id,
@@ -169,6 +173,17 @@ describe("a submission that is refused writes nothing", () => {
     expect(sent).toEqual(READS);
   });
 
+  // D3 of week-reshaping: the workout is that day's session, and no older day is asked about instead.
+  it.each([
+    ["the day being asked about, when it has an own workout", TUESDAY],
+    ["an older day, when the latest one has an own workout", MONDAY],
+  ])("%s", async (_, date) => {
+    const routes = { ...READABLE, "GET own_workouts": [rows([{ local_date: TUESDAY }])] };
+    const { path, error, sent } = await submit(routes, answerForm(date));
+    expect({ path, error }).toEqual({ path: "/dashboard", error: NOT_ASKABLE });
+    expect(sent).toEqual(READS);
+  });
+
   it("any day when there is no proposal", async () => {
     const { path, error, sent } = await submit({ ...READABLE, "GET day_proposals": [proposals()] });
     expect({ path, error }).toEqual({ path: "/dashboard", error: NOT_ASKABLE });
@@ -204,6 +219,16 @@ describe("a submission that is refused writes nothing", () => {
     ["an empty reply", { status: 200, body: null }],
   ])("proposals that cannot be read: %s", async (_, answer) => {
     const { path, error, sent } = await submit({ ...READABLE, "GET day_proposals": [answer] });
+    expect({ path, error }).toEqual({ path: "/dashboard", error: NOT_PROCESSED });
+    expect(sent).toEqual(["GET profiles", "GET day_proposals"]);
+  });
+
+  it.each([
+    ["a failure", failure()],
+    ["a network failure", networkFailure],
+    ["an empty reply", { status: 200, body: null }],
+  ])("own workouts that cannot be read: %s", async (_, answer) => {
+    const { path, error, sent } = await submit({ ...READABLE, "GET own_workouts": [answer] });
     expect({ path, error }).toEqual({ path: "/dashboard", error: NOT_PROCESSED });
     expect(sent).toEqual(READS);
   });

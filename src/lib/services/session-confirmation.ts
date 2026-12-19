@@ -1,10 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { catalogueToSlot } from "@/lib/services/coaching-week";
-import { localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
+import { isIsoDate, localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
 import { WEEKDAY_ORDER, type PastDay, type PreviousSession, type TodayWeek, type Weekday } from "@/types";
 
-// D1-D8 and the marks table: context/changes/session-confirmation/plan.md.
+// D1-D8 and the marks table: the session-confirmation plan. The rule about own workouts is D3 in
+// context/changes/week-reshaping/plan.md.
 
 // D4: a session can be answered from the next local day until this many days later.
 export const SESSION_LOOKBACK_DAYS = 6;
@@ -13,33 +14,39 @@ export type ProposedDay = Pick<Tables<"day_proposals">, "local_date" | "type" | 
 export type StoredAnswer = Pick<Tables<"session_confirmations">, "local_date" | "happened">;
 
 // D1-D4: the latest proposed day before today, if it is recent enough. Whether it is already answered does not
-// matter: an answer can be corrected (D5), and no older day is asked about instead.
-export function askableDate(proposalDates: readonly string[], today: string): string | null {
+// matter: an answer can be corrected (D5), and no older day is asked about instead. The same holds when that day has
+// an own workout: the workout is its session, so there is nothing to ask.
+export function askableDate(
+  proposalDates: readonly string[],
+  ownWorkoutDates: readonly string[],
+  today: string,
+): string | null {
   const earliest = shiftDate(today, -SESSION_LOOKBACK_DAYS);
   let latest: string | null = null;
   for (const date of proposalDates) {
     if (date < earliest || date >= today) continue;
     if (latest === null || date > latest) latest = date;
   }
-  return latest;
+  return latest !== null && ownWorkoutDates.includes(latest) ? null : latest;
 }
 
 export interface PastSessionsInput {
   proposals: readonly ProposedDay[];
   answers: readonly StoredAnswer[];
+  ownWorkoutDates: readonly string[];
   week: TodayWeek;
   today: string;
   // The local date of `survey_completed_at`: the app does not know what was planned before it.
   surveyDate: string;
 }
 
-export function pastSessions({ proposals, answers, week, today, surveyDate }: PastSessionsInput): {
+export function pastSessions({ proposals, answers, ownWorkoutDates, week, today, surveyDate }: PastSessionsInput): {
   previous: PreviousSession | null;
   marks: Partial<Record<Weekday, PastDay>>;
 } {
   const slotOn = new Map(proposals.map((proposal) => [proposal.local_date, catalogueToSlot(proposal)]));
   const answerOn = new Map(answers.map((answer) => [answer.local_date, answer.happened]));
-  const askable = askableDate([...slotOn.keys()], today);
+  const askable = askableDate([...slotOn.keys()], ownWorkoutDates, today);
 
   const askableSlot = askable === null ? undefined : slotOn.get(askable);
   const previous =
@@ -92,11 +99,13 @@ export function readRecentAnswers(supabase: SupabaseClient<Database>, userId: st
     .lt("local_date", today);
 }
 
-function isIsoDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  // The second test refuses a day that rolls over, such as 30 February.
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+function readRecentOwnWorkouts(supabase: SupabaseClient<Database>, userId: string, today: string) {
+  return supabase
+    .from("own_workouts")
+    .select("local_date")
+    .eq("user_id", userId)
+    .gte("local_date", shiftDate(today, -SESSION_LOOKBACK_DAYS))
+    .lt("local_date", today);
 }
 
 export function parseSessionAnswer(form: FormData): StoredAnswer | null {
@@ -129,8 +138,12 @@ export async function saveSessionAnswer(
   const { data: proposals } = await readRecentProposals(supabase, userId, today);
   if (!proposals) return { kind: "read_failed" };
 
+  const { data: ownWorkouts } = await readRecentOwnWorkouts(supabase, userId, today);
+  if (!ownWorkouts) return { kind: "read_failed" };
+
   const askable = askableDate(
     proposals.map((proposal) => proposal.local_date),
+    ownWorkouts.map((workout) => workout.local_date),
     today,
   );
   if (answer.local_date !== askable) return { kind: "not_askable" };
