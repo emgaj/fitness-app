@@ -338,6 +338,126 @@ describe("assert-migrations without an argument", () => {
   });
 });
 
+const RECORD = "supabase/production-migrations.json";
+const writeRecordFile = (text) => {
+  writeFileSync(inRepo(RECORD), text);
+};
+const recordOf = (...versions) => JSON.stringify({ versions });
+
+describe("assert-migrations --write-record", () => {
+  const writeRecord = (env) => run(["--write-record"], { env });
+
+  it("writes every version production has, sorted, even when the release contains more or fewer", () => {
+    cliAnswers({ stdout: productionHas("20261231000000", "20260927120000") });
+
+    const { status, output } = writeRecord();
+
+    expect(status).toBe(0);
+    expect(output).toContain("Recorded 2 migration(s)");
+    expect(JSON.parse(readFileSync(inRepo(RECORD), "utf8"))).toEqual({
+      versions: ["20260927120000", "20261231000000"],
+    });
+    expect(cliArguments()).toEqual(MIGRATION_LIST);
+  });
+
+  it.each([
+    ["the CLI fails", { stdout: IN_SYNC, stderr: "Access token not provided", status: 1 }],
+    ["the CLI prints unreadable text", { stdout: "Migrations listed" }],
+  ])("leaves the record unchanged when %s, also with the override", (_name, answer) => {
+    const before = recordOf("20260927120000");
+    writeRecordFile(before);
+    cliAnswers(answer);
+
+    for (const env of [{}, OVERRIDE]) {
+      const { status, output } = writeRecord(env);
+
+      expect(status).toBe(1);
+      expect(output).toContain("RECORD NOT UPDATED");
+      expect(output).not.toContain("ALLOW_UNREADABLE_MIGRATIONS");
+      expect(readFileSync(inRepo(RECORD), "utf8")).toBe(before);
+    }
+  });
+
+  it("does not record a project other than production", () => {
+    cliAnswers({ stdout: IN_SYNC });
+    writeFileSync(inRepo("supabase/.temp/project-ref"), "abcdefghijklmnopqrst");
+
+    const { status, output } = writeRecord();
+
+    expect(status).toBe(1);
+    expect(output).toContain("wrong project");
+    expect(existsSync(inRepo(RECORD))).toBe(false);
+    expect(cliArguments()).toEqual([]);
+  });
+});
+
+describe("assert-migrations --recorded", () => {
+  // The deploy build has no linked project. An empty PATH proves that no CLI and no git is started.
+  const checkRecord = (env) => {
+    rmSync(inRepo("supabase/.temp"), { recursive: true, force: true });
+    return run(["--recorded"], { env: { PATH: inRepo("supabase"), ...env } });
+  };
+
+  it("allows a release whose migrations are all in the record", () => {
+    writeRecordFile(recordOf("20260927120000", "20260930100000"));
+
+    const { status, output } = checkRecord();
+
+    expect(status).toBe(0);
+    expect(output).toContain("2 migration(s) checked");
+    expect(cliArguments()).toEqual([]);
+  });
+
+  it.each([[{}], [OVERRIDE]])("blocks a migration the record lacks, and says what to do (environment %o)", (env) => {
+    writeRecordFile(recordOf("20260927120000"));
+
+    const { status, output } = checkRecord(env);
+
+    expect(status).toBe(1);
+    expect(output).toContain("RELEASE BLOCKED");
+    expect(output).toContain(SURVEY);
+    expect(output).not.toContain(PROFILES);
+    expect(output).toContain("npm run db:push");
+    expect(output).toMatch(/human must approve/);
+    expect(output).toContain("npm run migration-record");
+  });
+
+  it.each([
+    ["missing", undefined, /Could not read/],
+    ["malformed", "{}", /no `versions` list/],
+  ])("blocks when the record is %s, also with the override", (_name, text, reason) => {
+    if (text !== undefined) writeRecordFile(text);
+
+    for (const env of [{}, OVERRIDE]) {
+      const { status, output } = checkRecord(env);
+
+      expect(status).toBe(1);
+      expect(output).toMatch(reason);
+      expect(output).toContain("npm run migration-record");
+    }
+  });
+
+  it("blocks a file name the CLI would skip", () => {
+    writeRecordFile(recordOf("20260927120000", "20260930100000"));
+    addMigration("add_survey.sql");
+
+    const { status, output } = checkRecord();
+
+    expect(status).toBe(1);
+    expect(output).toContain("add_survey.sql");
+  });
+
+  it("allows the release and names a version that only the record has", () => {
+    writeRecordFile(recordOf("20260927120000", "20260930100000", "20261231000000"));
+
+    const { status, output } = checkRecord();
+
+    expect(status).toBe(0);
+    expect(output).toContain("20261231000000");
+    expect(output).toContain("release continues");
+  });
+});
+
 describe(".husky/pre-push", () => {
   it("stops a real push to main, and lets it through once production has the migration", () => {
     const remote = inRepo("remote.git");

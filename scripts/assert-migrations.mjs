@@ -7,27 +7,37 @@
 //                     not the working tree, which may differ.
 //   npm's `predeploy` no argument, because a manual deploy ships what is on disk.
 //
+// Where production cannot be read, a tracked record of its migrations stands in for it:
+//   `--write-record`  reads production and writes the record. Run it after `npm run db:push`.
+//   `--recorded`      compares the files on disk with the record. No network, login or git.
+// The record can be out of date, so it adds to the live check and does not replace it.
+//
 // It only ever reads production. Applying a migration (`npm run db:push`) is a human decision.
 //
 // Escape hatch for when production cannot be read (offline, logged out, Supabase down):
 //   ALLOW_UNREADABLE_MIGRATIONS=1 git push
-// It never lets a known-missing migration, a bad file name or a wrong project through.
+// It never lets a known-missing migration, a bad file name or a wrong project through, and it has
+// no effect on the two record modes.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
-import { compareMigrations } from "./migration-state.mjs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { compareMigrations, compareWithRecord, formatRecord, readProductionVersions } from "./migration-state.mjs";
 
 // An identifier, not a credential: it is part of the public API URL.
 const PRODUCTION_PROJECT_REF = "xijobatfcjptlbnhnhvq";
 const PROJECT_REF_FILE = "supabase/.temp/project-ref";
 const MIGRATIONS_DIR = "supabase/migrations";
+const RECORD_FILE = "supabase/production-migrations.json";
 const READ_TIMEOUT_MS = 60_000;
 
 const prePush = process.argv.includes("--pre-push");
-const allowUnreadable = process.env.ALLOW_UNREADABLE_MIGRATIONS === "1";
+const writeRecord = process.argv.includes("--write-record");
+const recorded = process.argv.includes("--recorded");
+const allowUnreadable = !writeRecord && process.env.ALLOW_UNREADABLE_MIGRATIONS === "1";
 
 function bail(message) {
-  console.error(`\n[assert-migrations] RELEASE BLOCKED\n${message}\n`);
+  const outcome = writeRecord ? "RECORD NOT UPDATED" : "RELEASE BLOCKED";
+  console.error(`\n[assert-migrations] ${outcome}\n${message}\n`);
   process.exit(1);
 }
 
@@ -115,8 +125,8 @@ function stopUnreadable(reason, detail) {
     `${because}\n` +
       "Log in and link this clone, then try again:\n" +
       "  npx supabase login\n" +
-      `  npx supabase link --project-ref ${PRODUCTION_PROJECT_REF}\n` +
-      "To release without this check, set ALLOW_UNREADABLE_MIGRATIONS=1 for that one command.",
+      `  npx supabase link --project-ref ${PRODUCTION_PROJECT_REF}` +
+      (writeRecord ? "" : "\nTo release without this check, set ALLOW_UNREADABLE_MIGRATIONS=1 for that one command."),
   );
 }
 
@@ -127,7 +137,73 @@ function bailInvalidFiles(files) {
   );
 }
 
+function reportOk(state, files, { source, summary }) {
+  if (state.productionOnly.length) {
+    console.warn(
+      `[assert-migrations] ${source} has migrations that this release does not contain. The release continues:\n` +
+        list(state.productionOnly),
+    );
+  }
+  const checked = files.filter((file) => file.endsWith(".sql")).length;
+  console.log(`[assert-migrations] OK - ${checked} migration(s) checked, ${summary}.`);
+}
+
+function updateRecord() {
+  const production = readProduction();
+  if (production.reason) stopUnreadable(production.reason, production.detail);
+
+  const read = readProductionVersions(production.cliOutput);
+  if ("reason" in read) stopUnreadable(read.reason, production.detail);
+
+  writeFileSync(RECORD_FILE, formatRecord(read.versions));
+  console.log(`[assert-migrations] Recorded ${read.versions.size} migration(s) in ${RECORD_FILE}.`);
+}
+
+function checkAgainstRecord(files) {
+  let record;
+  try {
+    record = readFileSync(RECORD_FILE, "utf8");
+  } catch (error) {
+    bail(`Could not read ${RECORD_FILE}: ${error.message}\nCreate it with:\n  npm run migration-record`);
+  }
+
+  const state = compareWithRecord({ files, record });
+  switch (state.kind) {
+    case "ok":
+      reportOk(state, files, { source: "The record of production", summary: "all in the record of production" });
+      break;
+    case "invalid_files":
+      bailInvalidFiles(state.files);
+      break;
+    case "missing":
+      bail(
+        `The record of production (${RECORD_FILE}) does not have these migrations:\n${list(state.files)}\n` +
+          "If production does not have them yet, apply them first:\n" +
+          "  npm run db:push\n" +
+          "This changes the production database: a human must approve that step.\n" +
+          "Once production has them, update the record and commit it:\n" +
+          "  npm run migration-record",
+      );
+      break;
+    case "unreadable":
+      bail(`Could not use ${RECORD_FILE}: ${state.reason}.\nWrite it again with:\n  npm run migration-record`);
+      break;
+    default:
+      bail(`Unexpected check result: ${state.kind}`);
+  }
+}
+
+if (writeRecord) {
+  updateRecord();
+  process.exit(0);
+}
+
 const files = readReleasedFiles();
+
+if (recorded) {
+  checkAgainstRecord(files);
+  process.exit(0);
+}
 
 // File names need no production, so they are judged before anything that can be overridden.
 const namesOnly = compareMigrations({ files, cliOutput: "" });
@@ -139,17 +215,9 @@ if (production.reason) stopUnreadable(production.reason, production.detail);
 const state = compareMigrations({ files, cliOutput: production.cliOutput });
 
 switch (state.kind) {
-  case "ok": {
-    if (state.productionOnly.length) {
-      console.warn(
-        "[assert-migrations] Production has migrations that this release does not contain. The release continues:\n" +
-          list(state.productionOnly),
-      );
-    }
-    const checked = files.filter((file) => file.endsWith(".sql")).length;
-    console.log(`[assert-migrations] OK - ${checked} migration(s) checked, all applied in production.`);
+  case "ok":
+    reportOk(state, files, { source: "Production", summary: "all applied in production" });
     break;
-  }
   case "missing":
     bail(
       `Production does not have these migrations:\n${list(state.files)}\n` +

@@ -17,6 +17,8 @@
     "catalogue-check": "node --env-file=.env scripts/catalogue-check.mjs",
     "week-check": "node scripts/week-check.mjs",
     "migration-check": "node scripts/assert-migrations.mjs",
+    "migration-record": "node scripts/assert-migrations.mjs --write-record && prettier --write supabase/production-migrations.json",
+    "migration-record-check": "node scripts/assert-migrations.mjs --recorded",
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local > src/db/database.types.ts && prettier --write src/db/database.types.ts",
     "db:push": "supabase db push",

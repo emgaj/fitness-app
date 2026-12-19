@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareMigrations } from "./migration-state.mjs";
+import { compareMigrations, compareWithRecord, formatRecord } from "./migration-state.mjs";
 
 const PROFILES = "20260927120000_create_profiles_with_rls.sql";
 const GRANTS = "20260928095800_lock_down_profiles_grants.sql";
@@ -120,5 +120,71 @@ describe("compareMigrations: file names the CLI would skip", () => {
       kind: "invalid_files",
       files: ["add_survey.sql"],
     });
+  });
+});
+
+describe("compareWithRecord", () => {
+  const recordOf = (...versions) => JSON.stringify({ versions });
+
+  it("allows a release whose migrations are all in the record", () => {
+    const record = recordOf("20260927120000", "20260928095800");
+
+    expect(compareWithRecord({ files: [PROFILES, GRANTS], record })).toEqual({ kind: "ok", productionOnly: [] });
+  });
+
+  it("names a migration the record lacks, also in the middle", () => {
+    const record = recordOf("20260927120000", "20260930100000");
+
+    expect(compareWithRecord({ files: [PROFILES, GRANTS, SURVEY], record })).toEqual({
+      kind: "missing",
+      files: [GRANTS],
+    });
+  });
+
+  it("names every file when the record is empty", () => {
+    expect(compareWithRecord({ files: [PROFILES, GRANTS], record: recordOf() })).toEqual({
+      kind: "missing",
+      files: [PROFILES, GRANTS],
+    });
+  });
+
+  it("allows and names a version that only the record has", () => {
+    const record = recordOf("20260927120000", "20260928095800");
+
+    expect(compareWithRecord({ files: [PROFILES], record })).toEqual({
+      kind: "ok",
+      productionOnly: ["20260928095800"],
+    });
+  });
+
+  it.each([
+    ["empty text", ""],
+    ["a merge conflict", '<<<<<<< HEAD\n{"versions":[]}'],
+    ["JSON null", "null"],
+    ["JSON without a versions list", "{}"],
+    ["a versions value that is not a list", '{"versions":"20260927120000"}'],
+    ["a version that is a number", '{"versions":[20260927120000]}'],
+    ["a file name instead of a version", recordOf(PROFILES)],
+    ["versions out of order", recordOf("20260928095800", "20260927120000")],
+    ["a version listed twice", recordOf("20260927120000", "20260927120000")],
+  ])("reports %s as unreadable", (_name, record) => {
+    expect(compareWithRecord({ files: [PROFILES], record })).toEqual({
+      kind: "unreadable",
+      reason: expect.stringMatching(/^the record /),
+    });
+  });
+
+  it("rejects a file name the CLI would skip, even when the record is unreadable", () => {
+    expect(compareWithRecord({ files: ["add_survey.sql"], record: "" })).toEqual({
+      kind: "invalid_files",
+      files: ["add_survey.sql"],
+    });
+  });
+
+  it("accepts what formatRecord writes, whatever the order it was given", () => {
+    const record = formatRecord(["20260930100000", "20260927120000"]);
+
+    expect(JSON.parse(record)).toEqual({ versions: ["20260927120000", "20260930100000"] });
+    expect(compareWithRecord({ files: [PROFILES, SURVEY], record })).toEqual({ kind: "ok", productionOnly: [] });
   });
 });
