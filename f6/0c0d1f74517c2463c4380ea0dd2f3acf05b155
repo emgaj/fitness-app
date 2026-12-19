@@ -1,0 +1,35 @@
+context/changes/session-confirmation/change.md
+  s_e4547e9ef6f330::t_1e4e0aa590ec45 4
+context/changes/session-confirmation/reviews/impl-review.md
+  s_e4547e9ef6f330::t_1194c6e42cd66a 1-49
+scripts/smoke.mjs
+  s_e4547e9ef6f330::t_81443b5bc36b08 241-242,245-249,267-268,288-302,308,403,408
+src/components/today/TodayPlan.astro
+  s_e4547e9ef6f330::t_aa27e2bda1f544 6
+src/lib/services/local-date.ts
+  s_e4547e9ef6f330::t_e403f29a23d813 1-51
+src/lib/services/session-confirmation.ts
+  s_e4547e9ef6f330::t_824c881a964a7b 4
+src/lib/services/survey.ts
+  s_e4547e9ef6f330::t_569b95d61db8ef 3
+src/lib/services/todays-pick.test.ts
+  s_e4547e9ef6f330::t_d32fed2c45642f 2
+src/lib/services/todays-pick.ts
+  s_e4547e9ef6f330::t_ebb1d2b18a2673 10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f60c0d1f74517c2463c4380ea0dd2f3acf05b155",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
