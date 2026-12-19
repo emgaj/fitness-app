@@ -26,6 +26,9 @@ export const WEEKDAY_NAMES: Record<Weekday, string> = {
 // Shown on the sign-in page when the sign-in check itself failed (approved in context/changes/testing-todays-answer/plan.md).
 export const AUTH_CHECK_FAILED = "We couldn't check your sign-in. Wait a moment, then open your dashboard again.";
 
+// The sign-in form could not reach Supabase Auth (approved in context/changes/auth-check-timeout/plan.md).
+export const SIGN_IN_UNAVAILABLE = "We couldn't sign you in. Wait a moment, then try again.";
+
 // Survey results (approved in context/changes/testing-survey-integrity/plan.md). A save that failed or timed out may
 // still have been stored, so the first message must not claim either outcome. The other two are certain: without a
 // signed-in person the save is never attempted.
