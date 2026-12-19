@@ -1,0 +1,21 @@
+context/archive/2026-12-19-session-confirmation/change.md
+  s_cde70e5dac50cb::t_a7cc6fac3f2413 4,7
+context/foundation/roadmap.md
+  s_cde70e5dac50cb::t_af87f04bdb5788 42-52,158,248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ca3901f08a61c98cf075396be4a9b0016808040b",
+  "prompts": {},
+  "sessions": {
+    "s_cde70e5dac50cb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "599da701-69ed-4e65-92e0-1cccd76c00a0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
