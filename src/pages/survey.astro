@@ -25,8 +25,9 @@ if (!supabase) {
     listTrainers(supabase),
   ]);
 
+  // An empty reply is neither an error nor a row, and it does not show the saved trainers either.
+  savedTrainersUnknown = !data;
   if (loadError) {
-    savedTrainersUnknown = true;
     error ??= "We could not load your saved survey answers. You can still submit the form.";
   } else if (data) {
     initialAnswers = {

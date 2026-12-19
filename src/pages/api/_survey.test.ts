@@ -1,5 +1,5 @@
 import type { APIContext } from "astro";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_USER, sessionCookie } from "@/lib/services/testing/fake-session";
 import {
   createFakeFetch,
@@ -99,6 +99,14 @@ describe("a valid submission", () => {
 });
 
 describe("a save that fails", () => {
+  const log = vi.spyOn(console, "error");
+  beforeEach(() => {
+    log.mockReset();
+  });
+  afterAll(() => {
+    log.mockRestore();
+  });
+
   // What the client gets from fetch when the 5-second limit passes.
   const timeout = (): never => {
     throw new DOMException("This operation was aborted", "AbortError");
@@ -114,6 +122,12 @@ describe("a save that fails", () => {
     const { path, error, sent } = await submit({ "GET trainers": [TRAINERS], "PATCH profiles": [answer] });
     expect({ path, error }).toEqual({ path: "/survey", error: SAVE_UNCONFIRMED });
     expect(sent).toEqual(["GET trainers", "PATCH profiles"]);
+  });
+
+  it("logs the status and error code, but never the database's text, which can hold survey answers", async () => {
+    const refusal = { code: "23514", message: "private message", details: "private details", hint: null };
+    await submit({ "GET trainers": [TRAINERS], "PATCH profiles": [{ status: 400, body: refusal }] });
+    expect(log.mock.calls).toEqual([['[survey] save not confirmed: status 400, code "23514"']]);
   });
 
   it("says that the survey was not saved when the person has no profile row", async () => {
@@ -141,8 +155,11 @@ describe("a submission that is refused writes nothing", () => {
     expect(sent).toEqual([]);
   });
 
-  it("a trainer list that cannot be read", async () => {
-    const { path, error, sent } = await submit({ "GET trainers": [failure()] });
+  it.each([
+    ["a failure", failure()],
+    ["an empty reply", { status: 200, body: null }],
+  ])("a trainer list that cannot be read: %s", async (_, answer) => {
+    const { path, error, sent } = await submit({ "GET trainers": [answer] });
     expect({ path, error }).toEqual({
       path: "/survey",
       error: "We could not check the trainer list, so the survey was not saved. Please try again.",

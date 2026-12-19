@@ -290,12 +290,12 @@ describe("survey timezone parsing", () => {
     expect(readTimezone(form("America/New_York"))).toBe("America/New_York");
   });
 
-  it("saves an invalid zone as null", () => {
+  it("reads an invalid zone as null", () => {
     expect(readTimezone(form("Mars/Olympus_Mons"))).toBeNull();
     expect(readTimezone(form(""))).toBeNull();
   });
 
-  it("saves a missing value as null", () => {
+  it("reads a missing value as null", () => {
     expect(readTimezone(form())).toBeNull();
   });
 });

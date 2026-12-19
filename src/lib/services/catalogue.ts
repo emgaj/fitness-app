@@ -7,7 +7,8 @@ type CatalogueResult<Row> = { data: Row[] } | { error: PostgrestError };
 export async function listTrainers(supabase: SupabaseClient<Database>): Promise<CatalogueResult<Trainer>> {
   const { data, error } = await supabase.from("trainers").select("id, display_name").order("display_name");
 
-  if (error) {
+  // Despite its types, the client reports an empty reply as neither an error nor data, so check for the data.
+  if (!data) {
     return { error };
   }
 
