@@ -72,6 +72,8 @@ The repo was already a Cloudflare Workers project (`@astrojs/cloudflare` 14.3.1,
 | **D7** | Cookie-cache fix   | Deferred to Phase 4                             | ✅ Discharged — Phase 4 shipped 2026-09-26                                                                                                                                                 |
 
 > **D2 extended 2026-12-19** (`testing-quality-gates-wiring`, Phase 2): the build command is now `npm run release-build`, which also runs `week-check`, the tests and the migration record check. It replaces the command in step 5.4. The steps live in `package.json`; `astro sync` still comes first.
+>
+> **`smoke` is no longer advisory, 2026-12-19** (same change, Phase 3): it still cannot run in the build container, but a GitHub ruleset lets a commit into `main` only after `ci` and `smoke` have passed for it. D1 is unchanged: Cloudflare deploys, GitHub does not.
 
 ---
 

@@ -1,8 +1,10 @@
 name: CI
 
 on:
+  # Every branch, because the ruleset on `main` accepts only commits whose `ci` and `smoke` have
+  # already passed. The job names are part of that ruleset: renaming one blocks every release.
   push:
-    branches: [main]
+    branches: ["**"]
   pull_request:
     branches: [main]
 

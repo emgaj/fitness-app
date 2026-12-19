@@ -438,9 +438,9 @@ build command first, then investigate.
 - [x] 2.1 The release script passes locally: `npm run release-build` — 94528ce
 - [x] 2.2 With a deliberately failing test, `npm run release-build` exits non-zero before the build; the test is then restored — 94528ce
 - [x] 2.3 Both CI jobs pass on `main` for the commit that adds the script — 94528ce
-- [ ] 2.4 A normal commit deploys with the new build command; its Workers Builds check on GitHub succeeds
-- [ ] 2.5 For the failing-test commit, the Workers Builds check fails and the live version does not change
-- [ ] 2.6 The revert deploys successfully
+- [x] 2.4 A normal commit deploys with the new build command; its Workers Builds check on GitHub succeeds — 7bb050e
+- [x] 2.5 For the failing-test commit, the Workers Builds check fails and the live version does not change — 9937903
+- [x] 2.6 The revert deploys successfully — d9a2c2c
 
 #### Manual
 

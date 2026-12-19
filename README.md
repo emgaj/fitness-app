@@ -180,6 +180,26 @@ Node is pinned by `.nvmrc`. `.tool-versions` is gitignored on purpose: Workers B
 
 The build command itself is stored in the Cloudflare dashboard (Worker `home-fit` → Settings → Build). After editing it, reload the page and check the saved value.
 
+#### Releasing a commit
+
+A GitHub ruleset lets a commit into `main` only after the CI jobs `ci` and `smoke` have passed for it. This also applies to the repository owner, to pull requests and to `--no-verify`. So a release takes two pushes of the same commit:
+
+```bash
+git push --force origin HEAD:refs/heads/candidate   # 1. runs CI on a throwaway branch
+gh run list --branch candidate --limit 1            # 2. wait until it says "success", about 3 minutes
+git push origin main                                # 3. releases the tested commit
+```
+
+If `main` moved in the meantime, bring your commit up to date and start again. A pull request works too: merge it once both checks are green.
+
+| Problem                                                           | What to do                                                                                                                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `smoke` failed while installing or starting Supabase              | GitHub → **Actions** → the run → **Re-run failed jobs**                                                                                       |
+| `ci` failed only at `migration-record-check`                      | Apply the migration and [update the record](#the-migration-record), then start again. Everything before that step has passed                  |
+| An urgent release, and CI or GitHub fails for an unrelated reason | The owner sets the ruleset to **Disabled** (GitHub → **Settings** → **Rules** → **Rulesets**), pushes, and sets it back to **Active** at once |
+
+While the ruleset is off, the Cloudflare build still runs the tests, but nothing runs `rls-check` or the smoke test before the release.
+
 GitHub Actions (`.github/workflows/ci.yml`) runs the same script, plus the checks that need Supabase, but **never deploys**, so the two pipelines cannot race.
 
 ### Applying hosted Supabase migrations
@@ -204,7 +224,7 @@ npx supabase link --project-ref <production-ref>  # PRODUCTION_PROJECT_REF in sc
 
 If production cannot be read (offline, logged out, not linked), the release stops too. For an urgent release, `ALLOW_UNREADABLE_MIGRATIONS=1 git push` continues **without checking anything**. It does not let through a migration that is known to be missing, an invalid file name or a link to the wrong project.
 
-⚠️ **Merging a pull request on GitHub also deploys, and the live check does not run there**; only the record is compared, in the deploy build. Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well. So does a push from a git worktree without the setup above, or while a branch from before the check existed is checked out: the hook is missing there, and git prints no warning.
+The live check runs only on your computer. Merging a pull request on GitHub does not run it, and `git push --no-verify` and `HUSKY=0` skip it. So does a push from a git worktree without the setup above, or while a branch from before the check existed is checked out: the hook is missing there, and git prints no warning. In all these cases CI and the deploy build still compare the release with [the record](#the-migration-record).
 
 #### The migration record
 
@@ -232,7 +252,7 @@ npm run deploy          # runs assert-secrets, assert-migrations, release-build,
 
 `predeploy` then runs `scripts/assert-migrations.mjs`, which compares the migration files on disk with production; see [Applying hosted Supabase migrations](#applying-hosted-supabase-migrations).
 
-`deploy` runs the same `release-build` as Cloudflare, so a failing test stops it too. It does not run `rls-check` or the smoke test, which need a local Supabase.
+`deploy` runs the same `release-build` as Cloudflare, so a failing test stops it too. It does not pass through the GitHub ruleset, so `rls-check` and the smoke test do not protect it. Run them yourself first, or release through `main`.
 
 > `wrangler deploy` rewrites `wrangler.jsonc` (retabs, expands `compatibility_flags`, strips the trailing newline). Repair with `npx prettier --write wrangler.jsonc`.
 
@@ -321,7 +341,7 @@ It needs a reachable Supabase instance (local or cloud) with email confirmation 
 
 ## CI
 
-GitHub Actions runs two jobs on every push and PR to `main`. **Neither deploys** — production is deployed by Cloudflare Workers Builds (see [Deployment](#deployment)), so the two pipelines never race.
+GitHub Actions runs two jobs on every push to any branch and on every PR to `main`. Both must pass before a commit can reach `main`; see [Releasing a commit](#releasing-a-commit). **Neither deploys** — production is deployed by Cloudflare Workers Builds (see [Deployment](#deployment)), so the two pipelines never race.
 
 - **ci** — `npm run release-build`, the same script as the deploy build: lint, `astro check`, `week-check`, tests, build and the migration record check. No repository secrets required: `SUPABASE_URL` and `SUPABASE_KEY` are `optional: true` in `astro.config.mjs`, so the build succeeds without them.
 - **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
