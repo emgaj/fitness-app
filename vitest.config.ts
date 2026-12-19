@@ -4,7 +4,7 @@ import type { PluginOption, UserConfig } from "vite";
 
 const astroViteConfig = getViteConfig({
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
   },
 });
 

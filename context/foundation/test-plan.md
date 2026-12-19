@@ -63,12 +63,12 @@ Each row is a discrete rollout phase that will open its own change folder
 via `/10x-new`. Status moves left-to-right through the values below; the
 orchestrator updates Status as artifacts appear on disk.
 
-| #   | Phase name              | Goal (one line)                                                                                | Risks covered | Test types                  | Status        | Change folder                          |
-| --- | ----------------------- | ---------------------------------------------------------------------------------------------- | ------------- | --------------------------- | ------------- | -------------------------------------- |
-| 1   | Today's answer          | Prove every day gets a correct, stable answer, even when data is missing or the database fails | #1, #4        | unit + integration          | change opened | context/changes/testing-todays-answer/ |
-| 2   | Release and data safety | Prove missing migrations are caught before release and personal data stays isolated            | #2, #5        | release check + integration | not started   | —                                      |
-| 3   | Survey integrity        | Prove survey answers are saved faithfully and invalid submissions are refused                  | #3, #6        | unit + integration          | not started   | —                                      |
-| 4   | Quality-gates wiring    | Make failing tests block a production release; add fast local feedback after edits             | cross-cutting | gates, post-edit hook       | not started   | —                                      |
+| #   | Phase name              | Goal (one line)                                                                                | Risks covered | Test types                  | Status      | Change folder                                     |
+| --- | ----------------------- | ---------------------------------------------------------------------------------------------- | ------------- | --------------------------- | ----------- | ------------------------------------------------- |
+| 1   | Today's answer          | Prove every day gets a correct, stable answer, even when data is missing or the database fails | #1, #4        | unit + integration          | complete    | context/archive/2026-12-18-testing-todays-answer/ |
+| 2   | Release and data safety | Prove missing migrations are caught before release and personal data stays isolated            | #2, #5        | release check + integration | researched  | context/changes/testing-release-and-data-safety/  |
+| 3   | Survey integrity        | Prove survey answers are saved faithfully and invalid submissions are refused                  | #3, #6        | unit + integration          | not started | —                                                 |
+| 4   | Quality-gates wiring    | Make failing tests block a production release; add fast local feedback after edits             | cross-cutting | gates, post-edit hook       | not started | —                                                 |
 
 Status vocabulary: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
