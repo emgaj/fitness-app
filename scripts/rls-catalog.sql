@@ -1,9 +1,10 @@
 -- Reports RLS state, policies and grants for every table with an access
--- contract: the per-person public.profiles and the shared, read-only catalogue
+-- contract: the per-person public.profiles, public.day_proposals and
+-- public.session_confirmations, and the shared, read-only catalogue
 -- (public.trainers, public.videos). Run it locally and against hosted Supabase
 -- and diff the output.
 with checked(tbl) as (
-  values ('profiles'), ('trainers'), ('videos')
+  values ('profiles'), ('day_proposals'), ('session_confirmations'), ('trainers'), ('videos')
 )
 select ck.tbl as table_name, 'rls' as kind, c.relname::text as name, c.relrowsecurity::text as detail
 from checked ck

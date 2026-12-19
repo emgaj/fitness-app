@@ -2,7 +2,8 @@
 // that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role,
 // and that no person, signed in or anonymous, can read or change another person's rows in any personal table.
 // Every table in src/db/database.types.ts must be classified in `tables` below; the classification drives the checks.
-// It also proves that the database refuses nested or repeated survey days, even in the person's own row.
+// It also proves that the database refuses nested or repeated survey days, even in the person's own row,
+// that a day proposal cannot be written outside UTC yesterday to tomorrow, and that only a proposed day can be answered.
 // A refusal alone is not trusted: after each attempt the owner reads their rows back and they must be identical.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
@@ -40,6 +41,13 @@ const seededTrainers = [
 ];
 // Seeded active cardio/light videos from 20261217140000_seed_catalogue_videos.sql.
 const seededVideoIds = ["cf-cardio-starter", "cf-super-start", "cg-liss-cardio-30"];
+
+// The UTC date is taken once, so every check uses the same days. A run that crosses midnight UTC can fail: repeat it.
+const startedAt = Date.now();
+
+function utcDay(offset) {
+  return new Date(startedAt + offset * 86_400_000).toISOString().slice(0, 10);
+}
 
 let failed = 0;
 
@@ -125,6 +133,13 @@ function expectCheckViolation(name, result, constraintName) {
   const ok = result.error?.code === "23514" && result.error?.message?.includes(constraintName);
   report(name, ok, [
     `expected CHECK rejection from ${constraintName} (SQLSTATE 23514)`,
+    `observed ${describeResult(result)}`,
+  ]);
+}
+
+function expectForeignKeyViolation(name, result) {
+  report(name, result.error?.code === "23503", [
+    "expected foreign key rejection (SQLSTATE 23503)",
     `observed ${describeResult(result)}`,
   ]);
 }
@@ -224,6 +239,12 @@ function oneMinuteAfter(timestamp) {
   return new Date(Date.parse(timestamp) + 60_000).toISOString();
 }
 
+// Days next to today for `unusedKey`: yesterday and tomorrow, which the day_proposals policies accept, so that only the
+// ownership test can refuse the attempt. The third is outside that window; only anon uses it, and has no grant at all.
+function unusedDay(n) {
+  return { local_date: utcDay({ 1: -1, 2: 1, 3: 3 }[n]) };
+}
+
 // Every table and view in the `public` schema, classified. How to add one: context/foundation/test-plan.md §6.3.
 //
 // personal: each row belongs to one person.
@@ -275,7 +296,7 @@ const tables = {
     ownerCanInsert: true,
     row: (ownerId) => ({
       user_id: ownerId,
-      local_date: "2026-12-17",
+      local_date: utcDay(0),
       type: "cardio",
       intensity: "light",
       pick_video_id: seededVideoIds[0],
@@ -283,7 +304,7 @@ const tables = {
       alt_2_video_id: seededVideoIds[2],
       generated_at: "2026-12-17T06:00:00.000Z",
     }),
-    unusedKey: (n) => ({ local_date: `2027-01-0${n}` }),
+    unusedKey: unusedDay,
     change: (row) => ({
       type: nextOf(["cardio", "strength"], row.type),
       intensity: nextOf(["light", "moderate", "intense"], row.intensity),
@@ -291,6 +312,33 @@ const tables = {
       alt_1_video_id: row.alt_2_video_id,
       alt_2_video_id: row.pick_video_id,
       generated_at: oneMinuteAfter(row.generated_at),
+    }),
+    refusals: {
+      select: "zeroRows",
+      insert: "policy",
+      upsert: "policy",
+      update: "zeroRows",
+      transfer: "policy",
+      delete: "permission",
+    },
+  },
+  session_confirmations: {
+    kind: "personal",
+    ownerColumn: "user_id",
+    conflictKey: ["user_id", "local_date"],
+    ownerCanInsert: true,
+    // The foreign key needs a proposal for the same day: checkOwnDayProposals stores today's.
+    row: (ownerId) => ({
+      user_id: ownerId,
+      local_date: utcDay(0),
+      happened: true,
+      answered_at: "2026-12-17T20:00:00.000Z",
+    }),
+    // storeNeighbouringProposals stores the proposals for these days.
+    unusedKey: unusedDay,
+    change: (row) => ({
+      happened: !row.happened,
+      answered_at: oneMinuteAfter(row.answered_at),
     }),
     refusals: {
       select: "zeroRows",
@@ -679,6 +727,104 @@ async function checkOwnDayProposals(user) {
   );
 }
 
+// The date window in the insert and update policies. Not covered: the USING condition that stops an update of a row
+// that is already old. Such a row cannot be created through the API, so review that condition by reading the migration.
+async function checkDayProposalFreeze(user) {
+  const row = tables.day_proposals.row(user.id);
+
+  for (const [when, local_date] of [
+    ["two days ago", utcDay(-2)],
+    ["two days ahead", utcDay(2)],
+  ]) {
+    for (const [name, attempt] of [
+      [
+        `${user.label} cannot insert a day proposal dated ${when}`,
+        () => user.client.from("day_proposals").insert({ ...row, local_date }),
+      ],
+      [
+        `${user.label} cannot move today's day proposal to ${when}`,
+        () =>
+          user.client
+            .from("day_proposals")
+            .update({ local_date })
+            .eq("user_id", user.id)
+            .eq("local_date", row.local_date),
+      ],
+    ]) {
+      const before = await readOwnerRows("day_proposals", user);
+      expectRlsRejection(name, await attempt());
+      const after = await readOwnerRows("day_proposals", user);
+      const problem = before.problem ?? after.problem;
+      report(`${name}: the stored rows are unchanged`, !problem && isDeepStrictEqual(after.rows, before.rows), [
+        "expected the rows to be identical to those before the attempt",
+        `observed ${problem ?? describeDifference(before.rows, after.rows)}`,
+      ]);
+    }
+  }
+}
+
+async function checkOwnSessionConfirmations(user) {
+  const row = tables.session_confirmations.row(user.id);
+  const ownerSelect = "id:user_id";
+
+  async function expectStoredAnswer(name, happened) {
+    const { rows, problem } = await readOwnerRows("session_confirmations", user);
+    const ok = rows?.length === 1 && rows[0].local_date === row.local_date && rows[0].happened === happened;
+    report(name, ok, [
+      `expected one row for ${row.local_date} with happened=${happened}`,
+      `observed ${problem ?? JSON.stringify(rows)}`,
+    ]);
+  }
+
+  expectRows(
+    `${user.label} inserts ${user.label}'s own session confirmation`,
+    await user.client.from("session_confirmations").insert(row).select(ownerSelect),
+    [user.id],
+  );
+  await expectStoredAnswer(`${user.label} reads back ${user.label}'s own session confirmation`, row.happened);
+
+  expectRows(
+    `${user.label} changes ${user.label}'s own answer`,
+    await user.client
+      .from("session_confirmations")
+      .update({ happened: !row.happened, answered_at: new Date().toISOString() })
+      .eq("user_id", user.id)
+      .eq("local_date", row.local_date)
+      .select(ownerSelect),
+    [user.id],
+  );
+  await expectStoredAnswer(`${user.label} reads back the changed answer`, !row.happened);
+
+  expectPermissionDenied(
+    `${user.label} cannot delete ${user.label}'s own session confirmation`,
+    await user.client.from("session_confirmations").delete().eq("user_id", user.id).select(ownerSelect),
+    "session_confirmations",
+  );
+
+  expectForeignKeyViolation(
+    `${user.label} cannot answer for a day without a proposal`,
+    await user.client.from("session_confirmations").insert({ ...row, local_date: utcDay(-7) }),
+  );
+}
+
+// Gives a person proposals for yesterday and tomorrow, the days on which the other person tries to write an answer for
+// them. Without these, the foreign key would refuse the attempt and hide a broken ownership policy.
+async function storeNeighbouringProposals(person) {
+  const { row, unusedKey, conflictKey } = tables.day_proposals;
+  expectRows(
+    `session_confirmations, setup: ${person.label} has proposals for yesterday and tomorrow`,
+    await person.client
+      .from("day_proposals")
+      .upsert(
+        [1, 2].map((n) => ({ ...row(person.id), ...unusedKey(n) })),
+        { onConflict: conflictKey.join(",") },
+      )
+      .select("id:user_id"),
+    [person.id, person.id],
+  );
+}
+
+// Both attempts use today: outside the date window the policy would refuse them before the CHECK constraint runs.
 async function checkDayProposalConstraints(user) {
   expectCheckViolation(
     "day_proposals rejects an alternative equal to the pick",
@@ -686,7 +832,7 @@ async function checkDayProposalConstraints(user) {
       .from("day_proposals")
       .insert({
         user_id: user.id,
-        local_date: "2026-12-19",
+        local_date: utcDay(0),
         type: "cardio",
         intensity: "light",
         pick_video_id: seededVideoIds[0],
@@ -703,7 +849,7 @@ async function checkDayProposalConstraints(user) {
       .from("day_proposals")
       .insert({
         user_id: user.id,
-        local_date: "2026-12-19",
+        local_date: utcDay(0),
         type: "cardio",
         intensity: "light",
         pick_video_id: seededVideoIds[0],
@@ -929,6 +1075,9 @@ if (userA && userB) {
   for (const user of [userA, userB]) {
     await checkOwnProfile(user);
     await checkOwnDayProposals(user);
+    // Before any answer exists: its foreign key would also stop today's proposal from being moved.
+    await checkDayProposalFreeze(user);
+    await checkOwnSessionConfirmations(user);
   }
   await checkSurveyConstraints(userA);
   await checkDayProposalConstraints(userA);
@@ -936,12 +1085,19 @@ if (userA && userB) {
   await checkSharedTables(userA);
 
   for (const table of Object.keys(tables).filter((name) => tables[name].kind === "personal")) {
+    // Only now: the checks of day_proposals, earlier in `tables`, need these days to be free.
+    if (table === "session_confirmations") {
+      await storeNeighbouringProposals(userA);
+      await storeNeighbouringProposals(userB);
+    }
     await checkIsolation(table, userA, userB);
     await checkIsolation(table, userB, userA);
   }
 }
 
 console.log(
-  failed ? `\n${failed} assertion(s) failed` : "\nAll RLS isolation, catalogue and day proposal assertions passed",
+  failed
+    ? `\n${failed} assertion(s) failed`
+    : "\nAll RLS isolation, catalogue, day proposal and session confirmation assertions passed",
 );
 process.exit(failed ? 1 : 0);

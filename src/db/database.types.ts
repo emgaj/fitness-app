@@ -143,6 +143,38 @@ export type Database = {
         };
         Relationships: [];
       };
+      session_confirmations: {
+        Row: {
+          answered_at: string;
+          created_at: string;
+          happened: boolean;
+          local_date: string;
+          user_id: string;
+        };
+        Insert: {
+          answered_at?: string;
+          created_at?: string;
+          happened: boolean;
+          local_date: string;
+          user_id: string;
+        };
+        Update: {
+          answered_at?: string;
+          created_at?: string;
+          happened?: boolean;
+          local_date?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "session_confirmations_user_id_local_date_fkey";
+            columns: ["user_id", "local_date"];
+            isOneToOne: true;
+            referencedRelation: "day_proposals";
+            referencedColumns: ["user_id", "local_date"];
+          },
+        ];
+      };
       trainers: {
         Row: {
           created_at: string;
