@@ -1,0 +1,19 @@
+context/foundation/test-plan.md
+  s_58e96a825b4116::t_7b516c9c2a46fc 66-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6b4a473afb1b3e19dae7cf590ab0ac61cebf9900",
+  "prompts": {},
+  "sessions": {
+    "s_58e96a825b4116": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4ea35f7-8bbe-40e3-8d9e-8dac0149120c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
