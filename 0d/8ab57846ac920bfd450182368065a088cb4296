@@ -1,0 +1,19 @@
+context/archive/2026-12-19-testing-quality-gates-wiring/change.md
+  s_58e96a825b4116::t_757baca9dac7fb 4,7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0d8ab57846ac920bfd450182368065a088cb4296",
+  "prompts": {},
+  "sessions": {
+    "s_58e96a825b4116": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b4ea35f7-8bbe-40e3-8d9e-8dac0149120c",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
