@@ -5,6 +5,8 @@ import type { PluginOption, UserConfig } from "vite";
 const astroViteConfig = getViteConfig({
   test: {
     include: ["src/**/*.test.ts", "scripts/**/*.test.mjs"],
+    // A forgotten `.only` would skip the other tests in its file. While debugging, pass --allowOnly.
+    allowOnly: false,
   },
 });
 

@@ -1,7 +1,7 @@
 ---
 change_id: testing-quality-gates-wiring
 title: Block production releases on failing tests and add fast local edit feedback
-status: implemented
+status: impl_reviewed
 created: 2026-12-19
 updated: 2026-12-19
 archived_at: null

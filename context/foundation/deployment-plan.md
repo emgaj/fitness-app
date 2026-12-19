@@ -373,15 +373,15 @@ Documenting forced a re-read of the code, which is the point of doing it last. F
 
 ## External Integrations Register
 
-| Integration                              | Touchpoint                 | Risk if missed                                                               | Covered by                              |
-| ---------------------------------------- | -------------------------- | ---------------------------------------------------------------------------- | --------------------------------------- |
-| **Supabase Auth — Site URL / Redirects** | Hosted dashboard           | Confirmation emails link to `localhost`; signup appears broken in production | ✅ 3.6                                  |
-| **Supabase Auth — cookie cache headers** | `src/middleware.ts`        | Auth-cookie responses cacheable by CDN → cross-user session leakage          | ✅ Phase 4, blanket `no-store`          |
-| **Supabase Auth — 1 h token refresh**    | `jwt_expiry = 3600`        | Users silently logged out at 1 h; invisible to any test shorter than an hour | ✅ 1.7 (opt-in)                         |
-| **Supabase — runtime secrets**           | `wrangler secret put`      | `createClient()` returns `null`; auth degrades silently to anonymous         | ✅ 1.1, 1.2, 3.4                        |
-| **GitHub ↔ Cloudflare (Workers Builds)** | Cloudflare GitHub App      | Over-broad repo access; builds not triggering                                | ✅ 5.1, 5.2 — scoped to this repo only  |
-| **GitHub Actions `ci` / `smoke`**        | `.github/workflows/ci.yml` | Two pipelines racing the same Worker if a deploy job is added                | ✅ 5.9 — advisory only, neither deploys |
-| **Cloudflare Images binding**            | `imageService`             | Auto-provisioned `IMAGES` binding on deploy                                  | ✅ 1.4 — avoided via `"passthrough"`    |
+| Integration                              | Touchpoint                 | Risk if missed                                                               | Covered by                                                          |
+| ---------------------------------------- | -------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Supabase Auth — Site URL / Redirects** | Hosted dashboard           | Confirmation emails link to `localhost`; signup appears broken in production | ✅ 3.6                                                              |
+| **Supabase Auth — cookie cache headers** | `src/middleware.ts`        | Auth-cookie responses cacheable by CDN → cross-user session leakage          | ✅ Phase 4, blanket `no-store`                                      |
+| **Supabase Auth — 1 h token refresh**    | `jwt_expiry = 3600`        | Users silently logged out at 1 h; invisible to any test shorter than an hour | ✅ 1.7 (opt-in)                                                     |
+| **Supabase — runtime secrets**           | `wrangler secret put`      | `createClient()` returns `null`; auth degrades silently to anonymous         | ✅ 1.1, 1.2, 3.4                                                    |
+| **GitHub ↔ Cloudflare (Workers Builds)** | Cloudflare GitHub App      | Over-broad repo access; builds not triggering                                | ✅ 5.1, 5.2 — scoped to this repo only                              |
+| **GitHub Actions `ci` / `smoke`**        | `.github/workflows/ci.yml` | Two pipelines racing the same Worker if a deploy job is added                | ✅ 5.9 — neither deploys; both required for `main` since 2026-12-19 |
+| **Cloudflare Images binding**            | `imageService`             | Auto-provisioned `IMAGES` binding on deploy                                  | ✅ 1.4 — avoided via `"passthrough"`                                |
 
 ---
 

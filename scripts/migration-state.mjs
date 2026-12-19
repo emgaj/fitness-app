@@ -13,6 +13,7 @@ const MIGRATION_FILE = /^(\d+)_.+\.sql$/;
  * @typedef {{ kind: "ok", productionOnly: string[] }
  *   | { kind: "missing", files: string[] }
  *   | { kind: "invalid_files", files: string[] }
+ *   | { kind: "duplicate_versions", files: string[] }
  *   | { kind: "unreadable", reason: string }} MigrationState
  */
 
@@ -47,9 +48,15 @@ function compare(files, production) {
   const invalid = sqlFiles.filter((file) => !MIGRATION_FILE.test(file));
   if (invalid.length) return { kind: "invalid_files", files: invalid };
 
+  // Production stores versions, not names, so a second file with the same version would look applied.
+  const versionOf = (file) => MIGRATION_FILE.exec(file)[1];
+  const shared = sqlFiles.filter((file) =>
+    sqlFiles.some((other) => other !== file && versionOf(other) === versionOf(file)),
+  );
+  if (shared.length) return { kind: "duplicate_versions", files: shared };
+
   if ("reason" in production) return { kind: "unreadable", reason: production.reason };
 
-  const versionOf = (file) => MIGRATION_FILE.exec(file)[1];
   const missing = sqlFiles.filter((file) => !production.versions.has(versionOf(file)));
   if (missing.length) return { kind: "missing", files: missing };
 

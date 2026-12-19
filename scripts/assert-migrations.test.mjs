@@ -308,6 +308,29 @@ describe("assert-migrations: what cannot be bypassed", () => {
   });
 });
 
+describe("assert-migrations: two files with the same version", () => {
+  it("blocks every check and names both files, also with the override", () => {
+    const reused = "20260927120000_other.sql";
+    addMigration(reused);
+    const pushed = pushLine(commit("reused version"));
+    writeRecordFile(recordOf("20260927120000", "20260930100000"));
+    cliAnswers({ stdout: IN_SYNC });
+
+    for (const { status, output } of [
+      prePush(pushed, OVERRIDE),
+      run([], { env: OVERRIDE }),
+      run(["--recorded"], { env: OVERRIDE }),
+    ]) {
+      expect(status).toBe(1);
+      expect(output).toContain("share a version number");
+      expect(output).toContain(PROFILES);
+      expect(output).toContain(reused);
+      expect(output).not.toContain(SURVEY);
+    }
+    expect(cliArguments()).toEqual([]);
+  });
+});
+
 describe("assert-migrations: production is ahead", () => {
   it("allows the release and names the extra migration", () => {
     cliAnswers({ stdout: productionHas("20260927120000", "20260930100000", "20261231000000") });

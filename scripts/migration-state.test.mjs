@@ -123,6 +123,30 @@ describe("compareMigrations: file names the CLI would skip", () => {
   });
 });
 
+describe("two files with the same version", () => {
+  const REUSED = "20260927120000_other.sql";
+
+  it("are rejected although production has that version", () => {
+    const cliOutput = cliPrints(["20260927120000", "20260927120000"], ["20260928095800", "20260928095800"]);
+    const expected = { kind: "duplicate_versions", files: [PROFILES, REUSED] };
+
+    expect(compareMigrations({ files: [PROFILES, REUSED, GRANTS], cliOutput })).toEqual(expected);
+    expect(
+      compareWithRecord({
+        files: [PROFILES, REUSED, GRANTS],
+        record: formatRecord(["20260927120000", "20260928095800"]),
+      }),
+    ).toEqual(expected);
+  });
+
+  it("are rejected even when production cannot be read, so the override cannot let them through", () => {
+    expect(compareMigrations({ files: [PROFILES, REUSED], cliOutput: "" })).toEqual({
+      kind: "duplicate_versions",
+      files: [PROFILES, REUSED],
+    });
+  });
+});
+
 describe("compareWithRecord", () => {
   const recordOf = (...versions) => JSON.stringify({ versions });
 

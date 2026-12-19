@@ -188,6 +188,7 @@ A GitHub ruleset lets a commit into `main` only after the CI jobs `ci` and `smok
 git push --force origin HEAD:refs/heads/candidate   # 1. runs CI on a throwaway branch
 gh run list --branch candidate --limit 1            # 2. wait until it says "success", about 3 minutes
 git push origin main                                # 3. releases the tested commit
+# 4. on GitHub, check that "Workers Builds: home-fit" succeeded for the commit
 ```
 
 If `main` moved in the meantime, bring your commit up to date and start again. A pull request works too: merge it once both checks are green.
@@ -196,6 +197,7 @@ If `main` moved in the meantime, bring your commit up to date and start again. A
 | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `smoke` failed while installing or starting Supabase              | GitHub → **Actions** → the run → **Re-run failed jobs**                                                                                       |
 | `ci` failed only at `migration-record-check`                      | Apply the migration and [update the record](#the-migration-record), then start again. Everything before that step has passed                  |
+| `ci` and `smoke` passed, but "Workers Builds: home-fit" failed    | The commit is on `main` but not live; the old version keeps running. Read the build log in Cloudflare, fix the cause and release again        |
 | An urgent release, and CI or GitHub fails for an unrelated reason | The owner sets the ruleset to **Disabled** (GitHub → **Settings** → **Rules** → **Rulesets**), pushes, and sets it back to **Active** at once |
 
 While the ruleset is off, the Cloudflare build still runs the tests, but nothing runs `rls-check` or the smoke test before the release.

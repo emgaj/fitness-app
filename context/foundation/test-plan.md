@@ -471,6 +471,9 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   the gaps for GitHub merges and checkouts without hooks, handed over by Phase 2.
 - Each gate was seen to refuse a harmless bad commit: Cloudflare a failing test (`9937903`), GitHub
   an unchecked commit and one with a failing `rls-check`. The live version did not change.
+- Passing in CI does not prove that the deploy build passes. `075a910` passed `ci` and `smoke`, but a
+  test failed only in Cloudflare's container, so the commit reached `main` and did not go live.
+  `5a0f13d` fixed the test. Check "Workers Builds: home-fit" after every release.
 - After Claude edits a file in `src/` or `scripts/`, the related tests run and failures are shown to
   it (`scripts/test-related-hook.mjs`, registered in `.claude/settings.json`).
 - Known gaps:

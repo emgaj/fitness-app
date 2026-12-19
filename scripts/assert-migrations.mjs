@@ -1,6 +1,6 @@
 // Release guard: refuses a release that contains a migration production does not have yet.
 // New code on an old schema is otherwise silent until pages and saves fail for everyone -
-// CI cannot see it, because CI builds a fresh database from the same commit.
+// the database tests in CI cannot see it, because they build a fresh database from the same commit.
 //
 // Runs automatically before both kinds of release:
 //   .husky/pre-push   `--pre-push`, because a push to main deploys. Reads the PUSHED commits,
@@ -137,6 +137,13 @@ function bailInvalidFiles(files) {
   );
 }
 
+function bailDuplicateVersions(files) {
+  bail(
+    "These migration files share a version number, so production cannot have applied all of them:\n" +
+      `${list(files)}\nGive the new one a later version.`,
+  );
+}
+
 function reportOk(state, files, { source, summary }) {
   if (state.productionOnly.length) {
     console.warn(
@@ -180,6 +187,9 @@ function checkAgainstRecord(files) {
     case "invalid_files":
       bailInvalidFiles(state.files);
       break;
+    case "duplicate_versions":
+      bailDuplicateVersions(state.files);
+      break;
     case "missing":
       bail(
         `The record of production (${RECORD_FILE}) does not have these migrations:\n${list(state.files)}\n` +
@@ -213,6 +223,7 @@ if (recorded) {
 // File names need no production, so they are judged before anything that can be overridden.
 const namesOnly = compareMigrations({ files, cliOutput: "" });
 if (namesOnly.kind === "invalid_files") bailInvalidFiles(namesOnly.files);
+if (namesOnly.kind === "duplicate_versions") bailDuplicateVersions(namesOnly.files);
 
 const production = readProduction();
 if (production.reason) stopUnreadable(production.reason, production.detail);
