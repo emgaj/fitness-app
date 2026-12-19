@@ -1,0 +1,29 @@
+scripts/smoke.mjs
+  s_e4547e9ef6f330::t_1e0647b64b6c48 2,101,107-108,225-297,368-398
+src/components/today/PreviousSession.astro
+  s_e4547e9ef6f330::t_490e899f8d67cf 1-55
+src/components/today/TodayPlan.astro
+  s_e4547e9ef6f330::t_1fd689658848a1 2,16,46
+src/components/today/WeekStrip.astro
+  s_e4547e9ef6f330::t_a893d49b8f598c 4,9,12-25,30-43,45-46,49-58,60-62
+src/pages/dashboard.astro
+  s_e4547e9ef6f330::t_4a1dd345439214 8,33-37
+context/changes/session-confirmation/plan.md
+  s_e4547e9ef6f330::t_d5cb80a4237e81 468-471,475-476,482-487,491-497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c7afc201bb105ca207bc41e4f04ba17bf145f5a7",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
