@@ -1,0 +1,21 @@
+context/changes/testing-quality-gates-wiring/change.md
+  s_3fa5a50514aeec::t_325ceeae017f11 4
+context/changes/testing-quality-gates-wiring/plan.md
+  s_3fa5a50514aeec::t_7c01d28d5c835a 468-471,475-476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "075a910821a0bd56361b3c370191559099e921eb",
+  "prompts": {},
+  "sessions": {
+    "s_3fa5a50514aeec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0df67c67-bf9b-4ecf-8527-231dfb3a932d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
