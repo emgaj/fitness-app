@@ -1,0 +1,37 @@
+context/changes/week-reshaping/change.md
+  s_6a564d35461b6e::t_2bcbe116294a93 1-14
+context/changes/week-reshaping/plan-brief.md
+  s_6a564d35461b6e::t_07abd0f579febb 1-76
+context/foundation/coaching-week-fixtures.json
+  s_6a564d35461b6e::t_2066cdb29b8c5c 2,28,550-650
+context/foundation/coaching-week-spec.md
+  s_6a564d35461b6e::t_e18c9fab050e3e 4,7,90-92,123-124,126,236,238,355-360
+context/foundation/roadmap.md
+  s_6a564d35461b6e::t_63354d4ff3f7b9 42-52,171
+scripts/week-check.mjs
+  s_6a564d35461b6e::t_d3e82dee4939cc 39-40,149-150,154-161,183-184,186,191,200,204-206,265,606-619,655,670-671,674-677,910,961-962,1026-1035
+src/lib/services/coaching-week.test.ts
+  s_6a564d35461b6e::t_62e44312ad7ab6 6,8,10-11,16,30-71,85-91,94,96-97,153-346
+src/lib/services/coaching-week.ts
+  s_6a564d35461b6e::t_75ecc3126c9fb0 1,4-6,22-23,107,111-112,114-115,124-319,327
+src/lib/services/local-date.ts
+  s_6a564d35461b6e::t_431c0d894f01b0 52-56
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_d387caf713881e 1-605
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fa6d7ee27dc20e8c620f71db8bd01cbbb749025a",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
