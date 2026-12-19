@@ -1,0 +1,31 @@
+context/changes/testing-survey-integrity/change.md
+  s_c2adece5933043::t_203fec77f09551 4
+context/changes/testing-survey-integrity/reviews/impl-review.md
+  s_c2adece5933043::t_b12f134ee1f04d 1-65
+src/lib/services/catalogue.ts
+  s_c2adece5933043::t_7abf0817cee85f 10-11
+src/lib/services/todays-pick.test.ts
+  s_c2adece5933043::t_fbb22c0f56e908 293,298
+src/pages/api/_survey.test.ts
+  s_c2adece5933043::t_8953bdb1d8b48b 2,102-109,127-132,158-162
+src/pages/api/survey.ts
+  s_c2adece5933043::t_5c769dbd5963e4 40-42,49-52
+src/pages/survey.astro
+  s_c2adece5933043::t_b7b099f3e11298 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e3694dd9350ad221dddd75324a6407bdcdc2589a",
+  "prompts": {},
+  "sessions": {
+    "s_c2adece5933043": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8caf4546-28a6-48bf-b8dc-356ade8adc0a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
