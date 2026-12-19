@@ -521,28 +521,28 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 #### Automated
 
-- [x] 1.1 `npm run week-check` passes with P10 and its cases
-- [x] 1.2 `npm test` passes, including the fixture equality and the 210-template replay
-- [x] 1.3 `npm run lint` passes with the engine changes
-- [x] 1.4 `npx astro sync && npx astro check` reports no errors in the engine
+- [x] 1.1 `npm run week-check` passes with P10 and its cases — fa6d7ee
+- [x] 1.2 `npm test` passes, including the fixture equality and the 210-template replay — fa6d7ee
+- [x] 1.3 `npm run lint` passes with the engine changes — fa6d7ee
+- [x] 1.4 `npx astro sync && npx astro check` reports no errors in the engine — fa6d7ee
 
 #### Manual
 
-- [x] 1.5 Disabling M3, M9 and P10 in the code one at a time makes a test fail each time, then restore them
+- [x] 1.5 Disabling M3, M9 and P10 in the code one at a time makes a test fail each time, then restore them — fa6d7ee
 
 ### Phase 2: Database
 
 #### Automated
 
-- [ ] 2.1 `npm run db:reset` applies every migration cleanly
-- [ ] 2.2 `npm run db:types` adds `own_workouts` and `rest_reason`, and a second run changes nothing
-- [ ] 2.3 `npm run rls-check` passes, including the owner's delete and the refused delete by another person
-- [ ] 2.4 `npm run lint` passes after the script changes
-- [ ] 2.5 The migration commit contains only the migration file
+- [x] 2.1 `npm run db:reset` applies every migration cleanly
+- [x] 2.2 `npm run db:types` adds `own_workouts` and `rest_reason`, and a second run changes nothing
+- [x] 2.3 `npm run rls-check` passes, including the owner's delete and the refused delete by another person
+- [x] 2.4 `npm run lint` passes after the script changes
+- [x] 2.5 The migration commit contains only the migration file
 
 #### Manual
 
-- [ ] 2.6 Changing the `own_workouts` select and delete policies to `using (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores them
+- [x] 2.6 Changing the `own_workouts` select and delete policies to `using (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores them
 
 ### Phase 3: Logging endpoint
 

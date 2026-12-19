@@ -4,6 +4,7 @@
 // Every table in src/db/database.types.ts must be classified in `tables` below; the classification drives the checks.
 // It also proves that the database refuses nested or repeated survey days, even in the person's own row,
 // that a day proposal cannot be written outside UTC yesterday to tomorrow, and that only a proposed day can be answered.
+// Own workouts are the one table whose owner may delete rows, so it also proves that nobody else can.
 // A refusal alone is not trusted: after each attempt the owner reads their rows back and they must be identical.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
@@ -302,6 +303,7 @@ const tables = {
       pick_video_id: seededVideoIds[0],
       alt_1_video_id: seededVideoIds[1],
       alt_2_video_id: seededVideoIds[2],
+      rest_reason: "off_plan_run_long",
       generated_at: "2026-12-17T06:00:00.000Z",
     }),
     unusedKey: unusedDay,
@@ -311,6 +313,7 @@ const tables = {
       pick_video_id: row.alt_1_video_id,
       alt_1_video_id: row.alt_2_video_id,
       alt_2_video_id: row.pick_video_id,
+      rest_reason: nextOf(["off_plan_run_long", "off_plan_run_intense"], row.rest_reason),
       generated_at: oneMinuteAfter(row.generated_at),
     }),
     refusals: {
@@ -347,6 +350,33 @@ const tables = {
       update: "zeroRows",
       transfer: "policy",
       delete: "permission",
+    },
+  },
+  own_workouts: {
+    kind: "personal",
+    ownerColumn: "user_id",
+    conflictKey: ["user_id", "local_date"],
+    ownerCanInsert: true,
+    row: (ownerId) => ({
+      user_id: ownerId,
+      local_date: utcDay(0),
+      type: "strength",
+      intensity: "moderate",
+      logged_at: "2026-12-17T20:00:00.000Z",
+    }),
+    unusedKey: unusedDay,
+    change: (row) => ({
+      type: nextOf(["cardio", "strength"], row.type),
+      intensity: nextOf(["light", "moderate", "intense"], row.intensity),
+      logged_at: oneMinuteAfter(row.logged_at),
+    }),
+    refusals: {
+      select: "zeroRows",
+      insert: "policy",
+      upsert: "policy",
+      update: "zeroRows",
+      transfer: "policy",
+      delete: "zeroRows",
     },
   },
   trainers: {
@@ -807,6 +837,50 @@ async function checkOwnSessionConfirmations(user) {
   );
 }
 
+async function checkOwnWorkouts(user) {
+  const row = tables.own_workouts.row(user.id);
+  const ownerSelect = "id:user_id";
+  const replacement = { ...row, type: "cardio", intensity: "intense" };
+
+  async function expectStoredWorkout(name, expected) {
+    const { data, error } = await user.client.from("own_workouts").select("local_date, type, intensity");
+    const wanted = expected ? [pick(expected, ["local_date", "type", "intensity"])] : [];
+    report(name, !error && isDeepStrictEqual(data, wanted), [
+      `expected ${JSON.stringify(wanted)}`,
+      `observed ${error ? describeResult({ data, error }) : JSON.stringify(data)}`,
+    ]);
+  }
+
+  expectRows(
+    `${user.label} inserts ${user.label}'s own workout`,
+    await user.client.from("own_workouts").insert(row).select(ownerSelect),
+    [user.id],
+  );
+  await expectStoredWorkout(`${user.label} reads back ${user.label}'s own workout`, row);
+
+  expectRows(
+    `${user.label} replaces ${user.label}'s own workout`,
+    await user.client
+      .from("own_workouts")
+      .upsert(replacement, { onConflict: tables.own_workouts.conflictKey.join(",") })
+      .select(ownerSelect),
+    [user.id],
+  );
+  await expectStoredWorkout(`${user.label} reads back the replaced workout`, replacement);
+
+  expectRows(
+    `${user.label} removes ${user.label}'s own workout`,
+    await user.client
+      .from("own_workouts")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("local_date", row.local_date)
+      .select(ownerSelect),
+    [user.id],
+  );
+  await expectStoredWorkout(`${user.label} has no workout after removing it`, null);
+}
+
 // Gives a person proposals for yesterday and tomorrow, the days on which the other person tries to write an answer for
 // them. Without these, the foreign key would refuse the attempt and hide a broken ownership policy.
 async function storeNeighbouringProposals(person) {
@@ -824,7 +898,7 @@ async function storeNeighbouringProposals(person) {
   );
 }
 
-// Both attempts use today: outside the date window the policy would refuse them before the CHECK constraint runs.
+// All attempts use today: outside the date window the policy would refuse them before the CHECK constraint runs.
 async function checkDayProposalConstraints(user) {
   expectCheckViolation(
     "day_proposals rejects an alternative equal to the pick",
@@ -858,6 +932,15 @@ async function checkDayProposalConstraints(user) {
       })
       .select("id:user_id"),
     "day_proposals_alternatives_in_order",
+  );
+
+  expectCheckViolation(
+    "day_proposals rejects an unknown rest reason",
+    await user.client
+      .from("day_proposals")
+      .insert({ ...tables.day_proposals.row(user.id), rest_reason: "weekly_cap" })
+      .select("id:user_id"),
+    "day_proposals_rest_reason_known",
   );
 }
 
@@ -1078,6 +1161,7 @@ if (userA && userB) {
     // Before any answer exists: its foreign key would also stop today's proposal from being moved.
     await checkDayProposalFreeze(user);
     await checkOwnSessionConfirmations(user);
+    await checkOwnWorkouts(user);
   }
   await checkSurveyConstraints(userA);
   await checkDayProposalConstraints(userA);
@@ -1098,6 +1182,6 @@ if (userA && userB) {
 console.log(
   failed
     ? `\n${failed} assertion(s) failed`
-    : "\nAll RLS isolation, catalogue, day proposal and session confirmation assertions passed",
+    : "\nAll RLS isolation, catalogue, day proposal, session confirmation and own workout assertions passed",
 );
 process.exit(failed ? 1 : 0);

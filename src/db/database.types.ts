@@ -37,6 +37,7 @@ export type Database = {
           intensity: Database["public"]["Enums"]["workout_intensity"];
           local_date: string;
           pick_video_id: string;
+          rest_reason: string | null;
           type: Database["public"]["Enums"]["workout_type"];
           user_id: string;
         };
@@ -48,6 +49,7 @@ export type Database = {
           intensity: Database["public"]["Enums"]["workout_intensity"];
           local_date: string;
           pick_video_id: string;
+          rest_reason?: string | null;
           type: Database["public"]["Enums"]["workout_type"];
           user_id: string;
         };
@@ -59,6 +61,7 @@ export type Database = {
           intensity?: Database["public"]["Enums"]["workout_intensity"];
           local_date?: string;
           pick_video_id?: string;
+          rest_reason?: string | null;
           type?: Database["public"]["Enums"]["workout_type"];
           user_id?: string;
         };
@@ -85,6 +88,33 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      own_workouts: {
+        Row: {
+          created_at: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          local_date: string;
+          logged_at: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          intensity: Database["public"]["Enums"]["workout_intensity"];
+          local_date: string;
+          logged_at?: string;
+          type: Database["public"]["Enums"]["workout_type"];
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          intensity?: Database["public"]["Enums"]["workout_intensity"];
+          local_date?: string;
+          logged_at?: string;
+          type?: Database["public"]["Enums"]["workout_type"];
+          user_id?: string;
+        };
+        Relationships: [];
       };
       profiles: {
         Row: {
