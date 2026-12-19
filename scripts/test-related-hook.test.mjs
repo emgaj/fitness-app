@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout } from "node:timers/promises";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // These tests start the real hook in a temporary project. Only Vitest is replaced, by a stand-in
@@ -186,20 +187,25 @@ describe("test-related-hook: problems never look like a failing test", () => {
     expect(stderr.trim()).toBe("[test-related-hook] Vitest could not run: failed to load config");
   });
 
-  it("stops at the time limit and takes the processes Vitest started with it", () => {
+  it("stops at the time limit and takes the processes Vitest started with it", async () => {
     addFile("src/a.ts");
+    const heartbeat = inProject("heartbeat");
+    const worker = `setInterval(() => require("node:fs").appendFileSync(${JSON.stringify(heartbeat)}, "."), 50);
+setTimeout(() => process.exit(), 20000);`;
     vitestDoes(`import { spawn } from "node:child_process";
-const worker = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { stdio: "ignore" });
-writeFileSync(${JSON.stringify(inProject("worker"))}, String(worker.pid));
+spawn(process.execPath, ["-e", ${JSON.stringify(worker)}], { stdio: "ignore" });
 setTimeout(() => {}, 20000);`);
 
     const { status, stderr } = edit(inProject("src/a.ts"), { TEST_RELATED_TIME_LIMIT_MS: "1500" });
 
     expect(status).toBe(1);
     expect(stderr).toContain("did not finish within 1.5 seconds");
-    const worker = Number(readFileSync(inProject("worker"), "utf8"));
-    return vi.waitFor(() => {
-      expect(() => process.kill(worker, 0)).toThrow();
-    });
+    // Not by process id: in a container without an init process, such as the deploy build, a killed
+    // process stays in the process list.
+    await setTimeout(200);
+    const beats = readFileSync(heartbeat, "utf8").length;
+    expect(beats).toBeGreaterThan(0);
+    await setTimeout(500);
+    expect(readFileSync(heartbeat, "utf8")).toHaveLength(beats);
   });
 });
