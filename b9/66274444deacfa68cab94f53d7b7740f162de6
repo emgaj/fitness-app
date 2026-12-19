@@ -1,0 +1,25 @@
+scripts/public-tables.mjs
+  s_e23797bdf0e12a::t_8a685caf17018c 1-49
+scripts/public-tables.test.mjs
+  s_e23797bdf0e12a::t_04bc24f854e4a0 1-64
+scripts/rls-check.mjs
+  s_e23797bdf0e12a::t_0661790126da6f 3-5,10-12,14,58,86-87,130,134,210-359,392,546-547,550-578,580,583-584,590,606,611-615,654,675-833,845-846,851-854,857-858,860-863
+context/changes/testing-release-and-data-safety/plan.md
+  s_e23797bdf0e12a::t_61e4f02d37bc78 408-412,416-419,425-430,434
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b966274444deacfa68cab94f53d7b7740f162de6",
+  "prompts": {},
+  "sessions": {
+    "s_e23797bdf0e12a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e3e326c-4cb2-4bb8-9cdb-9e9b2f97fb68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
