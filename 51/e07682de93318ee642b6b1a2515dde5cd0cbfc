@@ -1,0 +1,14 @@
+scripts/rls-check.mjs
+  h_50d61525cc9d50 301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "51e07682de93318ee642b6b1a2515dde5cd0cbfc",
+  "prompts": {},
+  "humans": {
+    "h_50d61525cc9d50": {
+      "author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
