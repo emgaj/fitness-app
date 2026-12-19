@@ -1,0 +1,33 @@
+AGENTS.md
+  s_ae26d8ef6155c0::t_298cc4c23ace06 78
+README.md
+  s_ae26d8ef6155c0::t_26ec19db2f1d4e 195,205
+context/changes/testing-release-and-data-safety/change.md
+  s_ae26d8ef6155c0::t_42e14bfc58f5b7 4
+context/changes/testing-release-and-data-safety/reviews/impl-review.md
+  s_ae26d8ef6155c0::t_798ecc25267215 1-113
+context/foundation/test-plan.md
+  s_ae26d8ef6155c0::t_fa160e4d20b291 193-194,201-203,260-262,283-284,348-350,359-361
+scripts/assert-migrations.mjs
+  s_ae26d8ef6155c0::t_cc742d33361cc6 92-93
+scripts/assert-migrations.test.mjs
+  s_ae26d8ef6155c0::t_d87d2ebcbdef13 249-261
+scripts/rls-check.mjs
+  s_ae26d8ef6155c0::t_338279eb923141 12,550-551,565-581,732-733,816,857-868
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ad68d5ed5add994feaec12b28aeeb6794603119e",
+  "prompts": {},
+  "sessions": {
+    "s_ae26d8ef6155c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5706e22f-ea14-43e9-9f05-59e4aa6b9240",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
