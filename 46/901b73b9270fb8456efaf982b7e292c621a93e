@@ -1,0 +1,37 @@
+AGENTS.md
+  s_27c09356fa2b69::t_d58d725f23fc82 31
+context/changes/auth-check-timeout/change.md
+  s_27c09356fa2b69::t_c9c89e7f8d4536 1-12
+context/changes/auth-check-timeout/research.md
+  s_27c09356fa2b69::t_0032a87a1b875d 1-54
+src/auth-timeout.test.ts
+  s_27c09356fa2b69::t_9aa8a377ad5fcc 1-201
+src/lib/copy.ts
+  s_27c09356fa2b69::t_602b775358def2 29-31
+src/lib/supabase.ts
+  s_27c09356fa2b69::t_315c0c1ebcb5b1 7-53,71
+src/middleware.ts
+  s_27c09356fa2b69::t_80139c98ef9543 1-7,10,35-36,44-49
+src/pages/api/auth/signin.ts
+  s_27c09356fa2b69::t_7c1539f5a138e3 1,3,17-19
+src/pages/api/auth/signout.ts
+  s_27c09356fa2b69::t_48678779222b5d 2,7-9
+context/changes/auth-check-timeout/plan.md
+  s_27c09356fa2b69::t_46dbe5550d551a 1-132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "46901b73b9270fb8456efaf982b7e292c621a93e",
+  "prompts": {},
+  "sessions": {
+    "s_27c09356fa2b69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7c01021e-0ed0-45f8-8155-16313867abef",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
