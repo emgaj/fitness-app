@@ -1,0 +1,33 @@
+AGENTS.md
+  s_c0a935d8f6e813::t_ef6bfc62804fae 30
+context/changes/testing-todays-answer/change.md
+  s_c0a935d8f6e813::t_614ec46fa3635f 4
+context/changes/testing-todays-answer/reviews/impl-review.md
+  s_c0a935d8f6e813::t_5573d2f09e701b 1-99
+context/foundation/test-plan.md
+  s_c0a935d8f6e813::t_65a7f2a077b099 77-79,200-201,210-211,213-215
+src/lib/services/testing/fake-supabase.ts
+  s_c0a935d8f6e813::t_035e96bf3ccc8f 55,104-105
+src/lib/supabase.ts
+  s_c0a935d8f6e813::t_799bee73399890 21-23
+src/middleware.test.ts
+  s_c0a935d8f6e813::t_bfefc8c9418272 17-18,24,34,42,101-110
+src/middleware.ts
+  s_c0a935d8f6e813::t_cb72f6f621b6a4 40-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e68411e4ede85b2160f13c8f5738ed3e323682c4",
+  "prompts": {},
+  "sessions": {
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
