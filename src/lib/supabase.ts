@@ -18,8 +18,9 @@ export function createClient(requestHeaders: Headers, cookies: AstroCookies): Su
     return null;
   }
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
-    // The page waits for these requests. By default a failed read is retried for about 7 s and a hanging one has
-    // no limit; report the failure promptly instead, and let the person refresh.
+    // The page waits for these requests. By default a failed read is retried for about 7 s and one that gets no
+    // response has no limit; report the failure promptly instead, and let the person refresh. The timeout ends
+    // once the response starts, so it does not cover a body that stalls.
     db: { retry: false, timeout: 5000 },
     cookies: {
       getAll() {

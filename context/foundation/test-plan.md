@@ -74,8 +74,9 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 
 ## 4. Stack
 
-Test-base profile on 2026-12-18: **sparse**. Vitest is configured with two
-test files, both in `src/lib/services/`. Dependency-free scripts cover the
+Test-base profile on 2026-12-18: **sparse**. Vitest is configured with five
+test files — three in `src/lib/services/`, plus `src/lib/supabase.test.ts` and
+`src/middleware.test.ts`. Dependency-free scripts cover the
 auth flow, data isolation, the catalogue and the coaching-week fixtures.
 
 | Layer                | Tool                                                        | Version              | Notes                                                                                                                             |
@@ -196,8 +197,8 @@ still turns each failure into an error.
 
 - Four fixes shipped with the tests: a re-tagged video rebuilds today's row; a row
   stored by another tab for a different slot gives the load error; a failed sign-in
-  check is explained on the sign-in page; database requests are not retried and end
-  after 5 seconds.
+  check is explained on the sign-in page; database requests are not retried, and the
+  app waits at most 5 seconds for a response to start.
 - `smoke` now picks training days that include today, so it checks videos on every
   day of the week.
 - Known gaps:
@@ -206,8 +207,12 @@ still turns each failure into an error.
   - A survey edit saved while the dashboard is loading can be missed until the next
     day. The window is the length of one save; there is no timing test.
   - The dashboard's error markup was checked by hand, not by an automated test.
+  - A database response that starts and then stalls has no time limit: the client stops
+    its timer once the response headers arrive.
 - Handed to Phase 3, both in `POST /api/survey`: during an auth outage it redirects to
-  a plain sign-in page, and a failed save shows raw client error text.
+  a plain sign-in page, and a failed save shows raw client error text. A save that runs past
+  the 5-second limit shows raw text too, but the database may still have stored it, so
+  the wording must not say the answers were not saved.
 
 ## 7. What We Deliberately Don't Test
 

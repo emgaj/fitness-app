@@ -14,14 +14,14 @@ const APPROVED_MESSAGE = "We couldn't check your sign-in. Wait a moment, then op
 const NO_STORE = "private, no-cache, no-store, must-revalidate, max-age=0";
 const USER = { id: "user-1", aud: "authenticated", email: "person@example.com" };
 
-// The cookie @supabase/ssr stores. It expires in an hour, so the client does not try to refresh it.
-function sessionCookie() {
+// The cookie @supabase/ssr stores. The client refreshes the session only once it has expired.
+function sessionCookie(expiresIn: number) {
   const session = {
     access_token: "fake-access-token",
     refresh_token: "fake-refresh-token",
     token_type: "bearer",
     expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
     user: USER,
   };
   return `sb-supabase-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
@@ -31,7 +31,7 @@ const userAnswer = (status: number, body: unknown = { message: "fake failure" })
   "GET /auth/v1/user": [{ status, body }],
 });
 
-async function visit(path: string, routes: FakeRoutes, { signedIn = true } = {}) {
+async function visit(path: string, routes: FakeRoutes, { signedIn = true, expiresIn = 3600 } = {}) {
   const fake = createFakeFetch(routes);
   vi.stubGlobal("fetch", fake.fetch);
 
@@ -39,7 +39,7 @@ async function visit(path: string, routes: FakeRoutes, { signedIn = true } = {})
   const setCookie = vi.fn();
   const locals = {} as App.Locals;
   const context = {
-    request: new Request(url, { headers: signedIn ? { Cookie: sessionCookie() } : {} }),
+    request: new Request(url, { headers: signedIn ? { Cookie: sessionCookie(expiresIn) } : {} }),
     url,
     cookies: { set: setCookie },
     locals,
@@ -94,6 +94,16 @@ describe.each(["/dashboard", "/survey"])("a person who is signed out on %s", (pa
   it.each([401, 403])("%i redirects to the plain sign-in page", async (status) => {
     const { reachedPage, location, authChecks } = await visit(path, userAnswer(status));
     expect(authChecks).toBe(1);
+    expect(reachedPage).toBe(false);
+    expect(location).toBe("/auth/signin");
+  });
+
+  // The client removes a session whose refresh is refused, so telling the person to wait would be wrong.
+  it.each([400, 429])("an expired session whose refresh gets a %i redirects to the plain page", async (status) => {
+    const refused: FakeRoutes = { "POST /auth/v1/token": [{ status, body: { message: "fake failure" } }] };
+    const { reachedPage, location, authChecks, setCookie } = await visit(path, refused, { expiresIn: -60 });
+    expect(authChecks).toBe(1);
+    expect(setCookie).toHaveBeenCalledWith("sb-supabase-auth-token", "", expect.objectContaining({ maxAge: 0 }));
     expect(reachedPage).toBe(false);
     expect(location).toBe("/auth/signin");
   });

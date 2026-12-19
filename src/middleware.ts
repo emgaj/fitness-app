@@ -37,6 +37,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     } = await supabase.auth.getUser();
     context.locals.user = user ?? null;
     checkFailed = error !== null && authCheckFailed(error);
+    // When the refresh of an expired session is rate-limited, the client has already removed the session, so
+    // waiting would not help: the person really is signed out.
+    if (checkFailed && isAuthApiError(error)) {
+      const { data } = await supabase.auth.getSession();
+      checkFailed = data.session !== null;
+    }
   } else {
     context.locals.user = null;
   }

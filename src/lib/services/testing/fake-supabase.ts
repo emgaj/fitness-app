@@ -52,7 +52,7 @@ export const singleRow = (row: object | null): FakeAnswer =>
 export const inserted: FakeAnswer = { status: 201, body: null };
 export const updated: FakeAnswer = { status: 204, body: null };
 
-// The client retries a GET that gets 503 or 520, so 500 keeps failure tests fast.
+// Any failing status gives one error: neither the app's client nor the one below retries.
 export const failure = (status = 500): FakeAnswer => ({
   status,
   body: { code: "XX000", details: null, hint: null, message: "fake failure" },
@@ -101,6 +101,8 @@ export function createFakeSupabase(routes: FakeRoutes): FakeFetch & { client: Su
   const fake = createFakeFetch(routes);
   const client = createClient<Database>("http://supabase.test", "fake-key", {
     auth: { persistSession: false, autoRefreshToken: false },
+    // The same limits as src/lib/supabase.ts, so one failed read is one request here too.
+    db: { retry: false, timeout: 5000 },
     global: { fetch: fake.fetch },
   });
   return { ...fake, client };
