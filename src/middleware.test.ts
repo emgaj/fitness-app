@@ -1,6 +1,7 @@
 import type { APIContext } from "astro";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createFakeFetch, networkFailure, type FakeRoutes } from "@/lib/services/testing/fake-supabase";
+import { FAKE_USER as USER, sessionCookie } from "@/lib/services/testing/fake-session";
 import { onRequest } from "@/middleware";
 
 // The real middleware and the real Supabase client: only the environment and the HTTP responses are fake.
@@ -12,20 +13,6 @@ vi.mock("astro:env/server", () => env);
 
 const APPROVED_MESSAGE = "We couldn't check your sign-in. Wait a moment, then open your dashboard again.";
 const NO_STORE = "private, no-cache, no-store, must-revalidate, max-age=0";
-const USER = { id: "user-1", aud: "authenticated", email: "person@example.com" };
-
-// The cookie @supabase/ssr stores. The client refreshes the session only once it has expired.
-function sessionCookie(expiresIn: number) {
-  const session = {
-    access_token: "fake-access-token",
-    refresh_token: "fake-refresh-token",
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + expiresIn,
-    user: USER,
-  };
-  return `sb-supabase-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
-}
 
 const userAnswer = (status: number, body: unknown = { message: "fake failure" }): FakeRoutes => ({
   "GET /auth/v1/user": [{ status, body }],

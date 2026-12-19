@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { SURVEY_AUTH_CHECK_FAILED, SURVEY_SAVE_UNCONFIRMED, SURVEY_SIGNED_OUT } from "@/lib/copy";
 import { listTrainers } from "@/lib/services/catalogue";
 import { parseSurveySubmission, saveSurveyAnswers } from "@/lib/services/survey";
 import { SURVEY_BLOCKING_FIELDS } from "@/types";
@@ -11,7 +12,8 @@ export const POST: APIRoute = async (context) => {
 
   const user = context.locals.user;
   if (!user) {
-    return context.redirect("/auth/signin");
+    const message = context.locals.authCheckFailed ? SURVEY_AUTH_CHECK_FAILED : SURVEY_SIGNED_OUT;
+    return context.redirect(`/auth/signin?error=${encodeURIComponent(message)}`);
   }
 
   let form: FormData;
@@ -35,11 +37,15 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/survey?error=${encodeURIComponent(message)}`);
   }
 
-  const { error } = await saveSurveyAnswers(supabase, user.id, parsed.answers);
-  if (error) {
-    const message =
-      error.code === "PGRST116" ? "Your profile could not be found, so the survey was not saved." : error.message;
+  const { data: savedRow, error } = await saveSurveyAnswers(supabase, user.id, parsed.answers);
+  if (error?.code === "PGRST116") {
+    const message = "Your profile could not be found, so the survey was not saved.";
     return context.redirect(`/survey?error=${encodeURIComponent(message)}`);
+  }
+  // The returned row is the only proof of a save. Checking `error` alone is not enough: despite its types, the client
+  // reports an empty reply as neither an error nor a row.
+  if (!savedRow) {
+    return context.redirect(`/survey?error=${encodeURIComponent(SURVEY_SAVE_UNCONFIRMED)}`);
   }
 
   return context.redirect("/dashboard");
