@@ -1,0 +1,39 @@
+src/lib/copy.ts
+  s_6a564d35461b6e::t_d2fa7bd5cae72a 50-62
+src/lib/services/local-date.ts
+  s_6a564d35461b6e::t_8a5356b95a9dbf 40-46
+src/lib/services/own-workout.test.ts
+  s_6a564d35461b6e::t_8c88d25ed8a8a4 1-63
+src/lib/services/session-confirmation.test.ts
+  s_6a564d35461b6e::t_36d7d06b0348ac 34-42,57-65,92-96
+src/lib/services/todays-pick.ts
+  s_6a564d35461b6e::t_1bde9f3950e394 271-274
+src/pages/api/_own-workout.test.ts
+  s_6a564d35461b6e::t_eb3966981e682f 1-288
+src/pages/api/_session-confirmation.test.ts
+  s_6a564d35461b6e::t_ebf0605039b0a0 41,43,90,95-97,176-186,223-232
+src/pages/api/own-workout.ts
+  s_6a564d35461b6e::t_071f3c4fb1d651 1-55
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_5ecce17bd21e48 537-541,545,551-553,557
+src/lib/services/own-workout.ts
+  s_6a564d35461b6e::t_41f42e43203ce0 1-83
+src/lib/services/session-confirmation.ts
+  s_6a564d35461b6e::t_3e3f37fa2ef02d 4,7-8,17-23,30,36,43,49,102-108,141-143,146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "fb41b3b0453861b898b957b719b28c09b458fe71",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
