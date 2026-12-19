@@ -437,10 +437,10 @@ Push this change itself the usual way: the six migrations are already in product
 
 #### Automated
 
-- [x] 4.1 No TBD remains in §6.3 or §6.4
-- [x] 4.2 Formatting passes on the edited files
-- [x] 4.3 The full suite passes
+- [x] 4.1 No TBD remains in §6.3 or §6.4 — 86ca5ab
+- [x] 4.2 Formatting passes on the edited files — 86ca5ab
+- [x] 4.3 The full suite passes — 86ca5ab
 
 #### Manual
 
-- [x] 4.4 Someone who has not read this plan can follow §6.4 to ship a migration in the right order
+- [x] 4.4 Someone who has not read this plan can follow §6.4 to ship a migration in the right order — 86ca5ab
