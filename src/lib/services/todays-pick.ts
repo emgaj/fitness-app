@@ -7,6 +7,7 @@ import {
   type CatalogueSlot,
   type Slot,
 } from "@/lib/services/coaching-week";
+import { localDate, previousDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
 import {
   pastSessions,
   readRecentAnswers,
@@ -17,7 +18,6 @@ import {
 import {
   NO_PREFERENCE,
   SURVEY_BLOCKING_FIELDS,
-  WEEKDAY_ORDER,
   type CatalogueVideo,
   type PastSessions,
   type SurveyAnswers,
@@ -28,17 +28,10 @@ import {
   type Weekday,
 } from "@/types";
 
-// "Today" is the person's local calendar date (plan Q2). Profiles saved before the survey captured a zone,
-// or with a zone this runtime does not know, use this one.
-export const FALLBACK_TIMEZONE = "Europe/Warsaw";
-
 // Recently proposed videos rank lower (plan Q6, key 3); only this many days of rows are read.
 export const HISTORY_DAYS = 28;
 
 const MAX_PROPOSALS = 3;
-// Mirrors the length check on public.profiles.timezone, so a value that passes here never fails the save.
-const MAX_TIMEZONE_LENGTH = 64;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Minutes per session_minutes answer; `60_plus` has no limit (video-catalogue-rubric.md §Duration).
 const SESSION_LIMIT: Record<SurveySessionMinutes, number> = {
@@ -47,48 +40,6 @@ const SESSION_LIMIT: Record<SurveySessionMinutes, number> = {
   "45": 45,
   "60_plus": Number.POSITIVE_INFINITY,
 };
-
-export function isValidTimezone(value: string): boolean {
-  if (value.length === 0 || value.length > MAX_TIMEZONE_LENGTH) {
-    return false;
-  }
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function localDate(now: Date, timezone: string | null): string {
-  const timeZone = timezone !== null && isValidTimezone(timezone) ? timezone : FALLBACK_TIMEZONE;
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(now);
-  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
-  return `${part("year")}-${part("month")}-${part("day")}`;
-}
-
-// ISO dates are calendar dates, so they are read and shifted in UTC to stay clear of DST.
-function parseIsoDate(isoDate: string): Date {
-  return new Date(`${isoDate}T00:00:00Z`);
-}
-
-export function shiftDate(isoDate: string, days: number): string {
-  return new Date(parseIsoDate(isoDate).getTime() + days * DAY_MS).toISOString().slice(0, 10);
-}
-
-export function weekdayOf(isoDate: string): Weekday {
-  // getUTCDay counts from Sunday; WEEKDAY_ORDER starts on Monday.
-  return WEEKDAY_ORDER[(parseIsoDate(isoDate).getUTCDay() + 6) % 7];
-}
-
-export function previousDate(isoDate: string): string {
-  return shiftDate(isoDate, -1);
-}
 
 export type DayProposalRow = Pick<
   Tables<"day_proposals">,

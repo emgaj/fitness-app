@@ -3,7 +3,7 @@ import PreviousSession from "@/components/today/PreviousSession.astro";
 import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
 import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
-import { weekdayOf } from "@/lib/services/todays-pick";
+import { weekdayOf } from "@/lib/services/local-date";
 import type { TodayResult } from "@/types";
 
 interface Props {

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { catalogueToSlot } from "@/lib/services/coaching-week";
-import { localDate, shiftDate, weekdayOf } from "@/lib/services/todays-pick";
+import { localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
 import { WEEKDAY_ORDER, type PastDay, type PreviousSession, type TodayWeek, type Weekday } from "@/types";
 
 // D1-D8 and the marks table: context/changes/session-confirmation/plan.md.

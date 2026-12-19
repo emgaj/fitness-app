@@ -1,7 +1,7 @@
 ---
 change_id: session-confirmation
 title: Confirm whether the previous session happened
-status: implemented
+status: impl_reviewed
 created: 2026-12-19
 updated: 2026-12-19
 archived_at: null

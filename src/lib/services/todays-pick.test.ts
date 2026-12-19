@@ -1,13 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { FALLBACK_TIMEZONE, localDate, previousDate, weekdayOf } from "@/lib/services/local-date";
 import { readTimezone } from "@/lib/services/survey";
 import {
-  FALLBACK_TIMEZONE,
-  localDate,
-  previousDate,
   proposalHistory,
   rankVideos,
   todayRowAction,
-  weekdayOf,
   type DayProposalRow,
   type RankVideosInput,
   type TodayRowActionInput,

@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
-import { isValidTimezone } from "@/lib/services/todays-pick";
+import { isValidTimezone } from "@/lib/services/local-date";
 import {
   NO_PREFERENCE,
   SAVED_TRAINERS_UNKNOWN_FIELD,

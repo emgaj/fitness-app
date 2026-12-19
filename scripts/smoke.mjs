@@ -238,10 +238,15 @@ const weekdayName = (isoDate) =>
 const sessionQuestion = (date) => `Did you do ${weekdayName(date)}'s session?`;
 const sessionStatus = (date, happened) => `${weekdayName(date)}'s session: ${happened ? "done" : "not done"}`;
 
-// The date in the question's form. Every way of not finding it throws, so a page without the question never passes.
-function readAskedDate(body) {
+// The question's form and its date. Every way of not finding them throws, so a page without the question never passes.
+function readSessionForm(body) {
   const form = body.match(/<form[^>]*action="\/api\/session-confirmation"[^>]*>[\s\S]*?<\/form>/)?.[0];
   if (!form) throw new Error("the dashboard has no form to answer the previous session");
+  return form;
+}
+
+function readAskedDate(body) {
+  const form = readSessionForm(body);
   const date = form.match(/<input[^>]*name="local_date"[^>]*>/)?.[0].match(/\svalue="(\d{4}-\d{2}-\d{2})"/)?.[1];
   if (!date) throw new Error("the previous session's form has no local_date");
   return date;
@@ -259,11 +264,8 @@ async function dashboardAsksAboutPreviousSession() {
 }
 
 // Posts an answer, then follows the redirect: the dashboard must show the stored answer, and never the other one.
-async function answerSession(date, happened, storedAnswer) {
-  const actual = await request("/api/session-confirmation", {
-    method: "POST",
-    form: { local_date: date, happened: String(happened) },
-  });
+async function answerSession(form, storedAnswer) {
+  const actual = await request("/api/session-confirmation", { method: "POST", form });
   if (!actual.location.startsWith("/dashboard")) {
     throw new Error(`the answer was redirected to "${actual.location}" instead of the dashboard`);
   }
@@ -283,12 +285,27 @@ function requireAskedDate() {
   return askedDate;
 }
 
+// Sends what the browser would send for the button with this label, so a button with the wrong value is caught.
+async function pressSessionButton(label, storedAnswer) {
+  requireAskedDate();
+  const { body } = await request("/dashboard");
+  const button = [...readSessionForm(body).matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].find(
+    ([, , text]) => unescapeHtml(text).trim() === label,
+  );
+  if (!button) throw new Error(`the previous session's form has no "${label}" button`);
+  const [name, value] = ["name", "value"].map(
+    (attribute) => button[1].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1],
+  );
+  if (!name || value === undefined) throw new Error(`the "${label}" button sends no answer`);
+  return answerSession({ local_date: readAskedDate(body), [name]: value }, storedAnswer);
+}
+
 const SESSION_REFUSED = "That session can't be updated anymore, so your answer was not saved.";
 
 async function refuseOldSession() {
   const monthBefore = new Date(`${requireAskedDate()}T00:00:00Z`);
   monthBefore.setUTCDate(monthBefore.getUTCDate() - 30);
-  const actual = await answerSession(monthBefore.toISOString().slice(0, 10), true, false);
+  const actual = await answerSession({ local_date: monthBefore.toISOString().slice(0, 10), happened: "true" }, false);
   const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
   if (message !== SESSION_REFUSED) actual.problems.push(`refused for another reason: "${message}"`);
   if (!actual.page.includes(SESSION_REFUSED)) actual.problems.push("the dashboard does not show the refusal");
@@ -383,12 +400,12 @@ const steps = [
   ],
   [
     "answering yes shows the session as done",
-    () => answerSession(requireAskedDate(), true, true),
+    () => pressSessionButton("Yes, I did it", true),
     { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
   ],
   [
     "changing the answer to no shows the session as not done",
-    () => answerSession(requireAskedDate(), false, false),
+    () => pressSessionButton("Change to not done", false),
     { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
   ],
   [
