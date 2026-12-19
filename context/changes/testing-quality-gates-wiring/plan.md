@@ -435,8 +435,8 @@ build command first, then investigate.
 
 #### Automated
 
-- [ ] 2.1 The release script passes locally: `npm run release-build`
-- [ ] 2.2 With a deliberately failing test, `npm run release-build` exits non-zero before the build; the test is then restored
+- [x] 2.1 The release script passes locally: `npm run release-build`
+- [x] 2.2 With a deliberately failing test, `npm run release-build` exits non-zero before the build; the test is then restored
 - [ ] 2.3 Both CI jobs pass on `main` for the commit that adds the script
 - [ ] 2.4 A normal commit deploys with the new build command; its Workers Builds check on GitHub succeeds
 - [ ] 2.5 For the failing-test commit, the Workers Builds check fails and the live version does not change

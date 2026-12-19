@@ -23,7 +23,8 @@
     "db:types": "supabase gen types typescript --local > src/db/database.types.ts && prettier --write src/db/database.types.ts",
     "db:push": "supabase db push",
     "predeploy": "node scripts/assert-secrets.mjs && node scripts/assert-migrations.mjs",
-    "deploy": "astro build && wrangler deploy"
+    "release-build": "astro sync && npm run lint && astro check && npm run week-check && npm test && npm run build && npm run migration-record-check",
+    "deploy": "npm run release-build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",

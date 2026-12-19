@@ -170,15 +170,17 @@ This project deploys to [Cloudflare Workers](https://workers.cloudflare.com/) as
 **Pushing to `main` deploys to production.** Cloudflare Workers Builds is connected to this repository and fires on every push to `main`. It clones, installs, then runs:
 
 ```bash
-npx astro sync && npm run lint && npx astro check && npm run build   # build command
-npx wrangler deploy                                                  # deploy command
+npm run release-build   # build command
+npx wrangler deploy     # deploy command
 ```
 
-A lint or type error fails the build and **nothing is deployed** — that is the quality gate. `astro sync` must run first, because it generates the gitignored `.astro/` types that the type-aware lint rules depend on; without it a fresh clone fails lint.
+`release-build` (in `package.json`) runs `astro sync`, lint, `astro check`, `week-check`, the tests, the build and the [migration record](#the-migration-record) check, and stops at the first failure. Any failure fails the build and **nothing is deployed** — that is the quality gate. CI and `npm run deploy` use the same script, so add a check there and not in the Cloudflare dashboard. `astro sync` must run first, because it generates the gitignored `.astro/` types that the type-aware lint rules depend on; without it a fresh clone fails lint.
 
 Node is pinned by `.nvmrc`. `.tool-versions` is gitignored on purpose: Workers Builds parses it and fails instantly on a local asdf plugin name.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs the same checks but **never deploys**, so the two pipelines cannot race.
+The build command itself is stored in the Cloudflare dashboard (Worker `home-fit` → Settings → Build). After editing it, reload the page and check the saved value.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs the same script, plus the checks that need Supabase, but **never deploys**, so the two pipelines cannot race.
 
 ### Applying hosted Supabase migrations
 
@@ -202,7 +204,18 @@ npx supabase link --project-ref <production-ref>  # PRODUCTION_PROJECT_REF in sc
 
 If production cannot be read (offline, logged out, not linked), the release stops too. For an urgent release, `ALLOW_UNREADABLE_MIGRATIONS=1 git push` continues **without checking anything**. It does not let through a migration that is known to be missing, an invalid file name or a link to the wrong project.
 
-⚠️ **Merging a pull request on GitHub also deploys, and the check does not run there.** Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well. So does a push from a git worktree without the setup above, or while a branch from before the check existed is checked out: the hook is missing there, and git prints no warning.
+⚠️ **Merging a pull request on GitHub also deploys, and the live check does not run there**; only the record is compared, in the deploy build. Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well. So does a push from a git worktree without the setup above, or while a branch from before the check existed is checked out: the hook is missing there, and git prints no warning.
+
+#### The migration record
+
+The Cloudflare build cannot log in to Supabase, so `supabase/production-migrations.json` records which migrations production has. After every `npm run db:push`, update it and commit it, but not in the migration's own commit:
+
+```bash
+npm run migration-record         # reads production and writes the file
+npm run migration-record-check   # compares the migrations on disk with the file; no network or login
+```
+
+`release-build` ends with `migration-record-check`, so CI and the deploy build fail while the record lacks a migration of the release. `ALLOW_UNREADABLE_MIGRATIONS` has no effect on it. The record can be out of date, so it adds to the live check and does not replace it. Never edit it by hand.
 
 Treat every hosted migration as a no-auto-rollback boundary: `wrangler rollback` reverts Worker code only, not Supabase schema or data. Recover forward with a new migration instead; see [Rollback](#rollback).
 
@@ -212,12 +225,14 @@ Normally unnecessary — push to `main` instead. If you do need a manual deploy:
 
 ```bash
 npx wrangler login
-npm run deploy          # runs assert-secrets, assert-migrations, astro build, wrangler deploy
+npm run deploy          # runs assert-secrets, assert-migrations, release-build, wrangler deploy
 ```
 
 `predeploy` runs `scripts/assert-secrets.mjs`, which verifies the **runtime** secret store via `wrangler secret list` so a credential-less Worker cannot go live. On the very first deploy of a brand-new Worker no secrets can exist yet, so bootstrap with `ALLOW_MISSING_SECRETS=1 npm run deploy` once, set the secrets, then use plain `npm run deploy` forever after.
 
 `predeploy` then runs `scripts/assert-migrations.mjs`, which compares the migration files on disk with production; see [Applying hosted Supabase migrations](#applying-hosted-supabase-migrations).
+
+`deploy` runs the same `release-build` as Cloudflare, so a failing test stops it too. It does not run `rls-check` or the smoke test, which need a local Supabase.
 
 > `wrangler deploy` rewrites `wrangler.jsonc` (retabs, expands `compatibility_flags`, strips the trailing newline). Repair with `npx prettier --write wrangler.jsonc`.
 
@@ -308,7 +323,7 @@ It needs a reachable Supabase instance (local or cloud) with email confirmation 
 
 GitHub Actions runs two jobs on every push and PR to `main`. **Neither deploys** — production is deployed by Cloudflare Workers Builds (see [Deployment](#deployment)), so the two pipelines never race.
 
-- **ci** — lint, `astro check`, `week-check` and build. No repository secrets required: `SUPABASE_URL` and `SUPABASE_KEY` are `optional: true` in `astro.config.mjs`, so the build succeeds without them.
+- **ci** — `npm run release-build`, the same script as the deploy build: lint, `astro check`, `week-check`, tests, build and the migration record check. No repository secrets required: `SUPABASE_URL` and `SUPABASE_KEY` are `optional: true` in `astro.config.mjs`, so the build succeeds without them.
 - **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
 
 ## License

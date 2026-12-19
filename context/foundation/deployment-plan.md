@@ -71,6 +71,8 @@ The repo was already a Cloudflare Workers project (`@astrojs/cloudflare` 14.3.1,
 | **D6** | Supabase hardening | Fail-loud secrets in Phase 1                    | 1.1 + 1.2                                                                                                                                                                                  |
 | **D7** | Cookie-cache fix   | Deferred to Phase 4                             | ✅ Discharged — Phase 4 shipped 2026-09-26                                                                                                                                                 |
 
+> **D2 extended 2026-12-19** (`testing-quality-gates-wiring`, Phase 2): the build command is now `npm run release-build`, which also runs `week-check`, the tests and the migration record check. It replaces the command in step 5.4. The steps live in `package.json`; `astro sync` still comes first.
+
 ---
 
 ## Execution contract

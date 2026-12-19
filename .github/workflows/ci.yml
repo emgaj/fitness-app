@@ -16,15 +16,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx astro sync
-      - run: npm run lint
-      - run: npx astro check
-      - run: npm run week-check
-      - run: npm test
+      # The same script Cloudflare Workers Builds runs, so the two cannot drift apart.
       # No Supabase credentials: both env vars are `optional: true` in
       # astro.config.mjs, so the build succeeds without them. Cloudflare
       # Workers Builds deploys the same way, with build variables empty.
-      - run: npm run build
+      - run: npm run release-build
 
   smoke:
     runs-on: ubuntu-latest
