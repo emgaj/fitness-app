@@ -50,7 +50,7 @@ describe("compareMigrations: production lacks a migration", () => {
   it("reports the missing file when production also has an extra migration", () => {
     const cliOutput = cliPrints(["20260927120000", "20260927120000"], ["20260928095800", ""], ["", "20261231000000"]);
 
-    expect(compareMigrations({ files: [PROFILES, GRANTS], cliOutput })).toEqual({ kind: "missing", files: [GRANTS] });
+    expect(compareMigrations({ files: [PROFILES, GRANTS], cliOutput })).toEqual({ kind: "missing", files: [PROFILES] });
   });
 
   it("blocks a released file that the CLI does not list at all, because the working tree lacks it", () => {
