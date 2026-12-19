@@ -1,0 +1,21 @@
+context/changes/testing-survey-integrity/change.md
+  s_c2adece5933043::t_bff80b4ff9b422 4
+context/changes/testing-survey-integrity/plan.md
+  s_c2adece5933043::t_2d61329415f71b 389-393,397-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "22a20ca1fc6b17a62759047e9fe4ba53b85aa366",
+  "prompts": {},
+  "sessions": {
+    "s_c2adece5933043": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8caf4546-28a6-48bf-b8dc-356ade8adc0a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
