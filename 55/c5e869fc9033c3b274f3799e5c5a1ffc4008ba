@@ -1,0 +1,27 @@
+AGENTS.md
+  s_e4547e9ef6f330::t_8d39036478d073 34
+context/changes/session-confirmation/plan.md
+  s_e4547e9ef6f330::t_4d4a213441d100 482-487,491-497,503-504,509
+context/foundation/roadmap.md
+  s_e4547e9ef6f330::t_d2ab03378a2a25 157,170
+context/foundation/test-plan.md
+  s_e4547e9ef6f330::t_ad3feaf1b49704 77-82,89,250-259,497-514
+supabase/production-migrations.json
+  s_e4547e9ef6f330::t_de504b699b9d3c 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "55c5e869fc9033c3b274f3799e5c5a1ffc4008ba",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
