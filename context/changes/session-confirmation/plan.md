@@ -479,33 +479,33 @@ The table is new and needs no backfill: sessions before this release stay unreco
 
 #### Automated
 
-- [x] 3.1 `npm run lint` passes with the dashboard changes
-- [x] 3.2 `npx astro check` reports no errors in the dashboard components
-- [x] 3.3 `npm test` passes after the dashboard changes
-- [x] 3.4 `npm run build` succeeds
-- [x] 3.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps
-- [x] 3.6 `npm run rls-check` still passes
+- [x] 3.1 `npm run lint` passes with the dashboard changes — c7afc20
+- [x] 3.2 `npx astro check` reports no errors in the dashboard components — c7afc20
+- [x] 3.3 `npm test` passes after the dashboard changes — c7afc20
+- [x] 3.4 `npm run build` succeeds — c7afc20
+- [x] 3.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps — c7afc20
+- [x] 3.6 `npm run rls-check` still passes — c7afc20
 
 #### Manual
 
-- [x] 3.7 The question appears above today's answer on a training day and on a rest day, and today's answer is visible without answering
-- [x] 3.8 Yes, no and both corrections work with the keyboard only, and the answer survives a reload
-- [x] 3.9 The strip shows `Done` and `No session` as the marks table says, and nothing on the day still being asked about
-- [x] 3.10 At 375 px width, the strip and the question stay readable with no horizontal scrolling
-- [x] 3.11 With `session_confirmations` made unreadable locally, today's answer still shows with the approved line
-- [x] 3.12 The dashboard appears within 2 seconds on `npm run preview`
-- [x] 3.13 Only approved copy appears
+- [x] 3.7 The question appears above today's answer on a training day and on a rest day, and today's answer is visible without answering — c7afc20
+- [x] 3.8 Yes, no and both corrections work with the keyboard only, and the answer survives a reload — c7afc20
+- [x] 3.9 The strip shows `Done` and `No session` as the marks table says, and nothing on the day still being asked about — c7afc20
+- [x] 3.10 At 375 px width, the strip and the question stay readable with no horizontal scrolling — c7afc20
+- [x] 3.11 With `session_confirmations` made unreadable locally, today's answer still shows with the approved line — c7afc20
+- [x] 3.12 The dashboard appears within 2 seconds on `npm run preview` — c7afc20
+- [x] 3.13 Only approved copy appears — c7afc20
 
 ### Phase 4: Release and handover
 
 #### Automated
 
-- [ ] 4.1 `npm run migration-check` passes after the production push
-- [ ] 4.2 `npm run release-build` passes, including the migration record check
+- [x] 4.1 `npm run migration-check` passes after the production push
+- [x] 4.2 `npm run release-build` passes, including the migration record check
 - [ ] 4.3 CI jobs `ci` and `smoke` pass for the release commit
 
 #### Manual
 
-- [ ] 4.4 The user approves and runs `npm run db:push`
+- [x] 4.4 The user approves and runs `npm run db:push`
 - [ ] 4.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds
 - [ ] 4.6 In production, a person with a proposal from an earlier day sees the question, answers it, and finds the answer after a reload

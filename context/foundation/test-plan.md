@@ -74,19 +74,19 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 
 ## 4. Stack
 
-Test-base profile on 2026-12-19: **sparse**. Vitest is configured with twelve
-test files — four in `src/lib/services/`, four in `scripts/`, plus
-`src/lib/supabase.test.ts`, `src/middleware.test.ts`, `src/auth-timeout.test.ts`
-and `src/pages/api/_survey.test.ts`. Dependency-free scripts cover the
-auth flow, saved survey answers, data isolation, the catalogue and the
-coaching-week fixtures.
+Test-base profile on 2026-12-19: **sparse**. Vitest is configured with fourteen
+test files — five in `src/lib/services/`, four in `scripts/`, two in
+`src/pages/api/`, plus `src/lib/supabase.test.ts`, `src/middleware.test.ts`
+and `src/auth-timeout.test.ts`. Dependency-free scripts cover the
+auth flow, saved survey and session answers, data isolation, the catalogue
+and the coaching-week fixtures.
 
 | Layer         | Tool                                                        | Version              | Notes                                                                                                                                                                                                      |
 | ------------- | ----------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`                                                                          |
 | integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                                                                                                   |
 | release check | `npm run migration-check`, `npm run migration-record-check` | Supabase CLI 2.117.0 | The first reads production before a push to `main` and a manual deploy; it needs a linked, logged-in CLI. The second compares with the tracked record in CI and the deploy build, without network or login |
-| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey` and the auth endpoints                                                                               |
+| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey`, `POST /api/session-confirmation` and the auth endpoints                                             |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
 | e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                                                                                       |
@@ -246,6 +246,16 @@ reads the owner's rows back after each one.
 If you write a cross-person insert by hand, send it **without** `.select()` and then read the
 rows back as the owner. Asking for the row back also needs the SELECT policy, which raises the
 same error and hides a broken INSERT policy.
+
+**Dates in `day_proposals`.** The database accepts an insert or update only when `local_date` is
+within one day of the current UTC date. Never use a fixed date in a check that writes these rows:
+take it from `utcDay(-1)`, `utcDay(0)` or `utcDay(1)`. The policy runs before CHECK and foreign key
+constraints, so a date outside the window is refused first and hides the rule you meant to test.
+The script reads the UTC date once, so a run that crosses midnight UTC can fail: repeat it.
+
+**A table that references `day_proposals`**, such as `session_confirmations`, needs the owner to have
+proposals for the days that the other person tries to write. Otherwise the foreign key refuses the
+attempt and hides a broken ownership policy. See `storeNeighbouringProposals`.
 
 The message `classified table does not exist: <name>` means the opposite: remove the entry if
 the table was dropped, or run `npm run db:types` if the types are out of date.
@@ -483,6 +493,24 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - After an emergency the ruleset can be left off. Check it on GitHub: Settings → Rules.
   - The hook does not run for files changed by a shell command or in another editor, and does not see
     tests that read a file from disk, such as the coaching-week fixtures. CI runs everything.
+
+**Session confirmation** (2026-12-19, `session-confirmation`, roadmap S-03)
+
+- `rls-check` covers `session_confirmations`, and proves that a proposal cannot be inserted for, or
+  moved to, a date outside UTC yesterday to tomorrow (§6.3).
+- `smoke` answers the question about the previous session, changes the answer, and sees an older day
+  refused. To get a real past proposal, it saves the survey in the zone `Pacific/Pago_Pago`, opens
+  the dashboard, then saves the survey in `Pacific/Kiritimati`.
+- Known gaps:
+  - The app, not the database, enforces "latest day" and the 6-day limit. A direct write can answer
+    any day that has a proposal, but only the person's own.
+  - Owners can still change their own proposals dated from UTC yesterday to tomorrow, so a proposal
+    can change after its day was answered.
+  - `rls-check` cannot prove the `using` condition that stops edits of rows that are already old,
+    because such rows cannot be created through the API. It was checked once by hand in SQL on
+    2026-12-19. Review it by reading the migration.
+  - `smoke` does not check the marks in the week strip or a rest day. Unit tests cover the rules for
+    both, not the markup.
 
 ### 6.7 Adding a check that must block a release
 
