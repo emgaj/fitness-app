@@ -1,0 +1,29 @@
+AGENTS.md
+  s_c2adece5933043::t_8ca2492deaa17c 31
+context/foundation/survey-spec.md
+  s_c2adece5933043::t_0c03a9ab154913 156-160
+context/foundation/test-plan.md
+  s_c2adece5933043::t_10e5b6aead22f7 77-94,313-373,393-394,426-447
+scripts/rls-check.mjs
+  s_c2adece5933043::t_3420f754caf306 5,543-595
+scripts/smoke.mjs
+  s_c2adece5933043::t_f6d049522569f9 1-2,11-12,79,101-102,107-129,132-223,251-257,261-267,304-313,316,328
+context/changes/testing-survey-integrity/plan.md
+  s_c2adece5933043::t_bedd88634f5c82 389-393,397
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5bc0172762d346fa6e2dc95008300cabaf7a253d",
+  "prompts": {},
+  "sessions": {
+    "s_c2adece5933043": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8caf4546-28a6-48bf-b8dc-356ade8adc0a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
