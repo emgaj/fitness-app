@@ -1,7 +1,7 @@
 ---
 change_id: testing-survey-integrity
 title: Prove survey saves keep answers intact and refuse invalid submissions
-status: implementing
+status: implemented
 created: 2026-12-19
 updated: 2026-12-19
 archived_at: null
