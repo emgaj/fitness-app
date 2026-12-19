@@ -74,10 +74,10 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 
 ## 4. Stack
 
-Test-base profile on 2026-12-19: **sparse**. Vitest is configured with ten
+Test-base profile on 2026-12-19: **sparse**. Vitest is configured with eleven
 test files — four in `src/lib/services/`, three in `scripts/`, plus
-`src/lib/supabase.test.ts`, `src/middleware.test.ts` and
-`src/pages/api/_survey.test.ts`. Dependency-free scripts cover the
+`src/lib/supabase.test.ts`, `src/middleware.test.ts`, `src/auth-timeout.test.ts`
+and `src/pages/api/_survey.test.ts`. Dependency-free scripts cover the
 auth flow, saved survey answers, data isolation, the catalogue and the
 coaching-week fixtures.
 
@@ -86,7 +86,7 @@ coaching-week fixtures.
 | unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`    |
 | integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                             |
 | release check | `npm run migration-check`                                   | Supabase CLI 2.117.0 | Compares the release's migrations with production's. Runs before a push to `main` and a manual deploy; needs a linked, logged-in CLI |
-| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). Only `POST /api/survey` has tests                 |
+| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey` and the auth endpoints         |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                               |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client          |
 | e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                 |
@@ -383,8 +383,6 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - `smoke` now picks training days that include today, so it checks videos on every
   day of the week.
 - Known gaps:
-  - An expired session while Supabase Auth is unreachable can still take about 25 s.
-    The client has no setting for it.
   - A survey edit saved while the dashboard is loading can be missed until the next
     day. The window is the length of one save; there is no timing test.
   - The dashboard's error markup was checked by hand, not by an automated test.
@@ -434,9 +432,6 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - New tests: every survey rule, all 210 possible choices of days, and the endpoint's failures.
   `smoke` reads the stored answers back, and `rls-check` covers nested and repeated days (§6.5).
 - Known gaps:
-  - Sign-in checks have no time limit; the 5-second limit covers database requests only. With the
-    local auth container stopped, `POST /api/survey` took 60 seconds to show the outage message.
-    This affects every page and is older than this phase. It will be fixed in a separate change.
   - The answers a person just entered are not kept after a failed or refused save. The form shows
     the stored answers.
   - Owners can still write other values to their own row directly, such as another goal, an
@@ -444,6 +439,18 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     re-evaluate when code starts to rely on one of them.
   - When a save fails and the saved answers then fail to load, the page shows only the save error.
   - `smoke` does not check `timezone`, because the survey page does not show it. Unit tests cover it.
+
+**Follow-up — Waiting for Supabase Auth** (2026-12-19, `auth-check-timeout`)
+
+- Closes a gap found in Phases 1 and 3: a page could wait 25 to 60 seconds when Supabase Auth did
+  not answer. The whole sign-in check now ends after 5 seconds, and the session cookie stays.
+- `src/auth-timeout.test.ts` proves it with fake time and requests that never answer. Copy its
+  `stubAuth` and `expectAnswerAt` for another time limit.
+- Known gaps:
+  - Sign-out can take about 10 seconds in an outage, because the sign-in check runs first.
+  - Signing out with an expired session while Auth is down leaves the cookie in the browser. The
+    person looks signed out, but is signed in again once Auth recovers. This is older than the fix.
+  - Sign-up has no limit, on purpose: it can be slow and still create the account.
 
 ## 7. What We Deliberately Don't Test
 
