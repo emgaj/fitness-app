@@ -74,31 +74,31 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 
 ## 4. Stack
 
-Test-base profile on 2026-12-19: **sparse**. Vitest is configured with eleven
-test files — four in `src/lib/services/`, three in `scripts/`, plus
+Test-base profile on 2026-12-19: **sparse**. Vitest is configured with twelve
+test files — four in `src/lib/services/`, four in `scripts/`, plus
 `src/lib/supabase.test.ts`, `src/middleware.test.ts`, `src/auth-timeout.test.ts`
 and `src/pages/api/_survey.test.ts`. Dependency-free scripts cover the
 auth flow, saved survey answers, data isolation, the catalogue and the
 coaching-week fixtures.
 
-| Layer         | Tool                                                        | Version              | Notes                                                                                                                                |
-| ------------- | ----------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`    |
-| integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                             |
-| release check | `npm run migration-check`                                   | Supabase CLI 2.117.0 | Compares the release's migrations with production's. Runs before a push to `main` and a manual deploy; needs a linked, logged-in CLI |
-| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey` and the auth endpoints         |
-| component     | none                                                        | —                    | No current risk needs a component test                                                                                               |
-| API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client          |
-| e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                 |
-| accessibility | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                  |
-| AI-native     | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                |
+| Layer         | Tool                                                        | Version              | Notes                                                                                                                                                                                                      |
+| ------------- | ----------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`                                                                          |
+| integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                                                                                                   |
+| release check | `npm run migration-check`, `npm run migration-record-check` | Supabase CLI 2.117.0 | The first reads production before a push to `main` and a manual deploy; it needs a linked, logged-in CLI. The second compares with the tracked record in CI and the deploy build, without network or login |
+| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey` and the auth endpoints                                                                               |
+| component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
+| API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
+| e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                                                                                       |
+| accessibility | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                                                                                        |
+| AI-native     | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                                                                                      |
 
 **Stack grounding tools (current session):**
 
 - Docs: none for this stack (Context7 and Astro/Vitest docs tools not available in current session) — versions taken from installed packages; checked: 2026-12-18
 - Search: web search — official Astro docs mark the Container API experimental; Cloudflare renamed `@cloudflare/vitest-pool-workers` to `@cloudflare/vitest-plugin`; re-check official docs and Vitest 5 support before adopting either; checked: 2026-12-18
 - Runtime/browser: built-in browser tools — available for manual verification, not used as a test layer; checked: 2026-12-18
-- Provider/platform: GitHub CLI — `main` has no repository rulesets; classic branch protection could not be read, so Phase 4 must confirm it; checked: 2026-12-18
+- Provider/platform: GitHub CLI — `main` had no protection of any kind. Phase 4 added a ruleset that requires `ci` and `smoke`, with an empty bypass list; checked: 2026-12-19
 
 ## 5. Quality Gates
 
@@ -106,17 +106,18 @@ The full set of gates that must pass before a change reaches production.
 "Required after §3 Phase N" means the gate is enforced once that rollout
 phase lands; before that, the gate is planned.
 
-| Gate                               | Where                                                            | Required?                    | Catches                                       |
-| ---------------------------------- | ---------------------------------------------------------------- | ---------------------------- | --------------------------------------------- |
-| lint + typecheck                   | local + CI + deploy build                                        | required                     | syntactic / type drift                        |
-| unit tests                         | local + CI                                                       | required                     | logic regressions                             |
-| isolation, catalogue and smoke     | CI                                                               | required                     | data leaks, coverage gaps, broken auth flow   |
-| migration state check              | before a push to `main` or a manual deploy; not on GitHub merges | required                     | code released ahead of its schema             |
-| tests block the production release | between merge + prod                                             | required after §3 Phase 4    | failing tests reaching production             |
-| post-edit hook                     | local (agent loop)                                               | recommended after §3 Phase 4 | regressions at edit time; not a CI substitute |
+| Gate                               | Where                                                                                         | Required?   | Catches                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------- |
+| lint + typecheck                   | local + CI + deploy build                                                                     | required    | syntactic / type drift                        |
+| unit tests                         | local + CI + deploy build                                                                     | required    | logic regressions                             |
+| isolation, catalogue and smoke     | CI; the ruleset on `main` refuses a commit without it                                         | required    | data leaks, coverage gaps, broken auth flow   |
+| migration state check              | live: before a local push to `main` or a manual deploy; against the record: CI + deploy build | required    | code released ahead of its schema             |
+| tests block the production release | the ruleset on `main` (`ci`) and the deploy build                                             | required    | failing tests reaching production             |
+| post-edit hook                     | local (Claude Code, after Edit and Write)                                                     | recommended | regressions at edit time; not a CI substitute |
 
-Known gap: the production deploy build runs lint, type checks and the build,
-but not the tests (`AGENTS.md`, Environment and CI). Phase 4 closes it.
+CI, the Cloudflare deploy build and `npm run deploy` run the same script, `npm run release-build`.
+Two gates are set outside git: the build command in Cloudflare and the ruleset on GitHub. How to
+release, and what to do when a gate blocks: `README.md`, "Releasing a commit". Known gaps: §6.6, Phase 4.
 
 ## 6. Cookbook Patterns
 
@@ -257,6 +258,10 @@ migration before the code that needs it arrives.
 - **The check**: `scripts/assert-migrations.mjs`. It runs by itself before a push to `main`
   and before `npm run deploy`. It only reads production.
 - **Run it yourself**: `npm run migration-check` compares the files on disk with production.
+- **The record**: CI and the deploy build cannot log in to Supabase. They compare the release with
+  `supabase/production-migrations.json`, which `npm run migration-record` writes after reading
+  production. Commit it on its own or with the code, never with the migration file
+  (`context/foundation/lessons.md`), and never edit it by hand.
 - **Reference tests**: `scripts/migration-state.test.mjs` for the decision,
   `scripts/assert-migrations.test.mjs` for the script.
 - **Once per clone and per git worktree**: `npm install` activates the git hooks. Then log in and
@@ -272,8 +277,11 @@ migration before the code that needs it arrives.
    names others, find out why before you continue.
 4. A human applies it to production with `npm run db:push`. An agent stops here and asks.
    There is no automatic rollback: a mistake is corrected with another migration.
-5. Run `npm run migration-check` again. It must now pass.
-6. Push the code to `main`.
+5. Run `npm run migration-check` again. It must now pass. Then run `npm run migration-record` and
+   commit the file.
+6. Release the code (`README.md`, "Releasing a commit"). Until step 5 is done, `ci` stays red at
+   `migration-record-check`, its last step. `smoke` can already pass, so you can push the branch
+   before step 4 to test the migration.
 
 **A migration that removes something**
 
@@ -282,21 +290,24 @@ The order is reversed, because the code in production still uses what you are re
 1. Release the code that stops using it, without the migration file. Wait until it is live.
 2. Commit the migration and test it locally, as above.
 3. A human applies it with `npm run db:push`.
-4. Push the migration to `main`, together with the regenerated types. CI fails if the types still
+4. Run `npm run migration-record`. Release the migration, the updated record and the regenerated
+   types together, in separate commits. CI fails if the types still
    contain what you removed.
 
 Treat a rename as both: add the new name, release code that uses it, then remove the old one.
 
 **Merging a pull request on GitHub**
 
-The merge deploys, but no hook runs. Before you merge, check out the pull request's branch and
-run `npm run migration-check`. Merge only if it passes.
+The merge deploys, and no local hook runs. GitHub allows it only when `ci` and `smoke` have passed,
+and `ci` fails while the record lacks one of the branch's migrations. For a live answer, check out
+the branch and run `npm run migration-check`.
 
 **If the release is blocked**
 
 | The message says                                 | What to do                                                                                           |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
 | Production does not have these migrations        | Apply them (step 4 above), then release again                                                        |
+| The record of production does not have these     | Apply them if needed, then run `npm run migration-record` and commit the file                        |
 | The Supabase CLI would silently skip these files | Rename them to `YYYYMMDDHHmmss_short_description.sql`                                                |
 | This clone is linked to the wrong project        | Link it with the command in the message                                                              |
 | Could not read production's migrations           | Log in and link with the commands in the message. For an urgent release only, use the override below |
@@ -451,6 +462,40 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - Signing out with an expired session while Auth is down leaves the cookie in the browser. The
     person looks signed out, but is signed in again once Auth recovers. This is older than the fix.
   - Sign-up has no limit, on purpose: it can be slow and still create the account.
+
+**Phase 4 — Quality-gates wiring** (2026-12-19, `testing-quality-gates-wiring`)
+
+- `main` accepts only commits whose `ci` and `smoke` have passed, also from the owner. Closes the
+  gap that a failing `rls-check` could be released.
+- The deploy build runs the tests and compares the migrations with a tracked record (§6.4). Closes
+  the gaps for GitHub merges and checkouts without hooks, handed over by Phase 2.
+- Each gate was seen to refuse a harmless bad commit: Cloudflare a failing test (`9937903`), GitHub
+  an unchecked commit and one with a failing `rls-check`. The live version did not change.
+- After Claude edits a file in `src/` or `scripts/`, the related tests run and failures are shown to
+  it (`scripts/test-related-hook.mjs`, registered in `.claude/settings.json`).
+- Known gaps:
+  - The record can be out of date or edited by hand. Production is read live only before a local push
+    and a manual deploy.
+  - `npm run deploy` does not pass through the ruleset, so `rls-check` and `smoke` do not protect it.
+  - After an emergency the ruleset can be left off. Check it on GitHub: Settings → Rules.
+  - The hook does not run for files changed by a shell command or in another editor, and does not see
+    tests that read a file from disk, such as the coaching-week fixtures. CI runs everything.
+
+### 6.7 Adding a check that must block a release
+
+| The check needs | Where to add it                                         | Reference                      |
+| --------------- | ------------------------------------------------------- | ------------------------------ |
+| No Supabase     | `release-build` in `package.json`                       | `week-check`                   |
+| Supabase        | A step of the `smoke` job in `.github/workflows/ci.yml` | `rls-check`, `catalogue-check` |
+
+1. Prefer a Vitest test: `npm test` is already part of `release-build`, so nothing needs wiring.
+2. In `release-build`, keep `astro sync` first, because lint needs its output, and
+   `migration-record-check` last, so that its failure means everything else passed.
+3. Do not add a check only to the Cloudflare dashboard, and do not rename the jobs `ci` and `smoke`:
+   the ruleset refers to them by name. A new job blocks nothing until it is added to the ruleset.
+4. See it fail once. Commit a harmless break on a throwaway branch and push it: the job must go red.
+   Then try to push that commit to `main`: GitHub must refuse it. Break only a test or a check, never
+   app code, and ask before the push to `main`.
 
 ## 7. What We Deliberately Don't Test
 

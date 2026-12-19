@@ -450,27 +450,27 @@ build command first, then investigate.
 
 #### Automated
 
-- [ ] 3.1 A push to a branch without a pull request runs `ci` and `smoke`
-- [ ] 3.2 `gh api repos/emgaj/fitness-app/rules/branches/main` lists both required checks, the up-to-date rule, and the blocks on force pushes and deletion
-- [ ] 3.3 GitHub refuses a direct push of a commit without check results
-- [ ] 3.4 GitHub refuses a direct push of a commit whose `smoke` failed at `rls-check`
-- [ ] 3.5 A commit with both checks passed can be pushed to `main` and is deployed
+- [x] 3.1 A push to a branch without a pull request runs `ci` and `smoke` — 829b8fd
+- [x] 3.2 `gh api repos/emgaj/fitness-app/rules/branches/main` lists both required checks, the up-to-date rule, and the blocks on force pushes and deletion — 829b8fd
+- [x] 3.3 GitHub refuses a direct push of a commit without check results — 829b8fd
+- [x] 3.4 GitHub refuses a direct push of a commit whose `smoke` failed at `rls-check` — 829b8fd
+- [x] 3.5 A commit with both checks passed can be pushed to `main` and is deployed — 829b8fd
 
 #### Manual
 
-- [ ] 3.6 The GitHub settings show the ruleset as active with an empty bypass list
-- [ ] 3.7 The README steps for a normal release, a failed setup and an emergency are clear to the user
+- [x] 3.6 The GitHub settings show the ruleset as active with an empty bypass list — 829b8fd
+- [x] 3.7 The README steps for a normal release, a failed setup and an emergency are clear to the user — 829b8fd
 
 ### Phase 4: Edit hook and test plan
 
 #### Automated
 
-- [ ] 4.1 The hook tests pass: `npx vitest run scripts/test-related-hook.test.mjs`
-- [ ] 4.2 The tests cover: a failing test, a passing test, a file without tests, an ignored path, the neighbouring test file, invalid input, and the time limit
-- [ ] 4.3 Run by hand with sample input, the script exits 2 for a deliberately broken rule in `src/lib/services/survey.ts` and 0 after it is restored
-- [ ] 4.4 The release script passes: `npm run release-build`
+- [x] 4.1 The hook tests pass: `npx vitest run scripts/test-related-hook.test.mjs`
+- [x] 4.2 The tests cover: a failing test, a passing test, a file without tests, an ignored path, the neighbouring test file, invalid input, and the time limit
+- [x] 4.3 Run by hand with sample input, the script exits 2 for a deliberately broken rule in `src/lib/services/survey.ts` and 0 after it is restored
+- [x] 4.4 The release script passes: `npm run release-build`
 
 #### Manual
 
-- [ ] 4.5 In a new Claude Code session, an edit that breaks a related test shows the failure to Claude, and an edit to a Markdown file shows nothing
-- [ ] 4.6 The delay after an edit is acceptable in normal work
+- [x] 4.5 In a new Claude Code session, an edit that breaks a related test shows the failure to Claude, and an edit to a Markdown file shows nothing
+- [x] 4.6 The delay after an edit is acceptable in normal work
