@@ -1,0 +1,19 @@
+supabase/migrations/20261219125036_require_flat_survey_days.sql
+  s_e09b76ae67faf5::t_592468f763918f 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "73868b2caac080414a52dca100f33c80b309d9ac",
+  "prompts": {},
+  "sessions": {
+    "s_e09b76ae67faf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82e87b76-578f-4308-b6ac-329efbf541fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
