@@ -8,14 +8,23 @@ import {
   type Slot,
 } from "@/lib/services/coaching-week";
 import {
+  pastSessions,
+  readRecentAnswers,
+  readRecentProposals,
+  type ProposedDay,
+  type StoredAnswer,
+} from "@/lib/services/session-confirmation";
+import {
   NO_PREFERENCE,
   SURVEY_BLOCKING_FIELDS,
   WEEKDAY_ORDER,
   type CatalogueVideo,
+  type PastSessions,
   type SurveyAnswers,
   type SurveySessionMinutes,
   type TodayProposal,
   type TodayResult,
+  type TodayWeek,
   type Weekday,
 } from "@/types";
 
@@ -68,7 +77,7 @@ function parseIsoDate(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00Z`);
 }
 
-function shiftDate(isoDate: string, days: number): string {
+export function shiftDate(isoDate: string, days: number): string {
   return new Date(parseIsoDate(isoDate).getTime() + days * DAY_MS).toISOString().slice(0, 10);
 }
 
@@ -269,6 +278,15 @@ function toProposal(video: VideoWithTrainer | undefined): TodayProposal | null {
   };
 }
 
+function nextPlanned(week: TodayWeek, date: string): { weekday: Weekday; slot: Slot } | null {
+  for (let offset = 1; offset < 7; offset += 1) {
+    const weekday = weekdayOf(shiftDate(date, offset));
+    const planned = week[weekday];
+    if (planned) return { weekday, slot: planned.slot };
+  }
+  return null;
+}
+
 // One call for the dashboard. Never throws: every failure, including an unexpected exception, is { kind: "error" }.
 export async function getToday(supabase: SupabaseClient<Database>, userId: string, now: Date): Promise<TodayResult> {
   try {
@@ -295,16 +313,24 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   const week = weekTemplate(profile, PROGRESSION_WEEK);
   const todaySlot = week[weekdayOf(date)];
 
+  // `null` is a read that failed or gave an empty reply: the past is then unavailable, and today's answer stays.
+  const toPast = (proposals: ProposedDay[] | null, answers: StoredAnswer[] | null): PastSessions => {
+    if (!proposals || !answers) return { kind: "unavailable" };
+    const surveyDate = localDate(new Date(profile.survey_completed_at), profile.timezone);
+    return { kind: "loaded", ...pastSessions({ proposals, answers, week, today: date, surveyDate }) };
+  };
+
   if (!todaySlot) {
-    for (let offset = 1; offset < 7; offset += 1) {
-      const weekday = weekdayOf(shiftDate(date, offset));
-      const planned = week[weekday];
-      if (planned) return { kind: "rest_day", date, next: { weekday, slot: planned.slot }, week };
-    }
-    return { kind: "error" };
+    const next = nextPlanned(week, date);
+    if (!next) return { kind: "error" };
+    const [proposalsResult, answersResult] = await Promise.all([
+      readRecentProposals(supabase, userId, date),
+      readRecentAnswers(supabase, userId, date),
+    ]);
+    return { kind: "rest_day", date, next, week, past: toPast(proposalsResult.data, answersResult.data) };
   }
 
-  const [videosResult, rowsResult] = await Promise.all([
+  const [videosResult, rowsResult, answersResult] = await Promise.all([
     supabase
       .from("videos")
       .select(
@@ -317,6 +343,7 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
       .eq("user_id", userId)
       .gte("local_date", shiftDate(date, -HISTORY_DAYS))
       .lte("local_date", date),
+    readRecentAnswers(supabase, userId, date),
   ]);
   if (videosResult.error || rowsResult.error) return { kind: "error" };
 
@@ -403,5 +430,6 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
     alternatives.push(alternative);
   }
 
-  return { kind: "training_day", date, slot: todaySlot.slot, pick, alternatives, week };
+  const past = toPast(rows, answersResult.data);
+  return { kind: "training_day", date, slot: todaySlot.slot, pick, alternatives, week, past };
 }

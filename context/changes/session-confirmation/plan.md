@@ -450,30 +450,30 @@ The table is new and needs no backfill: sessions before this release stay unreco
 
 #### Automated
 
-- [x] 1.1 `npm run db:reset` applies every migration cleanly
-- [x] 1.2 `npm run db:types` adds `session_confirmations`, and a second run changes nothing
-- [x] 1.3 `npm run rls-check` passes, including the new table, the foreign key and the freeze
-- [x] 1.4 `npm run lint` passes after the script changes
-- [x] 1.5 The migration commit contains only the migration file
+- [x] 1.1 `npm run db:reset` applies every migration cleanly — 50063bb
+- [x] 1.2 `npm run db:types` adds `session_confirmations`, and a second run changes nothing — 50063bb
+- [x] 1.3 `npm run rls-check` passes, including the new table, the foreign key and the freeze — 50063bb
+- [x] 1.4 `npm run lint` passes after the script changes — 50063bb
+- [x] 1.5 The migration commit contains only the migration file — 6cb175f
 
 #### Manual
 
-- [x] 1.6 Changing the `session_confirmations` insert policy to `with check (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores it
-- [x] 1.7 Removing the date condition from the `day_proposals` update policy in local Studio makes the freeze check fail, and `npm run db:reset` restores it
+- [x] 1.6 Changing the `session_confirmations` insert policy to `with check (true)` in local Studio makes `rls-check` fail, and `npm run db:reset` restores it — 50063bb
+- [x] 1.7 Removing the date condition from the `day_proposals` update policy in local Studio makes the freeze check fail, and `npm run db:reset` restores it — 50063bb
 
 ### Phase 2: Service and endpoint
 
 #### Automated
 
-- [ ] 2.1 `npm test` passes, including the new session, dashboard and endpoint tests
-- [ ] 2.2 `npm run lint` passes with the new service and endpoint
-- [ ] 2.3 `npx astro sync && npx astro check` reports no errors
-- [ ] 2.4 `npm run week-check` still passes
+- [x] 2.1 `npm test` passes, including the new session, dashboard and endpoint tests
+- [x] 2.2 `npm run lint` passes with the new service and endpoint
+- [x] 2.3 `npx astro sync && npx astro check` reports no errors
+- [x] 2.4 `npm run week-check` still passes
 
 #### Manual
 
-- [ ] 2.5 Changing the look-back limit from 6 to 7 makes a test fail, then restore it
-- [ ] 2.6 Removing the `askableDate` check from the save makes an endpoint test fail, then restore it
+- [x] 2.5 Changing the look-back limit from 6 to 7 makes a test fail, then restore it
+- [x] 2.6 Removing the `askableDate` check from the save makes an endpoint test fail, then restore it
 
 ### Phase 3: Dashboard
 

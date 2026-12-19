@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  catalogueToSlot,
   slotToCatalogue,
   weekTemplate,
   type Slot,
@@ -107,5 +108,11 @@ describe("slotToCatalogue", () => {
     expect(slotToCatalogue("C-L")).toEqual({ type: "cardio", intensity: "light" });
     expect(slotToCatalogue("C-M")).toEqual({ type: "cardio", intensity: "moderate" });
     expect(slotToCatalogue("S-I")).toEqual({ type: "strength", intensity: "intense" });
+  });
+});
+
+describe("catalogueToSlot", () => {
+  it.each<Slot>(["C-L", "C-M", "C-I", "S-L", "S-M", "S-I"])("reverses slotToCatalogue for %s", (slot) => {
+    expect(catalogueToSlot(slotToCatalogue(slot))).toBe(slot);
   });
 });

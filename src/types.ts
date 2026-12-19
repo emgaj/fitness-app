@@ -68,6 +68,25 @@ export interface TodayProposal {
 
 export type TodayWeek = Record<Weekday, WeekSlot>;
 
+// The one earlier session the dashboard asks about. `happened` is `null` until it is answered.
+export interface PreviousSession {
+  date: string;
+  weekday: Weekday;
+  slot: Slot;
+  happened: boolean | null;
+}
+
+// A day before today in the current Mon-Sun week. `slot` is `null` on a rest day.
+export interface PastDay {
+  slot: Slot | null;
+  mark: "done" | "no_session" | null;
+}
+
+export type PastSessions =
+  // `marks` has an entry for every day of the current week before today, and for no other day.
+  | { kind: "loaded"; previous: PreviousSession | null; marks: Partial<Record<Weekday, PastDay>> }
+  | { kind: "unavailable" };
+
 export type TodayResult =
   | { kind: "survey_incomplete" }
   | { kind: "error" }
@@ -78,5 +97,12 @@ export type TodayResult =
       pick: TodayProposal;
       alternatives: TodayProposal[];
       week: TodayWeek;
+      past: PastSessions;
     }
-  | { kind: "rest_day"; date: string; next: { weekday: Weekday; slot: Slot }; week: TodayWeek };
+  | {
+      kind: "rest_day";
+      date: string;
+      next: { weekday: Weekday; slot: Slot };
+      week: TodayWeek;
+      past: PastSessions;
+    };

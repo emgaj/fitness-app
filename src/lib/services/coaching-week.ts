@@ -17,8 +17,8 @@ export type WeekTemplateAnswers = Pick<
 
 export type CatalogueSlot = Pick<CatalogueVideo, "type" | "intensity">;
 
-// Progression week w (D7): 1 + the earlier Mon-Sun weeks with a recorded session. Nothing records sessions
-// until S-03, so every person is in week 1 for now.
+// Progression week w (D7): 1 + the earlier Mon-Sun weeks with a recorded session. Sessions are recorded in
+// session_confirmations, but nothing computes the week from them until S-04, so every person is in week 1 for now.
 export const PROGRESSION_WEEK = 1;
 
 const SLOT_TYPES: readonly SlotType[] = ["C", "S"];
@@ -125,4 +125,15 @@ const CATALOGUE_INTENSITY = { L: "light", M: "moderate", I: "intense" } as const
 export function slotToCatalogue(slot: Slot): CatalogueSlot {
   const [type, intensity] = slot.split("-") as [SlotType, SlotIntensity];
   return { type: CATALOGUE_TYPE[type], intensity: CATALOGUE_INTENSITY[intensity] };
+}
+
+const SLOT_TYPE = { cardio: "C", strength: "S" } as const satisfies Record<CatalogueSlot["type"], SlotType>;
+const SLOT_INTENSITY = { light: "L", moderate: "M", intense: "I" } as const satisfies Record<
+  CatalogueSlot["intensity"],
+  SlotIntensity
+>;
+
+// The inverse of slotToCatalogue.
+export function catalogueToSlot({ type, intensity }: CatalogueSlot): Slot {
+  return `${SLOT_TYPE[type]}-${SLOT_INTENSITY[intensity]}`;
 }

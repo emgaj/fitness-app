@@ -5,6 +5,7 @@ import {
   createFakeSupabase,
   failure,
   inserted,
+  networkFailure,
   rows,
   singleRow,
   updated,
@@ -88,6 +89,7 @@ const CREATE: FakeRoutes = {
   "GET profiles": [singleRow(profile)],
   "GET videos": [rows(CATALOGUE)],
   "GET day_proposals": [rows([]), writtenRow],
+  "GET session_confirmations": [rows([])],
   "POST day_proposals": [inserted],
 };
 
@@ -97,8 +99,18 @@ const REBUILD: FakeRoutes = {
   "GET profiles": [singleRow({ ...profile, survey_completed_at: `${TODAY}T07:00:00+00:00` })],
   "GET videos": [rows(CATALOGUE)],
   "GET day_proposals": [rows([STALE_ROW]), writtenRow],
+  "GET session_confirmations": [rows([])],
   "PATCH day_proposals": [updated],
 };
+
+// A rest day, 19 December 2026. The catalogue is not read.
+const SATURDAY = new Date("2026-12-19T08:00:00Z");
+const REST: FakeRoutes = {
+  "GET profiles": [singleRow(profile)],
+  "GET day_proposals": [rows([])],
+  "GET session_confirmations": [rows([])],
+};
+const REST_READS = ["GET profiles", "GET day_proposals", "GET session_confirmations"];
 
 async function open(routes: FakeRoutes, now = NOW) {
   const { client, requests, unexpected } = createFakeSupabase(routes);
@@ -112,7 +124,7 @@ function trainingDay(result: TodayResult) {
   return { ...result, ids: [result.pick, ...result.alternatives].map(({ id }) => id) };
 }
 
-const READS = ["GET profiles", "GET videos", "GET day_proposals"];
+const READS = ["GET profiles", "GET videos", "GET day_proposals", "GET session_confirmations"];
 
 describe("risk #1: every failure is an explicit error", () => {
   // `sent` shows that the request under test was reached, and that nothing followed it.
@@ -186,18 +198,27 @@ describe("days without a proposal", () => {
   });
 
   it("Q7: names the next planned day on a rest day, even while the catalogue is failing", async () => {
-    const saturday = new Date("2026-12-19T08:00:00Z");
-    const { result, writes } = await open(
-      { "GET profiles": [singleRow(profile)], "GET videos": [failure()] },
-      saturday,
-    );
+    const { result, sent } = await open({ ...REST, "GET videos": [failure()] }, SATURDAY);
     expect(result).toEqual({
       kind: "rest_day",
       date: "2026-12-19",
       next: { weekday: "mon", slot: "S-I" },
       week: WEEK,
+      // Nothing was opened this week, and the survey is older than the week.
+      past: {
+        kind: "loaded",
+        previous: null,
+        marks: {
+          mon: { slot: "S-I", mark: "no_session" },
+          tue: { slot: "C-I", mark: "no_session" },
+          wed: { slot: "C-M", mark: "no_session" },
+          thu: { slot: "S-M", mark: "no_session" },
+          fri: { slot: "C-M", mark: "no_session" },
+        },
+      },
     });
-    expect(writes).toEqual([]);
+    // No catalogue request, and nothing written.
+    expect(sent).toEqual(REST_READS);
   });
 });
 
@@ -213,7 +234,7 @@ describe("risk #4: create, keep and rebuild", () => {
     });
     expect(sent).toEqual([...READS, "POST day_proposals", "GET day_proposals"]);
 
-    const [profileRead, , historyRead, insert, readBack] = requests;
+    const [profileRead, , historyRead, , insert, readBack] = requests;
     expect(profileRead.url.searchParams.get("id")).toBe(`eq.${USER_ID}`);
     expect(historyRead.url.searchParams.get("user_id")).toBe(`eq.${USER_ID}`);
     // 28 days back, up to and including today.
@@ -321,5 +342,103 @@ describe("risk #4: another tab stored today's row first", () => {
     // The fake returns whole rows, so check that the read-back asks for the slot.
     const columns = requests.at(-1)?.url.searchParams.get("select")?.split(",");
     expect(columns).toEqual(expect.arrayContaining(["type", "intensity"]));
+  });
+});
+
+describe("S-03: past sessions", () => {
+  const emptyReply = { status: 200, body: null };
+  const failedReads = [
+    ["a 500", failure()],
+    ["a network failure", networkFailure],
+    ["an empty reply", emptyReply],
+  ] as const;
+
+  const pastOf = (result: TodayResult) => {
+    if (result.kind !== "training_day" && result.kind !== "rest_day") throw new Error(`no past in ${result.kind}`);
+    return result.past;
+  };
+
+  it("gives the previous session and the marks on a training day", async () => {
+    const { result, requests } = await open({
+      ...CREATE,
+      "GET day_proposals": [
+        rows([
+          // Outside the 6 days, but inside the 28-day history.
+          dayRow("2026-12-08", "S-M", ["S-M-1"]),
+          dayRow("2026-12-14", "S-I", ["S-I-1"]),
+          dayRow(YESTERDAY, "C-I", ["C-I-1"]),
+        ]),
+        writtenRow,
+      ],
+      "GET session_confirmations": [rows([{ local_date: "2026-12-14", happened: true }])],
+    });
+    expect(trainingDay(result).ids).toEqual(["C-M-1", "C-M-2", "C-M-3"]);
+    expect(pastOf(result)).toEqual({
+      kind: "loaded",
+      previous: { date: YESTERDAY, weekday: "tue", slot: "C-I", happened: null },
+      marks: { mon: { slot: "S-I", mark: "done" }, tue: { slot: "C-I", mark: null } },
+    });
+
+    const answersRead = requests[3];
+    expect(answersRead.route).toBe("GET session_confirmations");
+    expect(answersRead.url.searchParams.get("user_id")).toBe(`eq.${USER_ID}`);
+    expect(answersRead.url.searchParams.getAll("local_date")).toEqual(["gte.2026-12-10", `lt.${TODAY}`]);
+  });
+
+  it("gives the previous session and the marks on a rest day, from this person's last 6 days", async () => {
+    const { result, requests, sent } = await open(
+      {
+        ...REST,
+        "GET day_proposals": [rows([dayRow("2026-12-18", "C-M", ["C-M-1"])])],
+        "GET session_confirmations": [rows([{ local_date: "2026-12-18", happened: false }])],
+      },
+      SATURDAY,
+    );
+    expect(pastOf(result)).toMatchObject({
+      kind: "loaded",
+      previous: { date: "2026-12-18", weekday: "fri", slot: "C-M", happened: false },
+      marks: { fri: { slot: "C-M", mark: "no_session" } },
+    });
+    expect(sent).toEqual(REST_READS);
+    for (const { url } of requests.slice(1)) {
+      expect(url.searchParams.get("user_id")).toBe(`eq.${USER_ID}`);
+      expect(url.searchParams.getAll("local_date")).toEqual(["gte.2026-12-13", "lt.2026-12-19"]);
+    }
+  });
+
+  it("uses the local date of the survey in the stored time zone", async () => {
+    // Already Tuesday in Warsaw, still Monday in UTC.
+    const surveyed = { ...profile, survey_completed_at: "2026-12-14T23:30:00+00:00" };
+    const { result } = await open({ ...CREATE, "GET profiles": [singleRow(surveyed)] });
+    expect(pastOf(result)).toEqual({
+      kind: "loaded",
+      previous: null,
+      marks: { mon: { slot: "S-I", mark: null }, tue: { slot: "C-I", mark: "no_session" } },
+    });
+  });
+
+  it.each(failedReads)("%s for the answers keeps today's answer on a training day", async (_, answer) => {
+    const { result, sent } = await open({ ...CREATE, "GET session_confirmations": [answer] });
+    expect(trainingDay(result)).toMatchObject({
+      slot: "C-M",
+      week: WEEK,
+      ids: ["C-M-1", "C-M-2", "C-M-3"],
+      past: { kind: "unavailable" },
+    });
+    expect(sent).toEqual([...READS, "POST day_proposals", "GET day_proposals"]);
+  });
+
+  describe.each(["GET day_proposals", "GET session_confirmations"])("%s fails on a rest day", (route) => {
+    it.each(failedReads)("%s keeps today's answer", async (_, answer) => {
+      const { result, sent } = await open({ ...REST, [route]: [answer] }, SATURDAY);
+      expect(result).toEqual({
+        kind: "rest_day",
+        date: "2026-12-19",
+        next: { weekday: "mon", slot: "S-I" },
+        week: WEEK,
+        past: { kind: "unavailable" },
+      });
+      expect(sent).toEqual(REST_READS);
+    });
   });
 });

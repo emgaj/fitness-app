@@ -38,6 +38,15 @@ export const SURVEY_AUTH_CHECK_FAILED =
   "We couldn't check your sign-in, so your survey was not saved. Wait a moment, then open your survey again.";
 export const SURVEY_SIGNED_OUT = "You're signed out, so your survey was not saved. Sign in, then fill it in again.";
 
+// Session answers (approved in context/changes/session-confirmation/plan.md). As with the survey, only a save that was
+// attempted may have been stored, so only the first message leaves the outcome open.
+export const SESSION_SAVE_UNCONFIRMED = "We couldn't confirm that your answer was saved. Check it below and try again.";
+export const SESSION_NOT_ASKABLE = "That session can't be updated anymore, so your answer was not saved.";
+export const SESSION_ANSWER_NOT_PROCESSED = "We couldn't process your answer, so it was not saved. Try again.";
+export const SESSION_SIGNED_OUT = "You're signed out, so your answer was not saved. Sign in, then answer again.";
+export const SESSION_AUTH_CHECK_FAILED =
+  "We couldn't check your sign-in, so your answer was not saved. Wait a moment, then open your dashboard again.";
+
 const TYPE_LABELS = { cardio: "Cardio", strength: "Strength" } as const;
 
 // `Cardio · moderate`
