@@ -115,18 +115,18 @@ Through a local proxy that never answers auth requests: `/dashboard`, `/survey`,
 
 #### Automated
 
-- [x] 1.1 Tests pass
-- [x] 1.2 Lint passes
-- [x] 1.3 Type check passes
+- [x] 1.1 Tests pass — 46901b7
+- [x] 1.2 Lint passes — 46901b7
+- [x] 1.3 Type check passes — 46901b7
 
 #### Manual
 
-- [x] 1.4 Through a proxy that never answers auth requests, the running app answers the three routes in about 5 s and keeps the cookie
+- [x] 1.4 Through a proxy that never answers auth requests, the running app answers the three routes in about 5 s and keeps the cookie — 46901b7
 
 ### Phase 2: Limit the sign-in form
 
 #### Automated
 
-- [x] 2.1 Sign-in tests cover a hang, a network failure, a 5xx and a wrong password
-- [x] 2.2 Lint passes
-- [x] 2.3 Type check passes
+- [x] 2.1 Sign-in tests cover a hang, a network failure, a 5xx and a wrong password — 46901b7
+- [x] 2.2 Lint passes — 46901b7
+- [x] 2.3 Type check passes — 46901b7
