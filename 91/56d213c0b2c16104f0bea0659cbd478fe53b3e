@@ -1,0 +1,25 @@
+scripts/rls-catalog.sql
+  s_6a564d35461b6e::t_94ec76ae2f3553 2-5,7
+scripts/rls-check.mjs
+  s_6a564d35461b6e::t_73cbd18acb00cf 7,306,316,355-381,840-883,901,936-944,1164,1185
+src/db/database.types.ts
+  s_6a564d35461b6e::t_1b7da2ea689111 40,52,64,92-118
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_4fb5fb589d4bf5 524-527,531,537-541,545
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9156d213c0b2c16104f0bea0659cbd478fe53b3e",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
