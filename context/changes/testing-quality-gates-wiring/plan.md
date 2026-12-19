@@ -465,12 +465,12 @@ build command first, then investigate.
 
 #### Automated
 
-- [x] 4.1 The hook tests pass: `npx vitest run scripts/test-related-hook.test.mjs`
-- [x] 4.2 The tests cover: a failing test, a passing test, a file without tests, an ignored path, the neighbouring test file, invalid input, and the time limit
-- [x] 4.3 Run by hand with sample input, the script exits 2 for a deliberately broken rule in `src/lib/services/survey.ts` and 0 after it is restored
-- [x] 4.4 The release script passes: `npm run release-build`
+- [x] 4.1 The hook tests pass: `npx vitest run scripts/test-related-hook.test.mjs` — 66cdd3d
+- [x] 4.2 The tests cover: a failing test, a passing test, a file without tests, an ignored path, the neighbouring test file, invalid input, and the time limit — 66cdd3d
+- [x] 4.3 Run by hand with sample input, the script exits 2 for a deliberately broken rule in `src/lib/services/survey.ts` and 0 after it is restored — 66cdd3d
+- [x] 4.4 The release script passes: `npm run release-build` — 66cdd3d
 
 #### Manual
 
-- [x] 4.5 In a new Claude Code session, an edit that breaks a related test shows the failure to Claude, and an edit to a Markdown file shows nothing
-- [x] 4.6 The delay after an edit is acceptable in normal work
+- [x] 4.5 In a new Claude Code session, an edit that breaks a related test shows the failure to Claude, and an edit to a Markdown file shows nothing — 66cdd3d
+- [x] 4.6 The delay after an edit is acceptable in normal work — 66cdd3d
