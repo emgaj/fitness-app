@@ -1,0 +1,39 @@
+context/changes/session-confirmation/change.md
+  s_e4547e9ef6f330::t_4043b6bb6e4c98 1-12
+context/changes/session-confirmation/plan-brief.md
+  s_ea34080ea14f53::t_058ccb022a01b7 1-77
+scripts/rls-catalog.sql
+  s_e4547e9ef6f330::t_895c0c9db7d638 2-3,7
+scripts/rls-check.mjs
+  s_e4547e9ef6f330::t_bfe8fbb4baf2c1 5-6,45-51,140-146,242-247,299,307,325-351,730-827,835,852,1078-1080,1088-1092,1099-1101
+src/db/database.types.ts
+  s_e4547e9ef6f330::t_7efd0a3aa4b1ce 146-177
+context/changes/session-confirmation/plan.md
+  s_e4547e9ef6f330::t_f5c691826614a9 1-511
+context/foundation/roadmap.md
+  s_e4547e9ef6f330::t_f2781d7a1fbb43 6,42-52,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "50063bb72522de57b5b6e9b0c545856cfe47ca2e",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_ea34080ea14f53": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9654d320-582a-4ace-abb8-f9e120aa4a29",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
