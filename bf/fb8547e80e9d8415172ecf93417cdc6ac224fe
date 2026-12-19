@@ -1,0 +1,19 @@
+context/archive/2026-12-18-testing-todays-answer/change.md
+  s_c0a935d8f6e813::t_00cfdd0acefcf0 4,6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "bffb8547e80e9d8415172ecf93417cdc6ac224fe",
+  "prompts": {},
+  "sessions": {
+    "s_c0a935d8f6e813": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1df2f8b0-a0b8-462b-b5f9-9e5474c00b1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
