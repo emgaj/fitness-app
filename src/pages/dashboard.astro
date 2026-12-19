@@ -5,6 +5,7 @@ import { getToday } from "@/lib/services/todays-pick";
 import type { TodayResult } from "@/types";
 
 const { supabase, user } = Astro.locals;
+const saveError = Astro.url.searchParams.get("error");
 
 // No Supabase client or no user is a load failure, never a 500.
 const today: TodayResult = supabase && user ? await getToday(supabase, user.id, new Date()) : { kind: "error" };
@@ -29,6 +30,11 @@ const surveyLinkLabel =
       <p class="text-blue-100/80">
         Welcome, <span class="font-semibold text-white">{user?.email}</span>
       </p>
+      {saveError && (
+        <p role="alert" class="mt-3 text-sm text-red-200">
+          {saveError}
+        </p>
+      )}
       {today.kind === "survey_incomplete" && (
         <p class="mt-3 text-sm text-blue-100/70">
           Answer nine quick questions so HomeFit can build your training week.

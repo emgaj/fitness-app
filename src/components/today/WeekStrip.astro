@@ -1,38 +1,64 @@
 ---
 import { slotLine, WEEKDAY_LABELS } from "@/lib/copy";
 import { cn } from "@/lib/utils";
-import { WEEKDAY_ORDER, type TodayWeek, type Weekday } from "@/types";
+import { WEEKDAY_ORDER, type PastDay, type PastSessions, type TodayWeek, type Weekday } from "@/types";
 
 interface Props {
   week: TodayWeek;
   today: Weekday;
+  past: PastSessions;
 }
 
-const { week, today } = Astro.props;
+const { week, today, past } = Astro.props;
+
+const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done", no_session: "No session" };
+
+// A past day shows what was planned then, even if the template has changed since. Other days show the template.
+const days = WEEKDAY_ORDER.map((day) => {
+  const pastDay = past.kind === "loaded" ? past.marks[day] : undefined;
+  return {
+    day,
+    isToday: day === today,
+    slot: pastDay ? pastDay.slot : (week[day]?.slot ?? null),
+    mark: pastDay?.mark ?? null,
+  };
+});
 ---
 
 <section class="mt-8">
   <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">This week</h3>
-  <ol class="grid grid-cols-7 gap-1.5">
-    {WEEKDAY_ORDER.map((day) => {
-      const planned = week[day];
-      const isToday = day === today;
-      return (
-        <li
-          aria-current={isToday ? "date" : undefined}
+  {/* One day per row on a phone: seven columns there are narrower than the words in them. */}
+  <ol class="grid grid-cols-1 gap-1.5 sm:grid-cols-7">
+    {days.map(({ day, isToday, slot, mark }) => (
+      <li
+        aria-current={isToday ? "date" : undefined}
+        class:list={cn(
+          "flex items-center gap-3 rounded-lg border px-3 py-2 sm:flex-col sm:gap-1 sm:px-1 sm:text-center",
+          isToday ? "border-purple-300/60 bg-purple-500/30" : "border-white/10 bg-white/5",
+        )}
+      >
+        <span class:list={cn("w-8 text-xs font-semibold sm:w-auto", isToday ? "text-white" : "text-blue-100/80")}>
+          {WEEKDAY_LABELS[day]}
+        </span>
+        <span
           class:list={cn(
-            "flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-center",
-            isToday ? "border-purple-300/60 bg-purple-500/30" : "border-white/10 bg-white/5",
+            "flex-1 text-xs leading-tight sm:flex-none sm:text-[0.65rem]",
+            slot ? "text-white/90" : "text-blue-100/50",
           )}
         >
-          <span class:list={cn("text-xs font-semibold", isToday ? "text-white" : "text-blue-100/80")}>
-            {WEEKDAY_LABELS[day]}
+          {slot ? slotLine(slot) : "Rest"}
+        </span>
+        {mark && (
+          <span
+            class:list={cn(
+              "text-xs leading-tight font-semibold sm:text-[0.65rem]",
+              mark === "done" ? "text-green-200" : "text-blue-100/80",
+            )}
+          >
+            {MARK_LABELS[mark]}
           </span>
-          <span class:list={cn("text-[0.65rem] leading-tight", planned ? "text-white/90" : "text-blue-100/50")}>
-            {planned ? slotLine(planned.slot) : "Rest"}
-          </span>
-        </li>
-      );
-    })}
+        )}
+      </li>
+    ))}
   </ol>
 </section>

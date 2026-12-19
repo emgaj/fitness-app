@@ -465,36 +465,36 @@ The table is new and needs no backfill: sessions before this release stay unreco
 
 #### Automated
 
-- [x] 2.1 `npm test` passes, including the new session, dashboard and endpoint tests
-- [x] 2.2 `npm run lint` passes with the new service and endpoint
-- [x] 2.3 `npx astro sync && npx astro check` reports no errors
-- [x] 2.4 `npm run week-check` still passes
+- [x] 2.1 `npm test` passes, including the new session, dashboard and endpoint tests — 8e904d0
+- [x] 2.2 `npm run lint` passes with the new service and endpoint — 8e904d0
+- [x] 2.3 `npx astro sync && npx astro check` reports no errors — 8e904d0
+- [x] 2.4 `npm run week-check` still passes — 8e904d0
 
 #### Manual
 
-- [x] 2.5 Changing the look-back limit from 6 to 7 makes a test fail, then restore it
-- [x] 2.6 Removing the `askableDate` check from the save makes an endpoint test fail, then restore it
+- [x] 2.5 Changing the look-back limit from 6 to 7 makes a test fail, then restore it — 8e904d0
+- [x] 2.6 Removing the `askableDate` check from the save makes an endpoint test fail, then restore it — 8e904d0
 
 ### Phase 3: Dashboard
 
 #### Automated
 
-- [ ] 3.1 `npm run lint` passes with the dashboard changes
-- [ ] 3.2 `npx astro check` reports no errors in the dashboard components
-- [ ] 3.3 `npm test` passes after the dashboard changes
-- [ ] 3.4 `npm run build` succeeds
-- [ ] 3.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps
-- [ ] 3.6 `npm run rls-check` still passes
+- [x] 3.1 `npm run lint` passes with the dashboard changes
+- [x] 3.2 `npx astro check` reports no errors in the dashboard components
+- [x] 3.3 `npm test` passes after the dashboard changes
+- [x] 3.4 `npm run build` succeeds
+- [x] 3.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps
+- [x] 3.6 `npm run rls-check` still passes
 
 #### Manual
 
-- [ ] 3.7 The question appears above today's answer on a training day and on a rest day, and today's answer is visible without answering
-- [ ] 3.8 Yes, no and both corrections work with the keyboard only, and the answer survives a reload
-- [ ] 3.9 The strip shows `Done` and `No session` as the marks table says, and nothing on the day still being asked about
-- [ ] 3.10 At 375 px width, the strip and the question stay readable with no horizontal scrolling
-- [ ] 3.11 With `session_confirmations` made unreadable locally, today's answer still shows with the approved line
-- [ ] 3.12 The dashboard appears within 2 seconds on `npm run preview`
-- [ ] 3.13 Only approved copy appears
+- [x] 3.7 The question appears above today's answer on a training day and on a rest day, and today's answer is visible without answering
+- [x] 3.8 Yes, no and both corrections work with the keyboard only, and the answer survives a reload
+- [x] 3.9 The strip shows `Done` and `No session` as the marks table says, and nothing on the day still being asked about
+- [x] 3.10 At 375 px width, the strip and the question stay readable with no horizontal scrolling
+- [x] 3.11 With `session_confirmations` made unreadable locally, today's answer still shows with the approved line
+- [x] 3.12 The dashboard appears within 2 seconds on `npm run preview`
+- [x] 3.13 Only approved copy appears
 
 ### Phase 4: Release and handover
 

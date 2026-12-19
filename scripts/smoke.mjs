@@ -1,5 +1,5 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together, and that
-// survey answers are stored as submitted.
+// survey answers and the answer about the previous session are stored as submitted.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 //
 // Optional token-refresh check (deployment-plan 1.7) - covers the jwt_expiry risk:
@@ -98,13 +98,14 @@ async function dashboardReload() {
   return { ...actual, stable: firstVideos !== null && actual.videos.join() === firstVideos.join() };
 }
 
-// Both surveys below train today, so every run lands on a training day. They send no timezone, so the app uses its
+// Surveys A and B below train today, so every run lands on a training day. They send no timezone, so the app uses its
 // Europe/Warsaw fallback and so must this.
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const todayInWarsaw = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Warsaw", weekday: "short" })
   .format(new Date())
   .toLowerCase();
-const daysFromToday = (...offsets) => offsets.map((offset) => WEEKDAYS[(WEEKDAYS.indexOf(todayInWarsaw) + offset) % 7]);
+const daysFromToday = (...offsets) =>
+  offsets.map((offset) => WEEKDAYS[(WEEKDAYS.indexOf(todayInWarsaw) + offset + 7) % 7]);
 
 // Survey A leaves nothing at a value the form starts with, except the goal: version 1 has only one. Survey B differs
 // from A in every other answer. Allowed values: context/foundation/survey-spec.md. Trainers come from the page.
@@ -221,6 +222,79 @@ function saveWithUnknownTrainers() {
   return submitSurvey(form, surveyA);
 }
 
+// Two zones whose local dates always differ by one or two days. Opening the dashboard in the earlier one and then moving
+// to the later one leaves a proposal on a past day, which the app alone cannot otherwise do within one run.
+const EARLIER_ZONE = "Pacific/Pago_Pago";
+const LATER_ZONE = "Pacific/Kiritimati";
+
+// Survey B with training days that cover the local date in both zones, whatever the hour in Warsaw.
+function saveSurveyInZone(timezone) {
+  const answers = { ...surveyB, training_days: daysFromToday(-1, 0, 1, 2, 3), intense_days: daysFromToday(-1, 1) };
+  return submitSurvey(surveyForm({ ...answers, timezone }), answers);
+}
+
+const weekdayName = (isoDate) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(new Date(`${isoDate}T00:00:00Z`));
+const sessionQuestion = (date) => `Did you do ${weekdayName(date)}'s session?`;
+const sessionStatus = (date, happened) => `${weekdayName(date)}'s session: ${happened ? "done" : "not done"}`;
+
+// The date in the question's form. Every way of not finding it throws, so a page without the question never passes.
+function readAskedDate(body) {
+  const form = body.match(/<form[^>]*action="\/api\/session-confirmation"[^>]*>[\s\S]*?<\/form>/)?.[0];
+  if (!form) throw new Error("the dashboard has no form to answer the previous session");
+  const date = form.match(/<input[^>]*name="local_date"[^>]*>/)?.[0].match(/\svalue="(\d{4}-\d{2}-\d{2})"/)?.[1];
+  if (!date) throw new Error("the previous session's form has no local_date");
+  return date;
+}
+
+let askedDate = null;
+
+async function dashboardAsksAboutPreviousSession() {
+  const actual = await dashboardToday();
+  const date = readAskedDate(actual.body);
+  const question = sessionQuestion(date);
+  if (!unescapeHtml(actual.body).includes(question)) return { ...actual, problems: [`the page lacks "${question}"`] };
+  askedDate = date;
+  return actual;
+}
+
+// Posts an answer, then follows the redirect: the dashboard must show the stored answer, and never the other one.
+async function answerSession(date, happened, storedAnswer) {
+  const actual = await request("/api/session-confirmation", {
+    method: "POST",
+    form: { local_date: date, happened: String(happened) },
+  });
+  if (!actual.location.startsWith("/dashboard")) {
+    throw new Error(`the answer was redirected to "${actual.location}" instead of the dashboard`);
+  }
+  const page = await request(actual.location);
+  const text = unescapeHtml(page.body);
+  const problems = [];
+  if (page.status !== 200) problems.push(`GET ${actual.location} answered ${page.status}`);
+  const expected = sessionStatus(askedDate, storedAnswer);
+  const opposite = sessionStatus(askedDate, !storedAnswer);
+  if (!text.includes(expected)) problems.push(`the dashboard lacks "${expected}"`);
+  if (text.includes(opposite)) problems.push(`the dashboard shows "${opposite}"`);
+  return { ...actual, page: text, problems };
+}
+
+function requireAskedDate() {
+  if (askedDate === null) throw new Error("no session to answer: the dashboard did not ask about one");
+  return askedDate;
+}
+
+const SESSION_REFUSED = "That session can't be updated anymore, so your answer was not saved.";
+
+async function refuseOldSession() {
+  const monthBefore = new Date(`${requireAskedDate()}T00:00:00Z`);
+  monthBefore.setUTCDate(monthBefore.getUTCDate() - 30);
+  const actual = await answerSession(monthBefore.toISOString().slice(0, 10), true, false);
+  const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
+  if (message !== SESSION_REFUSED) actual.problems.push(`refused for another reason: "${message}"`);
+  if (!actual.page.includes(SESSION_REFUSED)) actual.problems.push("the dashboard does not show the refusal");
+  return actual;
+}
+
 // `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
 // auth outage redirects to the same page with ?error=.
 const steps = [
@@ -291,6 +365,37 @@ const steps = [
         ],
       ]
     : []),
+  [
+    "survey is stored with the earlier time zone",
+    () => saveSurveyInZone(EARLIER_ZONE),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["dashboard offers three videos on the earlier date", dashboardToday, { status: 200, loaded: true, today: true }],
+  [
+    "survey is stored with the later time zone",
+    () => saveSurveyInZone(LATER_ZONE),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "dashboard asks about the previous session and still offers three videos",
+    dashboardAsksAboutPreviousSession,
+    { status: 200, loaded: true, today: true },
+  ],
+  [
+    "answering yes shows the session as done",
+    () => answerSession(requireAskedDate(), true, true),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "changing the answer to no shows the session as not done",
+    () => answerSession(requireAskedDate(), false, false),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "an answer for a session 30 days earlier is refused and changes nothing",
+    refuseOldSession,
+    { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
+  ],
   [
     "signout clears session",
     () => request("/api/auth/signout", { method: "POST" }),

@@ -1,0 +1,55 @@
+---
+import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
+import { cn } from "@/lib/utils";
+import type { PastSessions } from "@/types";
+
+// Plain form and no island: answering works without JavaScript.
+interface Props {
+  past: PastSessions;
+}
+
+const { past } = Astro.props;
+const previous = past.kind === "loaded" ? past.previous : null;
+
+const buttonClass = (highlighted: boolean) =>
+  cn(
+    "rounded-lg border px-4 py-2 text-sm text-white transition-colors",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+    highlighted
+      ? "border-purple-300/40 bg-purple-500/30 hover:bg-purple-500/45"
+      : "border-white/20 bg-white/10 hover:bg-white/20",
+  );
+---
+
+{past.kind === "unavailable" && (
+  <p role="alert" class="mt-6 text-left text-sm text-red-200">
+    We couldn't load your past sessions. Refresh the page to try again.
+  </p>
+)}
+{previous && (
+  <section class="mt-6 rounded-xl border border-white/10 bg-white/5 p-5 text-left">
+    <h2 class="text-lg font-semibold text-white">
+      {previous.happened === null
+        ? `Did you do ${WEEKDAY_NAMES[previous.weekday]}'s session?`
+        : `${WEEKDAY_NAMES[previous.weekday]}'s session: ${previous.happened ? "done" : "not done"}`}
+    </h2>
+    {previous.happened === null && <p class="mt-1 text-sm text-blue-100/80">{slotLine(previous.slot)}</p>}
+    <form method="POST" action="/api/session-confirmation" class="mt-4 flex flex-wrap gap-3">
+      <input type="hidden" name="local_date" value={previous.date} />
+      {previous.happened === null ? (
+        <>
+          <button type="submit" name="happened" value="true" class:list={buttonClass(true)}>
+            Yes, I did it
+          </button>
+          <button type="submit" name="happened" value="false" class:list={buttonClass(false)}>
+            No, I didn't
+          </button>
+        </>
+      ) : (
+        <button type="submit" name="happened" value={String(!previous.happened)} class:list={buttonClass(false)}>
+          {previous.happened ? "Change to not done" : "Change to done"}
+        </button>
+      )}
+    </form>
+  </section>
+)}
