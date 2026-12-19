@@ -422,25 +422,25 @@ Push this change itself the usual way: the six migrations are already in product
 
 #### Automated
 
-- [x] 3.1 Isolation check passes on a freshly reset database
-- [x] 3.2 Each local change in the table makes the named assertion fail
-- [x] 3.3 After restoring, rls-check passes and database.types.ts has no diff
-- [x] 3.4 Unit tests pass, including the table-list tests
-- [x] 3.5 Lint passes
-- [x] 3.6 Type check passes
+- [x] 3.1 Isolation check passes on a freshly reset database — b966274
+- [x] 3.2 Each local change in the table makes the named assertion fail — b966274
+- [x] 3.3 After restoring, rls-check passes and database.types.ts has no diff — b966274
+- [x] 3.4 Unit tests pass, including the table-list tests — b966274
+- [x] 3.5 Lint passes — b966274
+- [x] 3.6 Type check passes — b966274
 
 #### Manual
 
-- [x] 3.7 The "table not classified" message tells you what to do without opening the script
+- [x] 3.7 The "table not classified" message tells you what to do without opening the script — b966274
 
 ### Phase 4: Docs and cookbook
 
 #### Automated
 
-- [ ] 4.1 No TBD remains in §6.3 or §6.4
-- [ ] 4.2 Formatting passes on the edited files
-- [ ] 4.3 The full suite passes
+- [x] 4.1 No TBD remains in §6.3 or §6.4
+- [x] 4.2 Formatting passes on the edited files
+- [x] 4.3 The full suite passes
 
 #### Manual
 
-- [ ] 4.4 Someone who has not read this plan can follow §6.4 to ship a migration in the right order
+- [x] 4.4 Someone who has not read this plan can follow §6.4 to ship a migration in the right order

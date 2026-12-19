@@ -56,7 +56,8 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
-- `npm run rls-check` - Verify local profile RLS isolation with the publishable key
+- `npm run rls-check` - Verify against local Supabase that no person can read or change another person's rows
+- `npm run migration-check` - Check that production has every migration in `supabase/migrations/` (reads production, changes nothing)
 - `npm run week-check` - Check the coaching-week fixtures against the spec's invariants (no server or Supabase needed)
 - `npm run db:reset` - Reset the local Supabase database and apply migrations
 - `npm run db:types` - Regenerate Supabase TypeScript types into `src/db/database.types.ts`
@@ -187,6 +188,22 @@ Hosted database migrations are a separate, human-approved step from Worker deplo
 npm run db:push
 ```
 
+**Apply the migration before you push the code that needs it.** A push to `main` deploys the code at once and never touches the database. For a migration that _removes_ something, the order is reversed: release the code that stops using it, apply the migration, then push its file. Step-by-step instructions: `context/foundation/test-plan.md` §6.4.
+
+`scripts/assert-migrations.mjs` enforces this. It stops a `git push` to `main` (through `.husky/pre-push`) and `npm run deploy` while production lacks a migration they contain, and names the missing files. Run it yourself with `npm run migration-check`. It only reads production.
+
+One-time setup for each clone:
+
+```bash
+npm install                                       # also activates the git hooks
+npx supabase login
+npx supabase link --project-ref <production-ref>  # PRODUCTION_PROJECT_REF in scripts/assert-migrations.mjs
+```
+
+If production cannot be read (offline, logged out, not linked), the release stops too. For an urgent release, `ALLOW_UNREADABLE_MIGRATIONS=1 git push` continues **without checking anything**. It does not let through a migration that is known to be missing, an invalid file name or a link to the wrong project.
+
+⚠️ **Merging a pull request on GitHub also deploys, and the check does not run there.** Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well.
+
 Treat every hosted migration as a no-auto-rollback boundary: `wrangler rollback` reverts Worker code only, not Supabase schema or data. Recover forward with a new migration instead; see [Rollback](#rollback).
 
 ### Deploying manually
@@ -195,10 +212,12 @@ Normally unnecessary — push to `main` instead. If you do need a manual deploy:
 
 ```bash
 npx wrangler login
-npm run deploy          # runs assert-secrets, astro build, wrangler deploy
+npm run deploy          # runs assert-secrets, assert-migrations, astro build, wrangler deploy
 ```
 
 `predeploy` runs `scripts/assert-secrets.mjs`, which verifies the **runtime** secret store via `wrangler secret list` so a credential-less Worker cannot go live. On the very first deploy of a brand-new Worker no secrets can exist yet, so bootstrap with `ALLOW_MISSING_SECRETS=1 npm run deploy` once, set the secrets, then use plain `npm run deploy` forever after.
+
+`predeploy` then runs `scripts/assert-migrations.mjs`, which compares the migration files on disk with production; see [Applying hosted Supabase migrations](#applying-hosted-supabase-migrations).
 
 > `wrangler deploy` rewrites `wrangler.jsonc` (retabs, expands `compatibility_flags`, strips the trailing newline). Repair with `npx prettier --write wrangler.jsonc`.
 

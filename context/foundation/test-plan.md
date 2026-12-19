@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-12-18
+> Last updated: 2026-12-19
 
 ## 1. Strategy
 
@@ -78,16 +78,18 @@ Test-base profile on 2026-12-18: **sparse**. Vitest is configured with five
 test files — three in `src/lib/services/`, plus `src/lib/supabase.test.ts` and
 `src/middleware.test.ts`. Dependency-free scripts cover the
 auth flow, data isolation, the catalogue and the coaching-week fixtures.
+Phase 2 added three test files in `scripts/`.
 
-| Layer                | Tool                                                        | Version              | Notes                                                                                                                             |
-| -------------------- | ----------------------------------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| unit                 | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch` |
-| integration          | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                          |
-| component / endpoint | none                                                        | —                    | Phase 1 needed none: request-boundary tests in the unit layer reach the middleware                                                |
-| API mocking          | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client       |
-| e2e                  | none                                                        | —                    | No current risk needs a browser test                                                                                              |
-| accessibility        | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                               |
-| AI-native            | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                             |
+| Layer                | Tool                                                        | Version              | Notes                                                                                                                                |
+| -------------------- | ----------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| unit                 | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`    |
+| integration          | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                             |
+| release check        | `npm run migration-check`                                   | Supabase CLI 2.117.0 | Compares the release's migrations with production's. Runs before a push to `main` and a manual deploy; needs a linked, logged-in CLI |
+| component / endpoint | none                                                        | —                    | Phase 1 needed none: request-boundary tests in the unit layer reach the middleware                                                   |
+| API mocking          | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client          |
+| e2e                  | none                                                        | —                    | No current risk needs a browser test                                                                                                 |
+| accessibility        | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                  |
+| AI-native            | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                |
 
 **Stack grounding tools (current session):**
 
@@ -102,14 +104,14 @@ The full set of gates that must pass before a change reaches production.
 "Required after §3 Phase N" means the gate is enforced once that rollout
 phase lands; before that, the gate is planned.
 
-| Gate                               | Where                     | Required?                    | Catches                                       |
-| ---------------------------------- | ------------------------- | ---------------------------- | --------------------------------------------- |
-| lint + typecheck                   | local + CI + deploy build | required                     | syntactic / type drift                        |
-| unit tests                         | local + CI                | required                     | logic regressions                             |
-| isolation, catalogue and smoke     | CI                        | required                     | data leaks, coverage gaps, broken auth flow   |
-| migration state check              | before release            | required after §3 Phase 2    | code released ahead of its schema             |
-| tests block the production release | between merge + prod      | required after §3 Phase 4    | failing tests reaching production             |
-| post-edit hook                     | local (agent loop)        | recommended after §3 Phase 4 | regressions at edit time; not a CI substitute |
+| Gate                               | Where                                                            | Required?                    | Catches                                       |
+| ---------------------------------- | ---------------------------------------------------------------- | ---------------------------- | --------------------------------------------- |
+| lint + typecheck                   | local + CI + deploy build                                        | required                     | syntactic / type drift                        |
+| unit tests                         | local + CI                                                       | required                     | logic regressions                             |
+| isolation, catalogue and smoke     | CI                                                               | required                     | data leaks, coverage gaps, broken auth flow   |
+| migration state check              | before a push to `main` or a manual deploy; not on GitHub merges | required                     | code released ahead of its schema             |
+| tests block the production release | between merge + prod                                             | required after §3 Phase 4    | failing tests reaching production             |
+| post-edit hook                     | local (agent loop)                                               | recommended after §3 Phase 4 | regressions at edit time; not a CI substitute |
 
 Known gap: the production deploy build runs lint, type checks and the build,
 but not the tests (`AGENTS.md`, Environment and CI). Phase 4 closes it.
@@ -181,11 +183,124 @@ still turns each failure into an error.
 
 ### 6.3 Adding an isolation test for a new personal table
 
-- TBD — see §3 Phase 2 for the two-person access-denial pattern.
+`rls-check` reads the list of tables from `src/db/database.types.ts`. It fails with
+`table not classified: <name>` until you describe the table in `tables`. From that
+description it runs every cross-person and `anon` attempt, in both directions, and
+reads the owner's rows back after each one.
+
+- **Location**: the `tables` object in `scripts/rls-check.mjs`.
+- **Reference table**: `day_proposals`, in `tables` and in `checkOwnDayProposals`.
+- **Run**: `npm run rls-check`, against local Supabase only. It creates accounts, so never
+  run it against production.
+
+1. Apply the migration locally with `npm run db:reset`, which deletes local accounts and
+   data. Then run `npm run db:types`. If the table is missing from the types, the check
+   cannot notice it.
+2. Classify the table. Use `kind: "personal"` if each row belongs to one person, and
+   `kind: "shared"` if every signed-in person reads the same rows and no API role writes
+   them. A shared table needs only `row`, `change` and an `id` column; skip to step 6.
+3. Describe a personal table's rows:
+
+   | Field            | What to give                                                                                                                |
+   | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+   | `ownerColumn`    | The column that holds the owner's user id                                                                                   |
+   | `conflictKey`    | The primary key columns                                                                                                     |
+   | `ownerCanInsert` | `true` if the owner may insert and update rows; `false` if the database creates the row and the owner only updates it       |
+   | `row(ownerId)`   | A complete, valid row. Include every key column, even one the database would generate                                       |
+   | `unusedKey(n)`   | Key values that nobody has a row for, different for each `n`. `{}` only when the owner column is the whole key              |
+   | `change(row)`    | New, valid values for the columns a person could change. Each must differ from the stored value; `nextOf` helps with a list |
+   | `refusals`       | How each attempt by another signed-in person must be refused (step 4)                                                       |
+
+   The owner needs SELECT and UPDATE on their own rows, because the setup stores them with an
+   upsert or an update. For a table without one of these, extend `storeOwnRow` first.
+
+4. Take `refusals` from the migration's grants and policies, never from what the check
+   prints:
+
+   | Value        | Expect it when                                                                                                        |
+   | ------------ | --------------------------------------------------------------------------------------------------------------------- |
+   | `permission` | `authenticated` has no grant for the operation                                                                        |
+   | `policy`     | The grant exists and a policy rejects the new row: `insert`, `upsert`, `transfer` (giving their own row to the owner) |
+   | `zeroRows`   | The grant exists and a policy hides the owner's row: `select`, `update`, `delete`                                     |
+
+5. Add what owners may do with their own rows, as `checkOwnDayProposals` does, and call it
+   next to that function at the end of the script. The shared routine covers only other people.
+6. Run the check. If an attempt gets through, fix the policy or the grant, not the expected
+   refusal.
+7. Weaken the policy once and see the check fail. In the local Studio SQL editor
+   (`http://localhost:54323`), for example:
+
+   ```sql
+   alter policy day_proposals_authenticated_insert_own
+     on public.day_proposals with check (true);
+   ```
+
+   `insert a row for the owner` must now fail for both the refusal and the owner read-back.
+   Run `npm run db:reset` to restore the policy, then run the check again.
+
+If you write a cross-person insert by hand, send it **without** `.select()` and then read the
+rows back as the owner. Asking for the row back also needs the SELECT policy, which raises the
+same error and hides a broken INSERT policy.
+
+The message `classified table does not exist: <name>` means the opposite: remove the entry if
+the table was dropped, or run `npm run db:types` if the types are out of date.
 
 ### 6.4 Shipping a change that includes a migration
 
-- TBD — see §3 Phase 2 for the migration state check.
+A push to `main` deploys the code but never applies a migration. Production must have the
+migration before the code that needs it arrives.
+
+- **The check**: `scripts/assert-migrations.mjs`. It runs by itself before a push to `main`
+  and before `npm run deploy`. It only reads production.
+- **Run it yourself**: `npm run migration-check` compares the files on disk with production.
+- **Reference tests**: `scripts/migration-state.test.mjs` for the decision,
+  `scripts/assert-migrations.test.mjs` for the script.
+- **Once per clone**: `npm install` activates the git hooks. Then log in and link the Supabase
+  CLI (`README.md`, "Applying hosted Supabase migrations").
+
+**A migration that adds something**
+
+1. Create the file with a new, current timestamp and commit it on its own (`context/foundation/lessons.md`).
+2. Test it locally: `npm run db:reset` (deletes local data), `npm run db:types`, then
+   `npm run rls-check`. Commit the generated types with the code. A new table also needs §6.3.
+3. Run `npm run migration-check`. It must be blocked and name only your new migration. If it
+   names others, find out why before you continue.
+4. A human applies it to production with `npm run db:push`. An agent stops here and asks.
+   There is no automatic rollback: a mistake is corrected with another migration.
+5. Run `npm run migration-check` again. It must now pass.
+6. Push the code to `main`.
+
+**A migration that removes something**
+
+The order is reversed, because the code in production still uses what you are removing.
+
+1. Release the code that stops using it, without the migration file. Wait until it is live.
+2. Commit the migration and test it locally, as above.
+3. A human applies it with `npm run db:push`.
+4. Push the migration file to `main`.
+
+Treat a rename as both: add the new name, release code that uses it, then remove the old one.
+
+**Merging a pull request on GitHub**
+
+The merge deploys, but no hook runs. Before you merge, check out the pull request's branch and
+run `npm run migration-check`. Merge only if it passes.
+
+**If the release is blocked**
+
+| The message says                                 | What to do                                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Production does not have these migrations        | Apply them (step 4 above), then release again                                                        |
+| The Supabase CLI would silently skip these files | Rename them to `YYYYMMDDHHmmss_short_description.sql`                                                |
+| This clone is linked to the wrong project        | Link it with the command in the message                                                              |
+| Could not read production's migrations           | Log in and link with the commands in the message. For an urgent release only, use the override below |
+
+`ALLOW_UNREADABLE_MIGRATIONS=1 git push` releases when production cannot be read, so nothing has
+been checked: confirm the migrations another way first. It does not let through a migration known
+to be missing, a wrong file name or a wrong project.
+
+A warning that production has migrations this release does not contain does not block. Expect it
+between applying a migration and pushing its file; otherwise, find out where they came from.
 
 ### 6.5 Adding a test for a form or endpoint that saves data
 
@@ -213,6 +328,30 @@ still turns each failure into an error.
   a plain sign-in page, and a failed save shows raw client error text. A save that runs past
   the 5-second limit shows raw text too, but the database may still have stored it, so
   the wording must not say the answers were not saved.
+
+**Phase 2 — Release and data safety** (2026-12-19, `testing-release-and-data-safety`)
+
+- A push to `main` and `npm run deploy` stop when production lacks one of the release's
+  migrations, or when production cannot be read (§6.4).
+- `npm install` now activates the git hooks. Before this phase no hook ran, including the
+  existing `pre-commit`.
+- `rls-check` covers every personal table and operation in both directions, reads the owner's
+  rows back after each attempt, and fails for an unclassified table (§6.3).
+- Known gaps in the release check:
+  - Merging a pull request on GitHub deploys without the check. Handed to Phase 4; until then,
+    run `npm run migration-check` on the branch before merging.
+  - `git push --no-verify` and `HUSKY=0` skip the hook.
+  - It compares version numbers only, not names or contents. A new migration that reuses an
+    already applied timestamp passes, although production never ran it. The same is true of an
+    applied migration that was edited afterwards.
+  - Policies or tables changed by hand in the Supabase dashboard are not noticed.
+- Known gaps in `rls-check`:
+  - It does not detect an UPDATE or DELETE grant to `anon` without SELECT. Such a grant is not
+    usable through the API on its own: a filtered write also needs SELECT, and the API refuses
+    a write without a filter. Adding SELECT makes the check fail.
+  - It tests the migration files on local Supabase, not production.
+  - It does not cover `SECURITY DEFINER` functions, storage or realtime. The app exposes none
+    today; re-evaluate when one is added.
 
 ## 7. What We Deliberately Don't Test
 
