@@ -500,12 +500,12 @@ The table is new and needs no backfill: sessions before this release stay unreco
 
 #### Automated
 
-- [x] 4.1 `npm run migration-check` passes after the production push
-- [x] 4.2 `npm run release-build` passes, including the migration record check
-- [ ] 4.3 CI jobs `ci` and `smoke` pass for the release commit
+- [x] 4.1 `npm run migration-check` passes after the production push — 55c5e86
+- [x] 4.2 `npm run release-build` passes, including the migration record check — 55c5e86
+- [x] 4.3 CI jobs `ci` and `smoke` pass for the release commit — 55c5e86
 
 #### Manual
 
-- [x] 4.4 The user approves and runs `npm run db:push`
-- [ ] 4.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds
-- [ ] 4.6 In production, a person with a proposal from an earlier day sees the question, answers it, and finds the answer after a reload
+- [x] 4.4 The user approves and runs `npm run db:push` — 55c5e86
+- [x] 4.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds — 55c5e86
+- [x] 4.6 In production, a person with a proposal from an earlier day sees the question, answers it, and finds the answer after a reload — 55c5e86
