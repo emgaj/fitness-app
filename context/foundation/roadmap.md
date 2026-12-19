@@ -39,17 +39,17 @@ A person who trains at home starts every session with an unstructured decision �
 
 ## At a glance
 
-| ID   | Change ID                 | Outcome (user can …)                                                                                 | Prerequisites    | PRD refs                                     | Status      |
-| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------- | ----------- |
-| F-01 | `per-person-data-safety`  | (foundation) per-person rows exist and are unreachable by anyone else                                | —                | FR-002, §Access Control                      | done        |
-| F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done        |
-| F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done        |
-| S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done        |
-| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done        |
-| S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | in-progress |
-| S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | proposed    |
-| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed    |
-| S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | proposed    |
+| ID   | Change ID                 | Outcome (user can …)                                                                                 | Prerequisites    | PRD refs                                     | Status   |
+| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------- | -------- |
+| F-01 | `per-person-data-safety`  | (foundation) per-person rows exist and are unreachable by anyone else                                | —                | FR-002, §Access Control                      | done     |
+| F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done     |
+| F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done     |
+| S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done     |
+| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done     |
+| S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | done     |
+| S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | proposed |
+| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed |
+| S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | proposed |
 
 ## Streams
 
@@ -155,7 +155,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Separated from `S-04` deliberately: this slice only captures the fact, it does not yet react to it, so it can ship and be verified while the counterbalancing map is still being written. It is the input the whole adaptation story starves without — the PRD notes nobody returns to the app right after training, which is why the question is asked on the next visit rather than after the workout. The MVP records a day without a session but does not react to it; that restraint is a PRD non-goal, not an oversight. Note from the S-02 review (F10): owners could UPDATE every column of their own `day_proposals` rows for any date through the API. This slice freezes rows dated outside UTC yesterday to tomorrow; rows inside that window stay editable by their owner.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-04: The rest of the week responds to what was done
 
@@ -245,3 +245,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **F-02: (foundation) the five-day weight-loss template and the counterbalancing map exist as an explicit, checkable specification.** — Archived 2026-10-05 → `context/archive/2026-10-04-coaching-week-spec/`. Lesson: —.
 - **F-03: (foundation) roughly twenty videos from a small set of trainers are curated and tagged with type (cardio / strength), intensity (three levels) and trainer, and are readable by the app.** — Archived 2026-12-17 → `context/archive/2026-12-17-curated-video-catalogue/`. Lesson: —.
 - **S-02: user can open the app on one of their chosen training days and see three proposed videos with one highlighted as the day's pick, and open it to start — without searching, filtering or browsing.** — Archived 2026-12-18 → `context/archive/2026-12-17-todays-pick/`. Lesson: —.
+- **S-03: user can confirm, when they next open the app, whether the previous session took place — and a planned day that passed without one is shown as a day without a session.** — Archived 2026-12-19 → `context/archive/2026-12-19-session-confirmation/`. Lesson: —.
