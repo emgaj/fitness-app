@@ -1,0 +1,19 @@
+supabase/migrations/20261219204500_create_session_confirmations_and_freeze_past_proposals.sql
+  s_e4547e9ef6f330::t_09bd262ad71050 1-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6cb175f82069f2a2f9454c500850bf0fbaea4205",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
