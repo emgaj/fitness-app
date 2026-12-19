@@ -405,33 +405,33 @@ Push this change itself the usual way: the six migrations are already in product
 
 #### Automated
 
-- [x] 2.1 All script tests pass
-- [x] 2.2 Lint passes
-- [x] 2.3 Type check passes
-- [x] 2.4 After npm install, hooks are active
-- [x] 2.5 A dry-run push to a branch other than main is not blocked and does not contact Supabase
+- [x] 2.1 All script tests pass — cbfc4ce
+- [x] 2.2 Lint passes — cbfc4ce
+- [x] 2.3 Type check passes — cbfc4ce
+- [x] 2.4 After npm install, hooks are active — cbfc4ce
+- [x] 2.5 A dry-run push to a branch other than main is not blocked and does not contact Supabase — cbfc4ce
 
 #### Manual
 
-- [x] 2.6 In sync: npm run migration-check reports that all migrations are in production
-- [x] 2.7 Drift: a dry-run push to main with the probe migration is blocked and names that file
-- [x] 2.8 The probe branch and file are gone afterwards, and npm run migration-check passes again
-- [ ] 2.9 The first commit after activation ran lint-staged and contains only intended changes
+- [x] 2.6 In sync: npm run migration-check reports that all migrations are in production — cbfc4ce
+- [x] 2.7 Drift: a dry-run push to main with the probe migration is blocked and names that file — cbfc4ce
+- [x] 2.8 The probe branch and file are gone afterwards, and npm run migration-check passes again — cbfc4ce
+- [x] 2.9 The first commit after activation ran lint-staged and contains only intended changes — cbfc4ce
 
 ### Phase 3: Isolation check
 
 #### Automated
 
-- [ ] 3.1 Isolation check passes on a freshly reset database
-- [ ] 3.2 Each local change in the table makes the named assertion fail
-- [ ] 3.3 After restoring, rls-check passes and database.types.ts has no diff
-- [ ] 3.4 Unit tests pass, including the table-list tests
-- [ ] 3.5 Lint passes
-- [ ] 3.6 Type check passes
+- [x] 3.1 Isolation check passes on a freshly reset database
+- [x] 3.2 Each local change in the table makes the named assertion fail
+- [x] 3.3 After restoring, rls-check passes and database.types.ts has no diff
+- [x] 3.4 Unit tests pass, including the table-list tests
+- [x] 3.5 Lint passes
+- [x] 3.6 Type check passes
 
 #### Manual
 
-- [ ] 3.7 The "table not classified" message tells you what to do without opening the script
+- [x] 3.7 The "table not classified" message tells you what to do without opening the script
 
 ### Phase 4: Docs and cookbook
 

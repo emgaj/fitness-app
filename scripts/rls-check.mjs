@@ -1,11 +1,17 @@
 // RLS check: proves Supabase Auth creates one profile per account and profile rows are isolated by owner,
 // that the shared catalogue (trainers, videos) is readable by signed-in people and writable by no API role,
-// and that day_proposals rows and profiles.timezone are isolated by owner.
+// and that no person, signed in or anonymous, can read or change another person's rows in any personal table.
+// Every table in src/db/database.types.ts must be classified in `tables` below; the classification drives the checks.
+// A refusal alone is not trusted: after each attempt the owner reads their rows back and they must be identical.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
 // Requires email confirmations disabled so signUp returns a usable session immediately.
 
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@supabase/supabase-js";
+import { listPublicRelations } from "./public-tables.mjs";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
@@ -49,7 +55,7 @@ function makeClient() {
   return createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 }
 
-function isPermissionDenied(error, table = "profiles") {
+function isPermissionDenied(error, table) {
   return error?.code === "42501" && new RegExp(`permission denied for table ${table}\\b`, "i").test(error.message);
 }
 
@@ -77,6 +83,8 @@ function describeResult({ data, error }) {
     return `${error.message} (${error.code ?? "no SQLSTATE"})`;
   }
 
+  // A write sent without `.select()` returns no rows, so acceptance is all that is known.
+  if (data === null) return "no error: the request was accepted";
   return `${Array.isArray(data) ? data.length : "unknown"} row(s): [${idsFromRows(data)}]`;
 }
 
@@ -119,29 +127,11 @@ function expectCheckViolation(name, result, constraintName) {
   ]);
 }
 
-function expectAnonPermissionDenied(name, result) {
-  const ok = isPermissionDenied(result.error);
-  report(name, ok, [
-    "expected anon grant rejection: permission denied for table profiles",
-    "zero rows would mean anon still has a table grant and only the policy is protecting profiles",
-    `observed ${describeResult(result)}`,
-  ]);
-}
-
-function expectCatalogueWriteDenied(name, result, table) {
+function expectPermissionDenied(name, result, table) {
   const ok = isPermissionDenied(result.error, table);
   report(name, ok, [
     `expected grant rejection: permission denied for table ${table}`,
-    `any other outcome would mean authenticated holds a write privilege on ${table}`,
-    `observed ${describeResult(result)}`,
-  ]);
-}
-
-function expectAnonCatalogueDenied(name, result, table) {
-  const ok = isPermissionDenied(result.error, table);
-  report(name, ok, [
-    `expected anon grant rejection: permission denied for table ${table}`,
-    `zero rows would mean anon still has a table grant and only the policy is protecting ${table}`,
+    "any other outcome would mean the role holds this privilege and at most a policy is protecting the table",
     `observed ${describeResult(result)}`,
   ]);
 }
@@ -217,6 +207,156 @@ function expectSurveyAnswers(name, result, expected) {
   ]);
 }
 
+const trainingWeeks = [
+  { training_days: ["mon", "tue", "wed", "thu", "fri"], intense_days: ["tue", "thu"] },
+  { training_days: ["wed", "thu", "fri", "sat", "sun"], intense_days: ["wed", "sat"] },
+];
+
+// Always returns a value other than `current`, so an attempted change can never equal the stored one.
+function nextOf(values, current) {
+  const index = values.findIndex((value) => isDeepStrictEqual(value, current));
+  return values[(index + 1) % values.length];
+}
+
+function oneMinuteAfter(timestamp) {
+  return new Date(Date.parse(timestamp) + 60_000).toISOString();
+}
+
+// Every table and view in the `public` schema, classified. How to add one: context/foundation/test-plan.md §6.3.
+//
+// personal: each row belongs to one person.
+//   ownerColumn     column holding the owner's user id
+//   conflictKey     primary key columns
+//   ownerCanInsert  false when rows are created by the database, so the owner stores values with an update
+//   row(ownerId)    a complete, valid row for that person
+//   unusedKey(n)    key values, different for each n, that no person has a row for; {} when the owner column is
+//                   the whole key and a second row per person cannot exist
+//   change(row)     new values for an existing row; every column must differ from the stored one
+//   refusals        how each attempt by another signed-in person must be refused (see `refusalChecks`)
+// shared: the same rows for every signed-in person, writable by no API role.
+//   row             a complete, valid row that does not exist
+//   change          new values for that row
+const tables = {
+  profiles: {
+    kind: "personal",
+    ownerColumn: "id",
+    conflictKey: ["id"],
+    ownerCanInsert: false,
+    row: (ownerId) => ({ id: ownerId, ...surveyAnswers({ age_band: "30s" }), timezone: "Europe/Warsaw" }),
+    unusedKey: () => ({}),
+    change: (row) => ({
+      goal: nextOf(["weight_loss", "healthy_lifestyle", "strength"], row.goal),
+      activity_last_month: nextOf(["1_2", "3_4"], row.activity_last_month),
+      cardio_experience: nextOf(["none", "occasional"], row.cardio_experience),
+      strength_experience: nextOf(["none", "occasional"], row.strength_experience),
+      ...trainingWeeks.find((week) => !isDeepStrictEqual(week.training_days, row.training_days)),
+      session_minutes: nextOf(["30", "45"], row.session_minutes),
+      impact_allowed: !row.impact_allowed,
+      preferred_trainers: nextOf([["no_preference"], ["codziennie_fit"]], row.preferred_trainers),
+      age_band: nextOf(["30s", "40s"], row.age_band),
+      survey_version: row.survey_version + 1,
+      survey_completed_at: oneMinuteAfter(row.survey_completed_at),
+      timezone: nextOf(["Europe/Warsaw", "Asia/Tokyo"], row.timezone),
+    }),
+    refusals: {
+      select: "zeroRows",
+      insert: "policy",
+      upsert: "policy",
+      update: "zeroRows",
+      transfer: "policy",
+      delete: "zeroRows",
+    },
+  },
+  day_proposals: {
+    kind: "personal",
+    ownerColumn: "user_id",
+    conflictKey: ["user_id", "local_date"],
+    ownerCanInsert: true,
+    row: (ownerId) => ({
+      user_id: ownerId,
+      local_date: "2026-12-17",
+      type: "cardio",
+      intensity: "light",
+      pick_video_id: seededVideoIds[0],
+      alt_1_video_id: seededVideoIds[1],
+      alt_2_video_id: seededVideoIds[2],
+      generated_at: "2026-12-17T06:00:00.000Z",
+    }),
+    unusedKey: (n) => ({ local_date: `2027-01-0${n}` }),
+    change: (row) => ({
+      type: nextOf(["cardio", "strength"], row.type),
+      intensity: nextOf(["light", "moderate", "intense"], row.intensity),
+      pick_video_id: row.alt_1_video_id,
+      alt_1_video_id: row.alt_2_video_id,
+      alt_2_video_id: row.pick_video_id,
+      generated_at: oneMinuteAfter(row.generated_at),
+    }),
+    refusals: {
+      select: "zeroRows",
+      insert: "policy",
+      upsert: "policy",
+      update: "zeroRows",
+      transfer: "policy",
+      delete: "permission",
+    },
+  },
+  trainers: {
+    kind: "shared",
+    row: { id: "rls_check", display_name: "RLS check" },
+    change: { display_name: "RLS check changed" },
+  },
+  videos: {
+    kind: "shared",
+    row: {
+      id: "cg-rls-check",
+      trainer_id: "caroline_girvan",
+      title: "RLS check",
+      url: `https://example.com/rls-check-${runId}`,
+      duration_minutes: 30,
+      type: "cardio",
+      intensity: "light",
+      high_impact: false,
+    },
+    change: { is_active: false },
+  },
+};
+
+const refusalChecks = {
+  zeroRows: expectZeroRowsByPolicy,
+  policy: expectRlsRejection,
+  permission: expectPermissionDenied,
+};
+
+function checkClassification() {
+  let relations;
+  try {
+    relations = listPublicRelations(
+      readFileSync(path.join(import.meta.dirname, "../src/db/database.types.ts"), "utf8"),
+    );
+  } catch (error) {
+    report("list of public tables can be read from src/db/database.types.ts", false, [`observed ${error.message}`]);
+    return;
+  }
+
+  for (const name of relations) {
+    const classified = Object.hasOwn(tables, name) && ["personal", "shared"].includes(tables[name].kind);
+    report(`table ${classified ? "classified" : "not classified"}: ${name}`, classified, [
+      `\`${name}\` exists in the public schema, but nothing checks who can read or change its rows`,
+      `add \`${name}\` to \`tables\` in scripts/rls-check.mjs:`,
+      '  kind "personal" if each row belongs to one person, kind "shared" if everyone reads the same rows',
+      "steps and an example: context/foundation/test-plan.md §6.3",
+    ]);
+  }
+
+  for (const name of Object.keys(tables).filter((table) => !relations.includes(table))) {
+    report(`classified table does not exist: ${name}`, false, [
+      `\`tables\` in scripts/rls-check.mjs has \`${name}\`, but src/db/database.types.ts does not`,
+      "remove the entry if the table was dropped, or run `npm run db:types` if the types are out of date",
+      "see context/foundation/test-plan.md §6.3",
+    ]);
+  }
+}
+
 async function provisionUser(label) {
   const client = makeClient();
   const email = `rls-check-${label.toLowerCase()}-${runId}@example.com`;
@@ -249,7 +389,7 @@ async function provisionUser(label) {
   return { label, id: user.id, email, client };
 }
 
-async function checkUserAgainstOther(user, other) {
+async function checkOwnProfile(user) {
   const answers = surveyAnswers();
 
   expectRows(
@@ -280,36 +420,6 @@ async function checkUserAgainstOther(user, other) {
     `${user.label} reads back ${user.label}'s own survey answers`,
     await user.client.from("profiles").select(surveyColumnSelect).eq("id", user.id),
     answers,
-  );
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot select ${other.label}'s profile`,
-    await user.client.from("profiles").select("id").eq("id", other.id),
-  );
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot select ${other.label}'s survey columns`,
-    await user.client.from("profiles").select(surveyColumnSelect).eq("id", other.id),
-  );
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot update ${other.label}'s profile`,
-    await user.client.from("profiles").update({ id: other.id }).eq("id", other.id).select("id"),
-  );
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot update ${other.label}'s survey columns`,
-    await user.client.from("profiles").update(surveyAnswers()).eq("id", other.id).select("id"),
-  );
-
-  expectRlsRejection(
-    `${user.label} cannot insert a profile carrying ${other.label}'s id`,
-    await user.client.from("profiles").insert({ id: other.id }).select("id"),
-  );
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot delete ${other.label}'s profile`,
-    await user.client.from("profiles").delete().eq("id", other.id).select("id"),
   );
 
   expectZeroRowsByPolicy(
@@ -433,97 +543,51 @@ async function checkSurveyConstraints(user) {
   );
 }
 
-async function checkCatalogue(user) {
-  const video = {
-    id: "cg-rls-check",
-    trainer_id: "caroline_girvan",
-    title: "RLS check",
-    url: `https://example.com/rls-check-${runId}`,
-    duration_minutes: 30,
-    type: "cardio",
-    intensity: "light",
-    high_impact: false,
-  };
-
-  expectSeededTrainers(
-    `${user.label} reads both seeded trainers`,
-    await user.client.from("trainers").select("id, display_name"),
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot insert a trainer`,
-    await user.client.from("trainers").insert({ id: "rls_check", display_name: "RLS check" }).select("id"),
-    "trainers",
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot update trainers`,
-    await user.client.from("trainers").update({ display_name: "RLS check" }).neq("id", "").select("id"),
-    "trainers",
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot delete trainers`,
-    await user.client.from("trainers").delete().neq("id", "").select("id"),
-    "trainers",
-  );
-
-  expectSeededTrainers(
-    `trainers are unchanged after ${user.label}'s write attempts`,
-    await user.client.from("trainers").select("id, display_name"),
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot insert a video`,
-    await user.client.from("videos").insert(video).select("id"),
-    "videos",
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot update videos`,
-    await user.client.from("videos").update({ is_active: false }).neq("id", "").select("id"),
-    "videos",
-  );
-
-  expectCatalogueWriteDenied(
-    `${user.label} cannot delete videos`,
-    await user.client.from("videos").delete().neq("id", "").select("id"),
-    "videos",
-  );
-
+async function checkSharedTables(user) {
+  const readTrainers = () => user.client.from("trainers").select("id, display_name");
   const anon = makeClient();
 
-  expectAnonCatalogueDenied(
-    "anon cannot read trainers at the table-grant layer",
-    await anon.from("trainers").select("id").limit(1),
-    "trainers",
-  );
+  expectSeededTrainers(`${user.label} reads both seeded trainers`, await readTrainers());
 
-  expectAnonCatalogueDenied(
-    "anon cannot read videos at the table-grant layer",
-    await anon.from("videos").select("id").limit(1),
-    "videos",
-  );
+  for (const [table, { row, change }] of Object.entries(tables).filter(([, { kind }]) => kind === "shared")) {
+    const read = await user.client.from(table).select("id").limit(1);
+    report(`${table}, signed-in select: returns rows`, !read.error && read.data.length === 1, [
+      "expected at least 1 row; permission denied would mean the authenticated select grant is missing",
+      `observed ${describeResult(read)}`,
+    ]);
+
+    expectPermissionDenied(`${table}, anon select: refusal`, await anon.from(table).select("id").limit(1), table);
+
+    for (const [who, client] of [
+      ["signed-in", user.client],
+      ["anon", anon],
+    ]) {
+      // The row does not exist: a missing grant is refused anyway, and a broken one cannot damage the catalogue.
+      expectPermissionDenied(`${table}, ${who} insert: refusal`, await client.from(table).insert(row), table);
+      expectPermissionDenied(
+        `${table}, ${who} update: refusal`,
+        await client.from(table).update(change).eq("id", row.id),
+        table,
+      );
+      expectPermissionDenied(
+        `${table}, ${who} delete: refusal`,
+        await client.from(table).delete().eq("id", row.id),
+        table,
+      );
+    }
+  }
+
+  expectSeededTrainers("trainers are unchanged after the write attempts", await readTrainers());
 }
 
-async function checkDayProposals(user, other) {
-  const proposalDate = "2026-12-17";
-  const ownRow = (owner, overrides = {}) => ({
-    user_id: owner.id,
-    local_date: proposalDate,
-    type: "cardio",
-    intensity: "light",
-    pick_video_id: seededVideoIds[0],
-    alt_1_video_id: seededVideoIds[1],
-    alt_2_video_id: seededVideoIds[2],
-    ...overrides,
-  });
+async function checkOwnDayProposals(user) {
+  const row = tables.day_proposals.row(user.id);
   // day_proposals has no id column; alias user_id so the shared row helpers compare owners.
   const ownerSelect = "id:user_id";
 
   expectRows(
     `${user.label} inserts ${user.label}'s own day proposal`,
-    await user.client.from("day_proposals").insert(ownRow(user)).select(ownerSelect),
+    await user.client.from("day_proposals").insert(row).select(ownerSelect),
     [user.id],
   );
 
@@ -539,48 +603,16 @@ async function checkDayProposals(user, other) {
       .from("day_proposals")
       .update({ generated_at: new Date().toISOString() })
       .eq("user_id", user.id)
-      .eq("local_date", proposalDate)
+      .eq("local_date", row.local_date)
       .select(ownerSelect),
     [user.id],
   );
 
-  return {
-    async crossChecks() {
-      expectZeroRowsByPolicy(
-        `${user.label} cannot select ${other.label}'s day proposals`,
-        await user.client.from("day_proposals").select(ownerSelect).eq("user_id", other.id),
-      );
-
-      expectZeroRowsByPolicy(
-        `${user.label} cannot update ${other.label}'s day proposal`,
-        await user.client
-          .from("day_proposals")
-          .update({ generated_at: new Date().toISOString() })
-          .eq("user_id", other.id)
-          .select(ownerSelect),
-      );
-
-      expectRlsRejection(
-        `${user.label} cannot insert a day proposal for ${other.label}`,
-        await user.client
-          .from("day_proposals")
-          .insert(ownRow(other, { local_date: "2026-12-18" }))
-          .select(ownerSelect),
-      );
-
-      expectCatalogueWriteDenied(
-        `${user.label} cannot delete ${user.label}'s own day proposal`,
-        await user.client.from("day_proposals").delete().eq("user_id", user.id).select(ownerSelect),
-        "day_proposals",
-      );
-
-      expectCatalogueWriteDenied(
-        `${user.label} cannot delete ${other.label}'s day proposal`,
-        await user.client.from("day_proposals").delete().eq("user_id", other.id).select(ownerSelect),
-        "day_proposals",
-      );
-    },
-  };
+  expectPermissionDenied(
+    `${user.label} cannot delete ${user.label}'s own day proposal`,
+    await user.client.from("day_proposals").delete().eq("user_id", user.id).select(ownerSelect),
+    "day_proposals",
+  );
 }
 
 async function checkDayProposalConstraints(user) {
@@ -617,15 +649,9 @@ async function checkDayProposalConstraints(user) {
       .select("id:user_id"),
     "day_proposals_alternatives_in_order",
   );
-
-  expectAnonCatalogueDenied(
-    "anon cannot read day_proposals at the table-grant layer",
-    await makeClient().from("day_proposals").select("user_id").limit(1),
-    "day_proposals",
-  );
 }
 
-async function checkTimezone(user, other) {
+async function checkTimezone(user) {
   const timezone = "Europe/Warsaw";
   const result = await user.client.from("profiles").update({ timezone }).eq("id", user.id).select("id, timezone");
   const row = Array.isArray(result.data) ? result.data[0] : null;
@@ -634,11 +660,6 @@ async function checkTimezone(user, other) {
     `expected one row with timezone ${timezone}`,
     `observed ${result.error ? describeResult(result) : JSON.stringify(result.data)}`,
   ]);
-
-  expectZeroRowsByPolicy(
-    `${user.label} cannot set ${other.label}'s profile timezone`,
-    await user.client.from("profiles").update({ timezone }).eq("id", other.id).select("id"),
-  );
 
   expectCheckViolation(
     "profiles.timezone rejects a value longer than 64 characters",
@@ -649,6 +670,165 @@ async function checkTimezone(user, other) {
       .select("id"),
     "profiles_timezone_length",
   );
+}
+
+function pick(row, columns) {
+  return Object.fromEntries(columns.map((column) => [column, row[column]]));
+}
+
+function hasKey(row, key) {
+  return Object.entries(key).every(([column, value]) => row[column] === value);
+}
+
+// Stores the person's own row and returns its key, or null when that failed.
+async function storeOwnRow(label, table, person) {
+  const { ownerColumn, conflictKey, ownerCanInsert, row, change } = tables[table];
+  const base = row(person.id);
+  const values = person.label === "A" ? base : { ...base, ...change(base) };
+  const query = person.client.from(table);
+  const result = await (
+    ownerCanInsert
+      ? query.upsert(values, { onConflict: conflictKey.join(",") })
+      : query.update(values).eq(ownerColumn, person.id)
+  ).select(`id:${ownerColumn}`);
+
+  expectRows(`${label}, setup: ${person.label} stores their own row`, result, [person.id]);
+  return !result.error && result.data.length === 1 ? pick(values, conflictKey) : null;
+}
+
+// All of the owner's rows, read as the owner. A failed or empty read is an error, never a snapshot.
+async function readOwnerRows(table, owner) {
+  const { ownerColumn, conflictKey } = tables[table];
+  let query = owner.client.from(table).select("*").eq(ownerColumn, owner.id);
+  for (const column of conflictKey) query = query.order(column);
+  const { data, error } = await query;
+
+  if (error) return { problem: `the owner could not read their rows: ${error.message} (${error.code})` };
+  if (!data?.length) return { problem: "the owner has no rows" };
+  return { rows: data };
+}
+
+function describeDifference(before, after) {
+  if (before.length !== after.length) return `${after.length} row(s) instead of ${before.length}`;
+  const columns = Object.keys(before[0]).filter((column) =>
+    before.some((row, index) => !isDeepStrictEqual(row[column], after[index][column])),
+  );
+  return `different values in: ${columns.join(", ")}`;
+}
+
+// Every attempt `other` and `anon` can make against `owner`'s rows in one personal table. Each attempt reports two
+// assertions: "refusal" (it was refused in the expected way) and "owner read-back" (the owner's rows are identical
+// afterwards). Writes that should hit a policy do not ask for the row back: returning it also needs the SELECT
+// policy, which raises the same error and would hide a broken INSERT or UPDATE policy.
+async function checkIsolation(table, other, owner) {
+  const { ownerColumn, conflictKey, row, unusedKey, change, refusals } = tables[table];
+  const direction = `${table}, ${other.label} to ${owner.label}`;
+  const ownerSelect = `id:${ownerColumn}`;
+
+  const otherKey = await storeOwnRow(direction, table, other);
+  const ownerKey = await storeOwnRow(direction, table, owner);
+  const first = await readOwnerRows(table, owner);
+  let snapshot = first.rows;
+  let stored = snapshot?.find((candidate) => hasKey(candidate, ownerKey ?? {}));
+  if (!otherKey || !ownerKey || !stored) {
+    report(`${direction}, setup: both rows are stored and ${owner.label}'s rows can be read`, false, [
+      `observed ${first.problem ?? "a missing own row"}`,
+      "no attempt was made in this direction",
+    ]);
+    return;
+  }
+
+  const ownerRow = { [ownerColumn]: owner.id, ...ownerKey };
+
+  // A key the owner already has would be refused as a duplicate, which could look like protection.
+  function freshKey(n) {
+    const key = { [ownerColumn]: owner.id, ...unusedKey(n) };
+    const onlyOneRowPossible = isDeepStrictEqual(conflictKey, [ownerColumn]);
+    if (
+      !onlyOneRowPossible &&
+      snapshot.some((candidate) => hasKey(candidate, pick({ ...candidate, ...key }, conflictKey)))
+    ) {
+      report(`${direction}, check itself: unusedKey(${n}) is free`, false, [`${owner.label} already has that row`]);
+    }
+    return key;
+  }
+
+  // A change equal to the stored value would leave no trace, so the read-back could not notice it.
+  function differentValues() {
+    const values = change(stored);
+    const same = Object.keys(values).filter((column) => isDeepStrictEqual(values[column], stored[column]));
+    if (same.length || !Object.keys(values).length) {
+      report(`${direction}, check itself: the attempted change differs from the stored row`, false, [
+        `same value in: ${same.join(", ") || "no changed columns at all"}`,
+      ]);
+    }
+    return values;
+  }
+
+  async function attempt(name, refusal, request) {
+    const result = await request;
+    const check = refusalChecks[refusal];
+    if (check) check(`${name}: refusal`, result, table);
+    else report(`${name}: refusal`, false, [`\`tables\` gives no valid expected refusal: ${refusal}`]);
+
+    const { rows, problem } = await readOwnerRows(table, owner);
+    report(`${name}: owner read-back`, isDeepStrictEqual(rows, snapshot), [
+      `expected ${owner.label}'s stored rows to be identical to those before the attempt`,
+      `observed ${problem ?? describeDifference(snapshot, rows)}`,
+    ]);
+
+    // Judge the next attempt on its own: compare with what is stored now.
+    if (rows) {
+      snapshot = rows;
+      stored = rows.find((candidate) => hasKey(candidate, ownerKey)) ?? stored;
+    }
+  }
+
+  const from = other.client.from.bind(other.client);
+
+  await attempt(
+    `${direction}, select the owner's row`,
+    refusals.select,
+    from(table).select(ownerSelect).eq(ownerColumn, owner.id),
+  );
+  await attempt(
+    `${direction}, insert a row for the owner`,
+    refusals.insert,
+    from(table).insert({ ...row(owner.id), ...freshKey(1) }),
+  );
+  await attempt(
+    `${direction}, upsert over the owner's row`,
+    refusals.upsert,
+    from(table).upsert({ ...ownerRow, ...differentValues() }, { onConflict: conflictKey.join(",") }),
+  );
+  // Behavior, not proof of one policy: a filtered update also needs the SELECT policy, so either can refuse it.
+  await attempt(
+    `${direction}, update the owner's row`,
+    refusals.update,
+    from(table).update(differentValues()).match(ownerRow).select(ownerSelect),
+  );
+  await attempt(
+    `${direction}, give their own row to the owner`,
+    refusals.transfer,
+    from(table)
+      .update(freshKey(2))
+      .match({ [ownerColumn]: other.id, ...otherKey }),
+  );
+  await attempt(
+    `${direction}, delete the owner's row`,
+    refusals.delete,
+    from(table).delete().match(ownerRow).select(ownerSelect),
+  );
+
+  // A filtered update or delete also needs the SELECT grant, and the API refuses one without a filter. An UPDATE or
+  // DELETE grant alone therefore stays invisible here; it becomes usable only with SELECT, which is checked first.
+  const anon = makeClient();
+  const anonAgainst = (operation) => `${table}, anon ${operation} against ${owner.label}`;
+
+  await attempt(anonAgainst("select"), "permission", anon.from(table).select(ownerSelect).eq(ownerColumn, owner.id));
+  await attempt(anonAgainst("insert"), "permission", anon.from(table).insert({ ...row(owner.id), ...freshKey(3) }));
+  await attempt(anonAgainst("update"), "permission", anon.from(table).update(differentValues()).match(ownerRow));
+  await attempt(anonAgainst("delete"), "permission", anon.from(table).delete().match(ownerRow));
 }
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
@@ -662,26 +842,25 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   process.exit(1);
 }
 
+checkClassification();
+
 const userA = await provisionUser("A");
 const userB = await provisionUser("B");
 
 if (userA && userB) {
-  await checkUserAgainstOther(userA, userB);
-  await checkUserAgainstOther(userB, userA);
+  for (const user of [userA, userB]) {
+    await checkOwnProfile(user);
+    await checkOwnDayProposals(user);
+  }
   await checkSurveyConstraints(userA);
-  await checkCatalogue(userA);
-
-  const proposalsA = await checkDayProposals(userA, userB);
-  const proposalsB = await checkDayProposals(userB, userA);
-  await proposalsA.crossChecks();
-  await proposalsB.crossChecks();
   await checkDayProposalConstraints(userA);
-  await checkTimezone(userA, userB);
+  await checkTimezone(userA);
+  await checkSharedTables(userA);
 
-  expectAnonPermissionDenied(
-    "anon cannot read profiles at the table-grant layer",
-    await makeClient().from("profiles").select("id").limit(1),
-  );
+  for (const table of Object.keys(tables).filter((name) => tables[name].kind === "personal")) {
+    await checkIsolation(table, userA, userB);
+    await checkIsolation(table, userB, userA);
+  }
 }
 
 console.log(
