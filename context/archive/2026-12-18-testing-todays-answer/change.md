@@ -1,10 +1,10 @@
 ---
 change_id: testing-todays-answer
 title: Test that every day gets a correct, stable answer, even on failure
-status: impl_reviewed
+status: archived
 created: 2026-12-18
-updated: 2026-12-18
-archived_at: null
+updated: 2026-12-19
+archived_at: 2026-12-19T07:49:28Z
 ---
 
 ## Notes
