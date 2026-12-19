@@ -1,0 +1,31 @@
+.claude/settings.json
+  s_3fa5a50514aeec::t_3f3a7fab861da2 1-16
+AGENTS.md
+  s_3fa5a50514aeec::t_0d188179871e53 34
+context/changes/testing-quality-gates-wiring/main-ruleset.json
+  s_3fa5a50514aeec::t_2de34e24400b4a 1-22
+context/foundation/test-plan.md
+  s_3fa5a50514aeec::t_f43ba0e889b639 77-78,84-94,101,109-116,118-120,261-264,280-284,293-294,301-303,310,466-499
+scripts/test-related-hook.mjs
+  s_3fa5a50514aeec::t_78a2afcdd7d8bc 1-118
+scripts/test-related-hook.test.mjs
+  s_3fa5a50514aeec::t_9bc7ae144dbb56 1-205
+context/changes/testing-quality-gates-wiring/plan.md
+  s_3fa5a50514aeec::t_b757f2e32c0f3c 453-457,461-462,468-471,475-476
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "66cdd3d09fdf173c9b60c2f3c0384014d3a91413",
+  "prompts": {},
+  "sessions": {
+    "s_3fa5a50514aeec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0df67c67-bf9b-4ecf-8527-231dfb3a932d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
