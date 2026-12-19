@@ -1,0 +1,19 @@
+context/changes/README.md
+  s_3fa5a50514aeec::t_8b5f6e31c33e9f 6-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d9648fc1e6b520f25f418e4c6186c777fc1c47d8",
+  "prompts": {},
+  "sessions": {
+    "s_3fa5a50514aeec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0df67c67-bf9b-4ecf-8527-231dfb3a932d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
