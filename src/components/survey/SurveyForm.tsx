@@ -11,6 +11,7 @@ import { WEEKDAY_LABELS } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import {
   NO_PREFERENCE,
+  SAVED_TRAINERS_UNKNOWN_FIELD,
   SURVEY_ACTIVITY_LEVELS,
   SURVEY_BLOCKING_FIELDS,
   SURVEY_EXPERIENCE_LEVELS,
@@ -33,6 +34,8 @@ export type SurveyFormInitialAnswers = Partial<{
 interface Props {
   initialAnswers?: SurveyFormInitialAnswers;
   trainerOptions: Trainer[];
+  // True when the saved answers could not be loaded, so the form cannot show which trainers are saved.
+  savedTrainersUnknown?: boolean;
   serverError?: string | null;
 }
 
@@ -83,7 +86,12 @@ const SESSION_MINUTES_LABELS: Record<SurveySessionMinutes, string> = {
   "60_plus": "60 minutes or more",
 };
 
-export default function SurveyForm({ initialAnswers = {}, trainerOptions, serverError }: Props) {
+export default function SurveyForm({
+  initialAnswers = {},
+  trainerOptions,
+  savedTrainersUnknown = false,
+  serverError,
+}: Props) {
   // The hidden timezone field is rendered from React state, never written to the DOM by hand: a submit with
   // validation errors re-renders the form, which would reset a hand-set value back to its defaultValue. The
   // server snapshot is "" so hydration matches the server markup; the browser's zone replaces it right after.
@@ -243,6 +251,7 @@ export default function SurveyForm({ initialAnswers = {}, trainerOptions, server
   return (
     <form method="POST" action="/api/survey" className="space-y-6" onSubmit={handleSubmit} noValidate>
       <input type="hidden" name="timezone" value={timezone} />
+      {savedTrainersUnknown ? <input type="hidden" name={SAVED_TRAINERS_UNKNOWN_FIELD} value="true" /> : null}
       <ServerError message={serverError} />
 
       <div className="rounded-2xl border border-white/10 bg-white/10 p-4 text-white backdrop-blur-xl">
@@ -515,7 +524,7 @@ function subscribeToNothing(): () => void {
   return () => undefined;
 }
 
-// The server validates the zone and saves NULL when it is missing or invalid, so a failure here is harmless.
+// The server validates the zone and keeps the stored one when it is missing or invalid, so a failure here is harmless.
 function browserTimezone(): string {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;

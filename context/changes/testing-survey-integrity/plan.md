@@ -346,28 +346,28 @@ None. No request is added to the app.
 
 #### Automated
 
-- [x] 1.1 Endpoint and middleware tests pass: `npx vitest run src/pages/api/_survey.test.ts src/middleware.test.ts`
-- [x] 1.2 All tests pass: `npm test`
-- [x] 1.3 Types and lint pass: `npx astro sync`, then `npx astro check` and `npm run lint`
-- [x] 1.4 The build succeeds and has no route for the test file: `npm run build`
+- [x] 1.1 Endpoint and middleware tests pass: `npx vitest run src/pages/api/_survey.test.ts src/middleware.test.ts` — 4abed17
+- [x] 1.2 All tests pass: `npm test` — 4abed17
+- [x] 1.3 Types and lint pass: `npx astro sync`, then `npx astro check` and `npm run lint` — 4abed17
+- [x] 1.4 The build succeeds and has no route for the test file: `npm run build` — 4abed17
 
 #### Manual
 
-- [x] 1.5 With the local auth container stopped, saving a survey shows the outage message on the sign-in page
-- [x] 1.6 After deleting the session cookies, saving a survey shows the signed-out message
+- [x] 1.5 With the local auth container stopped, saving a survey shows the outage message on the sign-in page — 4abed17
+- [x] 1.6 After deleting the session cookies, saving a survey shows the signed-out message — 4abed17
 
 ### Phase 2: Answer rules
 
 #### Automated
 
-- [ ] 2.1 Survey rule tests pass: `npx vitest run src/lib/services/survey.test.ts`
-- [ ] 2.2 All tests pass: `npm test`
-- [ ] 2.3 Types, lint and build pass: `npx astro check`, `npm run lint`, `npm run build`
+- [x] 2.1 Survey rule tests pass: `npx vitest run src/lib/services/survey.test.ts`
+- [x] 2.2 All tests pass: `npm test`
+- [x] 2.3 Types, lint and build pass: `npx astro check`, `npm run lint`, `npm run build`
 
 #### Manual
 
-- [ ] 2.4 With a trainer saved, open `/survey` while the local database API container is stopped, start it again, fill in the required answers and save: the trainer is still selected afterwards
-- [ ] 2.5 In the normal form, unchecking every trainer and saving still stores "No preference"
+- [x] 2.4 With a trainer saved, open `/survey` while the local database API container is stopped, start it again, fill in the required answers and save: the trainer is still selected afterwards
+- [x] 2.5 In the normal form, unchecking every trainer and saving still stores "No preference"
 
 ### Phase 3: Database rule
 

@@ -3,6 +3,7 @@ import type { Database } from "@/db/database.types";
 import { isValidTimezone } from "@/lib/services/todays-pick";
 import {
   NO_PREFERENCE,
+  SAVED_TRAINERS_UNKNOWN_FIELD,
   SURVEY_ACTIVITY_LEVELS,
   SURVEY_EXPERIENCE_LEVELS,
   SURVEY_GOALS,
@@ -116,7 +117,8 @@ export async function saveSurveyAnswers(supabase: SupabaseClient<Database>, user
       intense_days: answers.intense_days,
       session_minutes: answers.session_minutes,
       impact_allowed: answers.impact_allowed,
-      preferred_trainers: answers.preferred_trainers,
+      // A form that did not know the saved trainers keeps them rather than clearing them.
+      ...(answers.preferred_trainers !== null && { preferred_trainers: answers.preferred_trainers }),
       // A missing or invalid zone (e.g. submitted before hydration) keeps the stored one rather than clearing it.
       ...(answers.timezone !== null && { timezone: answers.timezone }),
       survey_version: 1,
@@ -156,8 +158,8 @@ function readWeekdays(form: FormData, field: string): Weekday[] | null {
   return WEEKDAY_ORDER.filter((day) => selected.has(day));
 }
 
-// The hidden field carries the browser's IANA zone. A missing or invalid value is saved as NULL (the dashboard
-// then falls back to FALLBACK_TIMEZONE) and never blocks the survey, so it records no validation error.
+// The hidden field carries the browser's IANA zone. A missing or invalid value leaves the stored zone as it is
+// (with none stored, the dashboard uses FALLBACK_TIMEZONE) and never blocks the survey, so it records no error.
 export function readTimezone(form: FormData): string | null {
   const value = form.get("timezone");
   if (typeof value !== "string") {
@@ -167,9 +169,10 @@ export function readTimezone(form: FormData): string | null {
   return isValidTimezone(timezone) ? timezone : null;
 }
 
-function readPreferredTrainers(form: FormData, trainerIds: ReadonlySet<string>): string[] {
+function readPreferredTrainers(form: FormData, trainerIds: ReadonlySet<string>): string[] | null {
   const selected = new Set<string>();
-  form.getAll("preferred_trainers").forEach((value) => {
+  const submitted = form.getAll("preferred_trainers");
+  submitted.forEach((value) => {
     if (typeof value === "string" && value !== NO_PREFERENCE && trainerIds.has(value)) {
       selected.add(value);
     }
@@ -177,5 +180,10 @@ function readPreferredTrainers(form: FormData, trainerIds: ReadonlySet<string>):
 
   // Keep the order of the loaded trainer list so a saved selection is stable across submissions.
   const trainers = [...trainerIds].filter((trainer) => selected.has(trainer));
-  return trainers.length > 0 ? trainers : [NO_PREFERENCE];
+  if (trainers.length > 0) {
+    return trainers;
+  }
+  // Choosing nothing normally means no preference. When the form could not show the saved trainers it proves nothing.
+  const savedTrainersUnknown = form.get(SAVED_TRAINERS_UNKNOWN_FIELD) === "true";
+  return savedTrainersUnknown && !submitted.includes(NO_PREFERENCE) ? null : [NO_PREFERENCE];
 }

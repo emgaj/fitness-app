@@ -21,10 +21,16 @@ export interface SurveyAnswers {
   preferred_trainers: NonNullable<Profile["preferred_trainers"]>;
 }
 
-// The browser's IANA zone, captured by the survey's hidden field. NULL when it is missing or invalid.
-export interface SurveySubmission extends SurveyAnswers {
+// What one submission asks to store. `null` means "leave the stored value as it is".
+export interface SurveySubmission extends Omit<SurveyAnswers, "preferred_trainers"> {
+  // `null` when the form did not know the saved trainers and the person chose nothing.
+  preferred_trainers: SurveyAnswers["preferred_trainers"] | null;
+  // The browser's IANA zone from the survey's hidden field. `null` when it is missing or invalid.
   timezone: string | null;
 }
+
+// Hidden survey field, sent as "true" when the page could not load the saved answers.
+export const SAVED_TRAINERS_UNKNOWN_FIELD = "saved_trainers_unknown";
 
 export const SURVEY_BLOCKING_FIELDS = [
   "goal",

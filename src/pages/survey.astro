@@ -7,6 +7,7 @@ import type { Trainer } from "@/types";
 let error = Astro.url.searchParams.get("error");
 let initialAnswers: SurveyFormInitialAnswers = {};
 let trainerOptions: Trainer[] = [];
+let savedTrainersUnknown = false;
 
 const { supabase, user } = Astro.locals;
 
@@ -25,6 +26,7 @@ if (!supabase) {
   ]);
 
   if (loadError) {
+    savedTrainersUnknown = true;
     error ??= "We could not load your saved survey answers. You can still submit the form.";
   } else if (data) {
     initialAnswers = {
@@ -57,7 +59,13 @@ if (!supabase) {
         </h1>
       </div>
 
-      <SurveyForm initialAnswers={initialAnswers} trainerOptions={trainerOptions} serverError={error} client:load />
+      <SurveyForm
+        initialAnswers={initialAnswers}
+        trainerOptions={trainerOptions}
+        savedTrainersUnknown={savedTrainersUnknown}
+        serverError={error}
+        client:load
+      />
     </div>
   </main>
 </Layout>
