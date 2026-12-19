@@ -1,0 +1,39 @@
+context/changes/testing-survey-integrity/plan-brief.md
+  s_e09b76ae67faf5::t_e1302212e524d6 1-73
+context/changes/testing-survey-integrity/research.md
+  s_e09b76ae67faf5::t_719f4a80d3e3ca 1-226
+src/env.d.ts
+  s_e09b76ae67faf5::t_890b9cdf75ae77 5-6
+src/lib/copy.ts
+  s_e09b76ae67faf5::t_2a5ef7d30311ca 29-37
+src/lib/services/testing/fake-session.ts
+  s_e09b76ae67faf5::t_86bc6c6d4d5c53 1-17
+src/middleware.test.ts
+  s_e09b76ae67faf5::t_c00faa80d95b50 4
+src/middleware.ts
+  s_e09b76ae67faf5::t_3054e6b5180a24 7-8,49
+src/pages/api/survey.ts
+  s_e09b76ae67faf5::t_324d30fb0a3934 2,15-16,40-42,45-49
+src/pages/api/_survey.test.ts
+  s_e09b76ae67faf5::t_e96e50037d6df1 1-202
+context/changes/testing-survey-integrity/change.md
+  s_e09b76ae67faf5::t_af82ae964e9f5c 1-20
+context/changes/testing-survey-integrity/plan.md
+  s_e09b76ae67faf5::t_c28be84b189226 1-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4abed17d4058034d5a4a64095c367cb5af85f532",
+  "prompts": {},
+  "sessions": {
+    "s_e09b76ae67faf5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82e87b76-578f-4308-b6ac-329efbf541fb",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
