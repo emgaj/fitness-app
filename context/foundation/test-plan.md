@@ -67,8 +67,8 @@ orchestrator updates Status as artifacts appear on disk.
 | --- | ----------------------- | ---------------------------------------------------------------------------------------------- | ------------- | --------------------------- | ------------- | ----------------------------------------------------------- |
 | 1   | Today's answer          | Prove every day gets a correct, stable answer, even when data is missing or the database fails | #1, #4        | unit + integration          | complete      | context/archive/2026-12-18-testing-todays-answer/           |
 | 2   | Release and data safety | Prove missing migrations are caught before release and personal data stays isolated            | #2, #5        | release check + integration | complete      | context/archive/2026-12-19-testing-release-and-data-safety/ |
-| 3   | Survey integrity        | Prove survey answers are saved faithfully and invalid submissions are refused                  | #3, #6        | unit + integration          | change opened | context/changes/testing-survey-integrity/                   |
-| 4   | Quality-gates wiring    | Make failing tests block a production release; add fast local feedback after edits             | cross-cutting | gates, post-edit hook       | not started   | —                                                           |
+| 3   | Survey integrity        | Prove survey answers are saved faithfully and invalid submissions are refused                  | #3, #6        | unit + integration          | complete      | context/archive/2026-12-19-testing-survey-integrity/        |
+| 4   | Quality-gates wiring    | Make failing tests block a production release; add fast local feedback after edits             | cross-cutting | gates, post-edit hook       | change opened | context/changes/testing-quality-gates-wiring/               |
 
 Status vocabulary: `not started` → `change opened` → `researched` → `planned` → `implementing` → `complete`.
 
