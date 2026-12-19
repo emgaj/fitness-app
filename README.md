@@ -192,7 +192,7 @@ npm run db:push
 
 `scripts/assert-migrations.mjs` enforces this. It stops a `git push` to `main` (through `.husky/pre-push`) and `npm run deploy` while production lacks a migration they contain, and names the missing files. Run it yourself with `npm run migration-check`. It only reads production.
 
-One-time setup for each clone:
+One-time setup for each clone **and each git worktree**:
 
 ```bash
 npm install                                       # also activates the git hooks
@@ -202,7 +202,7 @@ npx supabase link --project-ref <production-ref>  # PRODUCTION_PROJECT_REF in sc
 
 If production cannot be read (offline, logged out, not linked), the release stops too. For an urgent release, `ALLOW_UNREADABLE_MIGRATIONS=1 git push` continues **without checking anything**. It does not let through a migration that is known to be missing, an invalid file name or a link to the wrong project.
 
-⚠️ **Merging a pull request on GitHub also deploys, and the check does not run there.** Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well.
+⚠️ **Merging a pull request on GitHub also deploys, and the check does not run there.** Before merging, check out the branch and run `npm run migration-check`. `git push --no-verify` and `HUSKY=0` skip the check as well. So does a push from a git worktree without the setup above, or while a branch from before the check existed is checked out: the hook is missing there, and git prints no warning.
 
 Treat every hosted migration as a no-auto-rollback boundary: `wrangler rollback` reverts Worker code only, not Supabase schema or data. Recover forward with a new migration instead; see [Rollback](#rollback).
 

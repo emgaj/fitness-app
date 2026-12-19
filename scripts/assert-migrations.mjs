@@ -89,7 +89,8 @@ function readProduction() {
   const { error, status, signal, stdout, stderr } = spawnSync(
     "npx",
     ["supabase", "migration", "list", "--linked", "--output-format", "json"],
-    { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: READ_TIMEOUT_MS },
+    // SIGKILL, because a process that ignores the default signal would extend the limit.
+    { encoding: "utf8", env, stdio: ["ignore", "pipe", "pipe"], timeout: READ_TIMEOUT_MS, killSignal: "SIGKILL" },
   );
   const detail = stderr?.trim() ?? "";
   if (error?.code === "ETIMEDOUT") {

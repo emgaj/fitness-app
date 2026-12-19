@@ -190,15 +190,17 @@ reads the owner's rows back after each one.
 
 - **Location**: the `tables` object in `scripts/rls-check.mjs`.
 - **Reference table**: `day_proposals`, in `tables` and in `checkOwnDayProposals`.
-- **Run**: `npm run rls-check`, against local Supabase only. It creates accounts, so never
-  run it against production.
+- **Run**: `npm run rls-check`. It creates accounts and attempts writes, so it refuses any
+  Supabase URL that is not local.
 
 1. Apply the migration locally with `npm run db:reset`, which deletes local accounts and
    data. Then run `npm run db:types`. If the table is missing from the types, the check
    cannot notice it.
 2. Classify the table. Use `kind: "personal"` if each row belongs to one person, and
    `kind: "shared"` if every signed-in person reads the same rows and no API role writes
-   them. A shared table needs only `row`, `change` and an `id` column; skip to step 6.
+   them. A shared table needs only `row`, an `id` column and at least one row seeded by a
+   migration; skip to step 6. Views are listed too, but the script does not support them yet:
+   extend it first.
 3. Describe a personal table's rows:
 
    | Field            | What to give                                                                                                                |
@@ -255,8 +257,9 @@ migration before the code that needs it arrives.
 - **Run it yourself**: `npm run migration-check` compares the files on disk with production.
 - **Reference tests**: `scripts/migration-state.test.mjs` for the decision,
   `scripts/assert-migrations.test.mjs` for the script.
-- **Once per clone**: `npm install` activates the git hooks. Then log in and link the Supabase
-  CLI (`README.md`, "Applying hosted Supabase migrations").
+- **Once per clone and per git worktree**: `npm install` activates the git hooks. Then log in and
+  link the Supabase CLI (`README.md`, "Applying hosted Supabase migrations"). Without this, a push
+  from a new worktree is **not checked and prints no warning**.
 
 **A migration that adds something**
 
@@ -277,7 +280,8 @@ The order is reversed, because the code in production still uses what you are re
 1. Release the code that stops using it, without the migration file. Wait until it is live.
 2. Commit the migration and test it locally, as above.
 3. A human applies it with `npm run db:push`.
-4. Push the migration file to `main`.
+4. Push the migration to `main`, together with the regenerated types. CI fails if the types still
+   contain what you removed.
 
 Treat a rename as both: add the new name, release code that uses it, then remove the old one.
 
@@ -341,6 +345,9 @@ between applying a migration and pushing its file; otherwise, find out where the
   - Merging a pull request on GitHub deploys without the check. Handed to Phase 4; until then,
     run `npm run migration-check` on the branch before merging.
   - `git push --no-verify` and `HUSKY=0` skip the hook.
+  - The hook is skipped without a message in a git worktree where `npm install` has not run, and
+    while a branch from before this phase is checked out. Handed to Phase 4 as well: a check in the
+    deploy build would not depend on the local checkout. If in doubt, run `npm run migration-check`.
   - It compares version numbers only, not names or contents. A new migration that reuses an
     already applied timestamp passes, although production never ran it. The same is true of an
     applied migration that was edited afterwards.
@@ -349,6 +356,9 @@ between applying a migration and pushing its file; otherwise, find out where the
   - It does not detect an UPDATE or DELETE grant to `anon` without SELECT. Such a grant is not
     usable through the API on its own: a filtered write also needs SELECT, and the API refuses
     a write without a filter. Adding SELECT makes the check fail.
+  - It does not detect an UPDATE policy that has lost its ownership test while the SELECT policy
+    still holds. Other people's rows stay protected in that state, because a filtered update also
+    needs the SELECT policy. Review UPDATE policies by reading the migration.
   - It tests the migration files on local Supabase, not production.
   - It does not cover `SECURITY DEFINER` functions, storage or realtime. The app exposes none
     today; re-evaluate when one is added.

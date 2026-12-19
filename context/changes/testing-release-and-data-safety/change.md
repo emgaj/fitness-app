@@ -1,7 +1,7 @@
 ---
 change_id: testing-release-and-data-safety
 title: Catch missing migrations before release and prove personal data stays isolated
-status: implemented
+status: impl_reviewed
 created: 2026-12-19
 updated: 2026-12-19
 archived_at: null

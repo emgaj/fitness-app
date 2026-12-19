@@ -246,6 +246,19 @@ describe("assert-migrations: production cannot be read", () => {
     expect(cliArguments()).toEqual([...MIGRATION_LIST, ...MIGRATION_LIST]);
   });
 
+  it("blocks when the CLI cannot be started, unless overridden", () => {
+    const withoutNpx = { PATH: inRepo("supabase") };
+
+    const blocked = run([], { env: withoutNpx });
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain("RELEASE BLOCKED");
+    expect(blocked.output).toContain("could not be started");
+
+    const overridden = run([], { env: { ...withoutNpx, ...OVERRIDE } });
+    expect(overridden.status).toBe(0);
+    expect(overridden.output).toMatch(/not checked/i);
+  });
+
   it("treats a clone that is not linked the same way, without calling the CLI", () => {
     rmSync(inRepo("supabase/.temp/project-ref"));
 

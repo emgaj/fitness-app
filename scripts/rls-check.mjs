@@ -9,6 +9,7 @@
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { URL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@supabase/supabase-js";
 import { listPublicRelations } from "./public-tables.mjs";
@@ -235,7 +236,6 @@ function oneMinuteAfter(timestamp) {
 //   refusals        how each attempt by another signed-in person must be refused (see `refusalChecks`)
 // shared: the same rows for every signed-in person, writable by no API role.
 //   row             a complete, valid row that does not exist
-//   change          new values for that row
 const tables = {
   profiles: {
     kind: "personal",
@@ -303,7 +303,6 @@ const tables = {
   trainers: {
     kind: "shared",
     row: { id: "rls_check", display_name: "RLS check" },
-    change: { display_name: "RLS check changed" },
   },
   videos: {
     kind: "shared",
@@ -317,7 +316,6 @@ const tables = {
       intensity: "light",
       high_impact: false,
     },
-    change: { is_active: false },
   },
 };
 
@@ -549,8 +547,8 @@ async function checkSharedTables(user) {
 
   expectSeededTrainers(`${user.label} reads both seeded trainers`, await readTrainers());
 
-  for (const [table, { row, change }] of Object.entries(tables).filter(([, { kind }]) => kind === "shared")) {
-    const read = await user.client.from(table).select("id").limit(1);
+  for (const [table, { row }] of Object.entries(tables).filter(([, { kind }]) => kind === "shared")) {
+    const read = await user.client.from(table).select("*").limit(1);
     report(`${table}, signed-in select: returns rows`, !read.error && read.data.length === 1, [
       "expected at least 1 row; permission denied would mean the authenticated select grant is missing",
       `observed ${describeResult(read)}`,
@@ -564,11 +562,23 @@ async function checkSharedTables(user) {
     ]) {
       // The row does not exist: a missing grant is refused anyway, and a broken one cannot damage the catalogue.
       expectPermissionDenied(`${table}, ${who} insert: refusal`, await client.from(table).insert(row), table);
-      expectPermissionDenied(
-        `${table}, ${who} update: refusal`,
-        await client.from(table).update(change).eq("id", row.id),
-        table,
-      );
+      // Privileges can be granted for single columns, and a write to several columns is refused if any one of them
+      // lacks the privilege. So each column is tried alone, with a value that already exists.
+      for (const [column, value] of Object.entries(read.data?.[0] ?? {})) {
+        expectPermissionDenied(
+          `${table}.${column}, ${who} insert: refusal`,
+          await client.from(table).insert({ [column]: value }),
+          table,
+        );
+        expectPermissionDenied(
+          `${table}.${column}, ${who} update: refusal`,
+          await client
+            .from(table)
+            .update({ [column]: value })
+            .eq("id", row.id),
+          table,
+        );
+      }
       expectPermissionDenied(
         `${table}, ${who} delete: refusal`,
         await client.from(table).delete().eq("id", row.id),
@@ -719,7 +729,8 @@ function describeDifference(before, after) {
 // Every attempt `other` and `anon` can make against `owner`'s rows in one personal table. Each attempt reports two
 // assertions: "refusal" (it was refused in the expected way) and "owner read-back" (the owner's rows are identical
 // afterwards). Writes that should hit a policy do not ask for the row back: returning it also needs the SELECT
-// policy, which raises the same error and would hide a broken INSERT or UPDATE policy.
+// policy, which raises the same error and would hide a broken INSERT policy. A broken UPDATE policy stays hidden
+// while the SELECT policy holds, because every filtered update also needs SELECT (test-plan.md §6.6).
 async function checkIsolation(table, other, owner) {
   const { ownerColumn, conflictKey, row, unusedKey, change, refusals } = tables[table];
   const direction = `${table}, ${other.label} to ${owner.label}`;
@@ -802,6 +813,7 @@ async function checkIsolation(table, other, owner) {
     from(table).upsert({ ...ownerRow, ...differentValues() }, { onConflict: conflictKey.join(",") }),
   );
   // Behavior, not proof of one policy: a filtered update also needs the SELECT policy, so either can refuse it.
+  // The same holds for giving a row away.
   await attempt(
     `${direction}, update the owner's row`,
     refusals.update,
@@ -837,6 +849,18 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
   report("environment provides Supabase publishable credentials", false, [
     `missing: ${missing}`,
     "run with: node --env-file=.env scripts/rls-check.mjs",
+  ]);
+  console.log(`\n${failed} assertion(s) failed`);
+  process.exit(1);
+}
+
+// The check creates accounts and attempts writes, so it must never reach a hosted project.
+const host = URL.canParse(SUPABASE_URL) ? new URL(SUPABASE_URL).hostname : SUPABASE_URL;
+if (!["127.0.0.1", "localhost", "[::1]"].includes(host)) {
+  report("SUPABASE_URL points to local Supabase", false, [
+    `observed host: ${host}`,
+    "this check creates accounts and attempts writes, so it runs against local Supabase only",
+    "start it with `npx supabase start` and put its URL and key in .env",
   ]);
   console.log(`\n${failed} assertion(s) failed`);
   process.exit(1);
