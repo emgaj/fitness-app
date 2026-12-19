@@ -1,4 +1,6 @@
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
+import { SIGN_IN_UNAVAILABLE } from "@/lib/copy";
 
 export const POST: APIRoute = async (context) => {
   const form = await context.request.formData();
@@ -12,7 +14,9 @@ export const POST: APIRoute = async (context) => {
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
-    return context.redirect(`/auth/signin?error=${encodeURIComponent(error.message)}`);
+    // A timeout, a network failure or a 5xx: the client's own text means nothing to the person.
+    const message = isAuthRetryableFetchError(error) ? SIGN_IN_UNAVAILABLE : error.message;
+    return context.redirect(`/auth/signin?error=${encodeURIComponent(message)}`);
   }
 
   return context.redirect("/dashboard");

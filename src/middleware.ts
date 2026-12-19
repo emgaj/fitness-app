@@ -1,7 +1,13 @@
-import { isAuthApiError, isAuthSessionMissingError, type AuthError } from "@supabase/supabase-js";
+import {
+  AuthRetryableFetchError,
+  isAuthApiError,
+  isAuthSessionMissingError,
+  type AuthError,
+  type UserResponse,
+} from "@supabase/supabase-js";
 import { defineMiddleware } from "astro:middleware";
 import { AUTH_CHECK_FAILED } from "@/lib/copy";
-import { createClient } from "@/lib/supabase";
+import { AUTH_TIMEOUT_MS, createClient, withTimeout } from "@/lib/supabase";
 
 // /survey joins /dashboard here so the authentication gate below covers it. /api/survey is
 // deliberately absent: it runs its own authentication check (with locals.authCheckFailed) and
@@ -26,7 +32,8 @@ function authCheckFailed(error: AuthError): boolean {
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const supabase = createClient(context.request.headers, context.cookies);
+  const authCheck = new AbortController();
+  const supabase = createClient(context.request.headers, context.cookies, authCheck.signal);
   context.locals.supabase = supabase;
 
   let checkFailed = false;
@@ -34,7 +41,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const {
       data: { user },
       error,
-    } = await supabase.auth.getUser();
+    } = await withTimeout<UserResponse>(supabase.auth.getUser(), AUTH_TIMEOUT_MS, () => {
+      // One limit for the whole check, because an expired session is refreshed first and the client retries that.
+      // The session cookie stays as it is, so the person is signed in again once the service recovers.
+      authCheck.abort();
+      return { data: { user: null }, error: new AuthRetryableFetchError("the sign-in check timed out", 0) };
+    });
     context.locals.user = user ?? null;
     checkFailed = error !== null && authCheckFailed(error);
     // When the refresh of an expired session is rate-limited, the client has already removed the session, so
