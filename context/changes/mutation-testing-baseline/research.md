@@ -47,3 +47,15 @@ Left alone on purpose. They fall into these groups:
 - **Prevented by the database.** For example a completed survey with an answer missing.
 - **Invisible to these tests.** Lists of database columns and sort orders, because the fake `fetch` ignores them. `npm run smoke` uses a real database.
 - **Too rare or too minor to pin.** The wording of internal errors, or an extra session on a weekday that became a training day since, with exactly the same session.
+
+## Result after the new tests
+
+All 14 behaviours now have a test, and Stryker confirms that all 34 faults are caught. The app code did not change: each test passed against it the first time, with the expected value taken from the spec.
+
+| Module           | Before | After |
+| ---------------- | ------ | ----- |
+| coaching-week.ts | 91.6%  | 95.4% |
+| todays-pick.ts   | 90.1%  | 91.9% |
+| All seven        | 91.8%  | 93.6% |
+
+The 118 faults that are still missed are the ones left alone above. The tests are in `coaching-week.test.ts`, `todays-pick.test.ts` and `get-today.test.ts`.

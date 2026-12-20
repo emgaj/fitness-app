@@ -87,6 +87,7 @@ and the coaching-week fixtures.
 | integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                                                                                                   |
 | release check | `npm run migration-check`, `npm run migration-record-check` | Supabase CLI 2.117.0 | The first reads production before a push to `main` and a manual deploy; it needs a linked, logged-in CLI. The second compares with the tracked record in CI and the deploy build, without network or login |
 | endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey`, `POST /api/session-confirmation`, `POST /api/own-workout` and the auth endpoints                    |
+| mutation      | Stryker, `npm run mutation`                                 | 10.2.0               | Selective review of the modules that decide and record a session, not a gate. When to run it and how to judge a surviving fault: `AGENTS.md`, "Mutation testing"; checked: 2026-12-20                      |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
 | e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                                                                                       |
@@ -142,7 +143,8 @@ clock, no Astro.
    from current output.
 4. Cover the boundary as well as both sides: equal timestamps, an empty
    alternative, each of the three video positions.
-5. Break the rule in the code and check that the test fails. Then restore it.
+5. Break the rule in the code and check that the test fails. Then restore it. For a module in
+   `stryker.config.json`, `npm run mutation -- --mutate "<path>:<start>-<end>"` does this for you.
 
 ### 6.2 Adding a test for missing data or a database failure
 
