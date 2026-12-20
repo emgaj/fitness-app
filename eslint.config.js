@@ -65,6 +65,8 @@ const astroConfig = defineConfig({
   },
   rules: {
     "astro/no-set-html-directive": "error",
+    // Its check of returned values crashes on a top-level `return Astro.redirect(...)`.
+    "@typescript-eslint/no-misused-promises": ["error", { checksVoidReturn: { attributes: false, returns: false } }],
     "astro/no-unused-css-selector": "warn",
     "astro/prefer-class-list-directive": "warn",
   },

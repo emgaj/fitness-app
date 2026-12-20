@@ -1,0 +1,41 @@
+---
+import AuthCard from "@/components/auth/AuthCard.astro";
+import { ServerError } from "@/components/auth/ServerError";
+import { Button } from "@/components/ui/button";
+import { RESET_LINK_REJECTED } from "@/lib/copy";
+
+// Opened from the email. It must not use the link by itself: email scanners open links too, and it works only once.
+const tokenHash = Astro.url.searchParams.get("token_hash");
+const error = Astro.url.searchParams.get("error");
+
+if (!tokenHash) {
+  return Astro.redirect(`/auth/forgot-password?error=${encodeURIComponent(RESET_LINK_REJECTED)}`);
+}
+---
+
+<AuthCard title="Set a new password">
+  <p class="mb-6 text-center text-sm text-blue-100/80">Press Continue to choose a new password.</p>
+  <form method="POST" action="/api/auth/reset-link" class="space-y-4">
+    <input type="hidden" name="token_hash" value={tokenHash} />
+    <ServerError message={error} />
+    <Button
+      type="submit"
+      className="w-full rounded-lg bg-purple-600 px-4 py-2 font-medium text-white transition-colors hover:bg-purple-500"
+    >
+      Continue
+    </Button>
+  </form>
+</AuthCard>
+
+<script>
+  // A double click would send the link twice, and the second answer would say that it was already used.
+  const form = document.querySelector("form");
+  const button = form?.querySelector("button");
+  form?.addEventListener("submit", () => {
+    if (button) button.disabled = true;
+  });
+  // The browser's Back button can restore the page with the button still disabled.
+  window.addEventListener("pageshow", () => {
+    if (button) button.disabled = false;
+  });
+</script>

@@ -1,0 +1,20 @@
+---
+import AuthCard from "@/components/auth/AuthCard.astro";
+
+// Shown for every address, with or without an account. Never add anything here that depends on it.
+---
+
+<AuthCard title="Check your email">
+  <p class="mb-6 text-center text-blue-100/80">
+    If there's an account for that address, you'll get a link to set a new password. It works for one hour. If nothing
+    arrives, check your spam folder or try again.
+  </p>
+  <p class="flex justify-center gap-6 text-sm">
+    <a href="/auth/forgot-password" class="text-purple-300 hover:underline">
+      Try again
+    </a>
+    <a href="/auth/signin" class="text-purple-300 hover:underline">
+      Back to sign in
+    </a>
+  </p>
+</AuthCard>
