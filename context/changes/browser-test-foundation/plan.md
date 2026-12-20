@@ -313,13 +313,13 @@ None. To undo the gate, remove the two CI steps; the ruleset needs no change.
 
 #### Automated
 
-- [ ] 1.1 Both skills exist
-- [ ] 1.2 The sync commit changes only `.claude/` and `CLAUDE.md`
-- [ ] 1.3 Lint passes
+- [x] 1.1 Both skills exist — feee7ff
+- [x] 1.2 The sync commit changes only `.claude/` and `CLAUDE.md` — feee7ff
+- [x] 1.3 Lint passes — feee7ff
 
 #### Manual
 
-- [ ] 1.4 The differences between the skills and this plan are recorded in `change.md`
+- [x] 1.4 The differences between the skills and this plan are recorded in `change.md`
 
 ### Phase 2: Setup and main walk
 
