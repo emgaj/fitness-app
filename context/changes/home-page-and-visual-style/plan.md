@@ -300,6 +300,13 @@ No data changes and no migration. To undo it, revert the commits.
 - Copy rule: `context/foundation/lessons.md`, "Never ship user-facing copy without confirmation"
 - Similar implementation: `src/components/today/WeekStrip.astro`
 
+## Addendum (implementation)
+
+Decided by the owner on 2026-12-20, after the plan was approved. Where this differs from the sections above, this wins.
+
+- HomeFit's character is a light grey kettlebell with a light grey headband, a navy outline, shiny eyes, pink cheeks and a small smile (`src/components/illustrations/Kettlebell.astro`). It replaces the mockup's pink kettlebell in the hero, and the favicon (`public/favicon.svg`, `public/favicon.png`) is the same drawing. Change both together.
+- The mockup's constant sway (dumbbell, bottle) and blink (kettlebell eyes) were dropped, as "No constant animation" requires. Only the kettlebell's hop moves.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.

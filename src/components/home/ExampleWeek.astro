@@ -2,6 +2,7 @@
 // A made-up week, so that a visitor sees what HomeFit gives them: today's pick and the seven days, with Wednesday as
 // today. It is a valid week (WE-1 in context/foundation/coaching-week-spec.md). Fixed content: nothing is read from
 // the database, and no real video or trainer is named.
+// No `aria-current="date"` on Wednesday: a screen reader would announce it as the real date.
 import Dumbbell from "@/components/illustrations/Dumbbell.astro";
 import Moon from "@/components/illustrations/Moon.astro";
 import SkippingRope from "@/components/illustrations/SkippingRope.astro";
@@ -45,7 +46,6 @@ const drawing = "h-[34px] w-full md:h-[50px]";
     <ol class="grid grid-cols-1 gap-2 md:grid-cols-7 md:gap-3">
       {days.map(({ day, isToday, done, session }) => (
         <li
-          aria-current={isToday ? "date" : undefined}
           class:list={cn(
             "grid grid-cols-[44px_52px_1fr_auto] items-center gap-x-2 rounded-3xl px-4 py-2 text-base md:flex md:flex-col md:gap-2 md:px-2 md:py-4 md:text-center",
             isToday ? "bg-accent text-accent-foreground outline-3 outline-primary" : "bg-card text-card-foreground",
@@ -55,6 +55,7 @@ const drawing = "h-[34px] w-full md:h-[50px]";
           {session?.type === "strength" && <Dumbbell class:list={drawing} />}
           {session?.type === "cardio" && <SkippingRope class:list={drawing} />}
           {!session && <Moon class:list={drawing} />}
+          {/* The same words as slotLine() in copy.ts, split so that the wide layout can put the intensity below. */}
           <span>
             {session ? TYPE_LABELS[session.type] : "Rest"}
             {session && (
@@ -64,7 +65,12 @@ const drawing = "h-[34px] w-full md:h-[50px]";
               </small>
             )}
           </span>
-          {done && <em class="text-sm font-bold text-primary not-italic">Done</em>}
+          {done && (
+            // Never raspberry text on today's pink: it fails the contrast limit (AGENTS.md, "Visual style").
+            <em class:list={cn("text-sm font-bold not-italic", isToday ? "text-accent-foreground" : "text-primary")}>
+              Done
+            </em>
+          )}
         </li>
       ))}
     </ol>
