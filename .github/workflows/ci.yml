@@ -57,6 +57,11 @@ jobs:
       - name: Guard generated database types
         run: npm run db:types && git diff --exit-code src/db/database.types.ts
       - run: npm run build
+      # Before the smoke test, which leaves its server running on port 4321: the walks build and start their own.
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run browser walks
+        run: npm run e2e
       - name: Run smoke test against production preview
         run: |
           npm run preview -- --port 4321 &

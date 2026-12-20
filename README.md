@@ -56,6 +56,7 @@ npm run dev
 - `npm run lint:fix` - Auto-fix ESLint issues
 - `npm run format` - Run Prettier
 - `npm run smoke` - Smoke test the auth flow against a running server (`BASE_URL`, defaults to `http://localhost:4321`)
+- `npm run e2e` - Use the app in a real browser against local Supabase (see [Browser tests](#browser-tests))
 - `npm run rls-check` - Verify against local Supabase that no person can read or change another person's rows
 - `npm run migration-check` - Check that production has every migration in `supabase/migrations/` (reads production, changes nothing)
 - `npm run week-check` - Check the coaching-week fixtures against the spec's invariants (no server or Supabase needed)
@@ -356,12 +357,26 @@ It needs a reachable Supabase instance with email confirmation disabled, and its
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 
+## Browser tests
+
+`npm run e2e` builds the app, starts it on port 4321 and uses it in Chromium: sign-in, the survey and today's answer, a password reset through a real email, and typing before a form is ready. The tests are in `tests/e2e/`.
+
+Install the browser once, and again after an upgrade of `@playwright/test`:
+
+```bash
+npx playwright install chromium
+```
+
+- Port 4321 must be free, so stop `npm run dev` first. The port is fixed, because local Supabase sends password reset links there.
+- Local Supabase must be running. The tests create accounts, so they refuse any other Supabase. `npm run db:reset` removes the accounts, with all other local data.
+- A failed test keeps a trace in `test-results/`, and the output shows the command that opens it.
+
 ## CI
 
 GitHub Actions runs two jobs on every push to any branch and on every PR to `main`. Both must pass before a commit can reach `main`; see [Releasing a commit](#releasing-a-commit). **Neither deploys** — production is deployed by Cloudflare Workers Builds (see [Deployment](#deployment)), so the two pipelines never race.
 
 - **ci** — `npm run release-build`, the same script as the deploy build: lint, `astro check`, `week-check`, tests, build and the migration record check. No repository secrets required: `SUPABASE_URL` and `SUPABASE_KEY` are `optional: true` in `astro.config.mjs`, so the build succeeds without them.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **smoke** — starts a local Supabase via the Supabase CLI, builds, runs the browser tests, then serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
 
 ## License
 

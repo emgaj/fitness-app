@@ -6,7 +6,7 @@
 >
 > Refresh: re-run `/10x-test-plan --refresh` when stale (see §8).
 >
-> Last updated: 2026-12-19
+> Last updated: 2026-12-20
 
 ## 1. Strategy
 
@@ -37,25 +37,27 @@ terms, not test names. The Source column cites the _evidence that surfaced
 this risk_ — never a specific file as "where the failure lives" (that is
 research's job, see §1 principle #3).
 
-| #   | Risk (failure scenario)                                                                                                                   | Impact | Likelihood | Source (evidence — not anchor)                                                                                                                                    |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | A person opens the app ready to train and gets an error, a blank day or a misleading answer because data is missing or the database fails | High   | High       | interview Q1, Q4; PRD §Guardrails, §Non-Functional Requirements; hot-spot dir `src/lib/services/` (4 commits/30d)                                                 |
-| 2   | New code goes live before its migration is applied, so pages or saves break for everyone                                                  | High   | High       | interview Q2; archive/2026-09-27-per-person-data-safety and archive/2026-12-17-curated-video-catalogue plans; hot-spot dir `supabase/migrations/` (3 commits/30d) |
-| 3   | A survey save loses or alters earlier answers, or looks successful when nothing was stored                                                | High   | High       | interview Q4; archive/2026-12-17-todays-pick review (F4); hot-spot dir `src/components/survey/` (4 commits/30d)                                                   |
-| 4   | Today's picks are wrong: they do not match the day's label, ignore a survey edit, change on reload, or repeat yesterday's pick            | Medium | High       | interview Q3, Q4; PRD §Guardrails, US-01; archive/2026-12-17-todays-pick review (F1, F7); hot-spot dir `src/lib/services/` (4 commits/30d)                        |
-| 5   | Abuse: a signed-in person reads or changes another person's answers or picks                                                              | High   | Medium     | PRD §Access Control; roadmap F-01; upcoming slices that store personal data (roadmap S-03 to S-06)                                                                |
-| 6   | Abuse: a person bypasses the form and stores answers that cannot produce a valid week                                                     | Medium | Medium     | PRD FR-003; archive/2026-09-28-training-survey plan; roadmap S-03 note on owner-editable rows                                                                     |
+| #   | Risk (failure scenario)                                                                                                                   | Impact | Likelihood | Source (evidence — not anchor)                                                                                                                                                    |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | A person opens the app ready to train and gets an error, a blank day or a misleading answer because data is missing or the database fails | High   | High       | interview Q1, Q4; PRD §Guardrails, §Non-Functional Requirements; hot-spot dir `src/lib/services/` (4 commits/30d)                                                                 |
+| 2   | New code goes live before its migration is applied, so pages or saves break for everyone                                                  | High   | High       | interview Q2; archive/2026-09-27-per-person-data-safety and archive/2026-12-17-curated-video-catalogue plans; hot-spot dir `supabase/migrations/` (3 commits/30d)                 |
+| 3   | A survey save loses or alters earlier answers, or looks successful when nothing was stored                                                | High   | High       | interview Q4; archive/2026-12-17-todays-pick review (F4); hot-spot dir `src/components/survey/` (4 commits/30d)                                                                   |
+| 4   | Today's picks are wrong: they do not match the day's label, ignore a survey edit, change on reload, or repeat yesterday's pick            | Medium | High       | interview Q3, Q4; PRD §Guardrails, US-01; archive/2026-12-17-todays-pick review (F1, F7); hot-spot dir `src/lib/services/` (4 commits/30d)                                        |
+| 5   | Abuse: a signed-in person reads or changes another person's answers or picks                                                              | High   | Medium     | PRD §Access Control; roadmap F-01; upcoming slices that store personal data (roadmap S-03 to S-06)                                                                                |
+| 6   | Abuse: a person bypasses the form and stores answers that cannot produce a valid week                                                     | Medium | Medium     | PRD FR-003; archive/2026-09-28-training-survey plan; roadmap S-03 note on owner-editable rows                                                                                     |
+| 7   | A person who forgot their password cannot get back in, or the session from the emailed link stays visible in the address bar              | High   | Medium     | the owner was locked out of production on 2026-12-20 (password-reset change); its known gap that the link's script was checked only by hand; roadmap S-10 will change these pages |
 
 ### Risk Response Guidance
 
-| Risk | What would prove protection                                                                                               | Must challenge                              | Context `/10x-research` must ground                                                                                       | Likely cheapest layer            | Anti-pattern to avoid                                             |
-| ---- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------- |
-| #1   | Every failure or missing-data case shows a clear message or a valid answer, never a blank or an unhandled error           | "No data" means "rest day"                  | How each failed or empty read reaches the page; which states are legitimate; the approved wording                         | unit + integration               | Happy-path-only; mocking away the failure being tested            |
-| #2   | Migrations missing from production are caught before the code that needs them is released                                 | Green CI means production has the schema    | Release order; what can read production's migration state without giving a pipeline new credentials; human-approval rules | release check                    | Checking only a freshly reset local database                      |
-| #3   | Saved answers read back unchanged, unsupplied answers are not silently erased, and a failed save is reported as a failure | A redirect means the answers were saved     | Which answers a save writes; how absent values behave; what a failed or zero-row write returns                            | integration                      | Asserting only the redirect                                       |
-| #4   | Picks stay the same on reload, rebuild exactly when they should, match the day's label, and exclude yesterday's pick      | A stable reload means the picks are correct | The rules for creating, keeping and rebuilding; the local-day boundary; ordering and race guarantees; the spec's fixtures | unit                             | Implementation mirror: expected values copied from current output |
-| #5   | Person B can neither read nor change person A's data, for every personal table and operation                              | Being signed in means being allowed         | Every personal table, its permitted operations, and what the existing isolation check already proves                      | integration (extend `rls-check`) | Single-user tests; treating an empty result as proof of denial    |
-| #6   | Invalid direct submissions are refused and the stored answers stay unchanged                                              | Browser validation is enough                | Server and database rules compared with the survey spec; what an owner can write outside the form                         | unit + integration               | Using the form's own validation as the expected result            |
+| Risk | What would prove protection                                                                                                       | Must challenge                                        | Context `/10x-research` must ground                                                                                       | Likely cheapest layer                     | Anti-pattern to avoid                                             |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| #1   | Every failure or missing-data case shows a clear message or a valid answer, never a blank or an unhandled error                   | "No data" means "rest day"                            | How each failed or empty read reaches the page; which states are legitimate; the approved wording                         | unit + integration                        | Happy-path-only; mocking away the failure being tested            |
+| #2   | Migrations missing from production are caught before the code that needs them is released                                         | Green CI means production has the schema              | Release order; what can read production's migration state without giving a pipeline new credentials; human-approval rules | release check                             | Checking only a freshly reset local database                      |
+| #3   | Saved answers read back unchanged, unsupplied answers are not silently erased, and a failed save is reported as a failure         | A redirect means the answers were saved               | Which answers a save writes; how absent values behave; what a failed or zero-row write returns                            | integration                               | Asserting only the redirect                                       |
+| #4   | Picks stay the same on reload, rebuild exactly when they should, match the day's label, and exclude yesterday's pick              | A stable reload means the picks are correct           | The rules for creating, keeping and rebuilding; the local-day boundary; ordering and race guarantees; the spec's fixtures | unit                                      | Implementation mirror: expected values copied from current output |
+| #5   | Person B can neither read nor change person A's data, for every personal table and operation                                      | Being signed in means being allowed                   | Every personal table, its permitted operations, and what the existing isolation check already proves                      | integration (extend `rls-check`)          | Single-user tests; treating an empty result as proof of denial    |
+| #6   | Invalid direct submissions are refused and the stored answers stay unchanged                                                      | Browser validation is enough                          | Server and database rules compared with the survey spec; what an owner can write outside the form                         | unit + integration                        | Using the form's own validation as the expected result            |
+| #7   | The emailed link leads to a new password that signs in, nothing of the session stays in the address, and a used link is explained | A passing HTTP test means the link works in a browser | What the link carries, what reads it, and which step only a browser performs                                              | e2e, with endpoint tests for the failures | Posting the session by hand, which skips the script being tested  |
 
 ## 3. Phased Rollout
 
@@ -90,7 +92,7 @@ and the coaching-week fixtures.
 | mutation      | Stryker, `npm run mutation`                                 | 10.2.0               | Selective review of the modules that decide and record a session, not a gate. When to run it and how to judge a surviving fault: `AGENTS.md`, "Mutation testing"; checked: 2026-12-20                      |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
-| e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                                                                                       |
+| e2e           | Playwright, `npm run e2e`, Chromium only                    | 1.66.1               | For what only a browser runs in risks #3, #4 and #7. How to add a walk: §6.8; setup: `test-stack.md`; checked: 2026-12-20                                                                                  |
 | accessibility | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                                                                                        |
 | AI-native     | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                                                                                      |
 
@@ -107,14 +109,15 @@ The full set of gates that must pass before a change reaches production.
 "Required after §3 Phase N" means the gate is enforced once that rollout
 phase lands; before that, the gate is planned.
 
-| Gate                               | Where                                                                                         | Required?   | Catches                                       |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------- | --------------------------------------------- |
-| lint + typecheck                   | local + CI + deploy build                                                                     | required    | syntactic / type drift                        |
-| unit tests                         | local + CI + deploy build                                                                     | required    | logic regressions                             |
-| isolation, catalogue and smoke     | CI; the ruleset on `main` refuses a commit without it                                         | required    | data leaks, coverage gaps, broken auth flow   |
-| migration state check              | live: before a local push to `main` or a manual deploy; against the record: CI + deploy build | required    | code released ahead of its schema             |
-| tests block the production release | the ruleset on `main` (`ci`) and the deploy build                                             | required    | failing tests reaching production             |
-| post-edit hook                     | local (Claude Code, after Edit and Write)                                                     | recommended | regressions at edit time; not a CI substitute |
+| Gate                               | Where                                                                                         | Required?   | Catches                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------- |
+| lint + typecheck                   | local + CI + deploy build                                                                     | required    | syntactic / type drift                            |
+| unit tests                         | local + CI + deploy build                                                                     | required    | logic regressions                                 |
+| isolation, catalogue and smoke     | CI; the ruleset on `main` refuses a commit without it                                         | required    | data leaks, coverage gaps, broken auth flow       |
+| browser walks                      | CI, in the `smoke` job; the ruleset on `main` refuses a commit without it                     | required    | faults in forms, client scripts and the time zone |
+| migration state check              | live: before a local push to `main` or a manual deploy; against the record: CI + deploy build | required    | code released ahead of its schema                 |
+| tests block the production release | the ruleset on `main` (`ci`) and the deploy build                                             | required    | failing tests reaching production                 |
+| post-edit hook                     | local (Claude Code, after Edit and Write)                                                     | recommended | regressions at edit time; not a CI substitute     |
 
 CI, the Cloudflare deploy build and `npm run deploy` run the same script, `npm run release-build`.
 Two gates are set outside git: the build command in Cloudflare and the ruleset on GitHub. How to
@@ -486,8 +489,6 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - Known gaps:
   - Supabase's default link is used up when it is first opened, so an email scanner can spend it. The
     person then sees that the link was already used and asks for another.
-  - The script that reads the session from the address was checked by hand in a browser. `smoke`
-    sends the same form without it.
   - Nothing tests the hosted template, SMTP or Site URL. After changing one, reset a password in
     production by hand.
   - An email that cannot be sent to an existing account is only logged. Telling the person would
@@ -581,6 +582,21 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - The recommendation for six sessions in a week is covered only by the engine's tests, because
     `getToday` always finds the run of training days first.
 
+**Browser walks** (2026-12-20, `browser-test-foundation`, roadmap F-04)
+
+- `main-path.spec.ts` proves that what a person ticks in the survey is what is saved, and that the browser's
+  time zone decides today's answer. Before this, `smoke` sent no time zone, so nothing covered it.
+- `password-reset.spec.ts` opens the real link from the email. Closes the gap of the password reset change.
+- `early-typing.spec.ts` protects a fix made on the way: the sign-in, sign-up and password forms reported
+  text typed before they were ready as missing.
+- Each walk was seen to fail with the fault it protects against.
+- Known gaps:
+  - Chromium on a desktop screen only. Roadmap S-08 decides about phones.
+  - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
+  - Own workouts, unplanned days and session answers have no walk. `smoke` covers them without a browser.
+  - A run that crosses midnight in the test's time zone can fail: repeat it.
+  - The walks find elements by the text a person reads, so a change of wording must update them too.
+
 ### 6.7 Adding a check that must block a release
 
 | The check needs | Where to add it                                         | Reference                      |
@@ -597,6 +613,33 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
    Then try to push that commit to `main`: GitHub must refuse it. Break only a test or a check, never
    app code, and ask before the push to `main`.
 
+### 6.8 Adding a browser walk
+
+Only for something that a cheaper test cannot show: code that runs in the browser (a form's behaviour, a client
+script, the time zone) or a journey whose steps depend on it. A rule belongs in a unit test (§6.1), a save in an
+endpoint test and `smoke` (§6.5). One walk per risk, not per page.
+
+- **Location and naming**: `tests/e2e/<journey>.spec.ts`, one test per file. Its header names the risk from §2.
+- **Reference test**: `tests/e2e/main-path.spec.ts`. With an email: `tests/e2e/password-reset.spec.ts`.
+- **Helpers**: `account`, `signIn`, `openPage` and `waitUntilInteractive` in `tests/e2e/support/test.ts`;
+  `readResetLink` in `tests/e2e/support/mailbox.ts`.
+- **Run**: `npm run e2e`, or `npm run e2e -- <part of the file name>` for one walk. Setup: `README.md`, "Browser tests".
+
+1. Import `test` from `./support/test` and use `account`. It is a new person for each test, so walks can run in any
+   order and at the same time. Accounts stay in the local database until `npm run db:reset`.
+2. Find elements by role and by the text a person reads, never by class, position or test id. The redesign changes
+   how pages look, and a walk must survive that.
+3. After opening a page with a form, call `waitUntilInteractive`: ticks made earlier are lost. Never wait for a fixed time.
+4. Check what the person ends up with, such as the saved answers after opening the page again. A heading or an
+   address alone is there even when the save failed.
+5. If "today" matters, run the browser in a time zone where the date differs from the app's fallback, as
+   `main-path.spec.ts` does. Otherwise a lost time zone goes unnoticed.
+6. Run the walk twice. Then break the code it protects, see it fail for the right reason, and restore the code.
+   Playwright rebuilds the app on every run.
+
+A failing walk is a signal. If the wording or a label changed on purpose, update the walk. If the behaviour changed,
+find out why before touching the test.
+
 ## 7. What We Deliberately Don't Test
 
 Exclusions agreed during the rollout (Phase 2 interview, Q5). Future
@@ -608,8 +651,8 @@ contributors should respect these unless the underlying assumption changes.
 
 ## 8. Freshness Ledger
 
-- Strategy (§1–§5) last reviewed: 2026-12-18
-- Stack versions last verified: 2026-12-18
+- Strategy (§1–§5) last reviewed: 2026-12-18; risk #7 and the browser walks added on 2026-12-20
+- Stack versions last verified: 2026-12-18; Playwright on 2026-12-20
 - AI-native tool references last verified: 2026-12-18
 
 Refresh (`/10x-test-plan --refresh`) when:
