@@ -48,7 +48,7 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 | ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status   |
 | ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | -------- |
-| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | ready    |
+| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | planning |
 | F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done     |
 | S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | ready    |
 | S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed |
@@ -92,7 +92,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - The test plan says that no current risk needs a browser test. Which risks justify one now? — Owner: user. Block: no; settle it while planning this item, and update the test plan with it.
 - **Risk:** After `F-05` and before the redesign, so that the whole redesign is protected. Kept to one walk; every slice after it adds a walk for what it changes. Tests tied to colours or layout would break during the redesign, so they must follow what a person reads and presses. They also make each release slower.
-- **Status:** ready
+- **Status:** planning
 
 ### F-05: The tests of the coaching rules are themselves tested
 
