@@ -1,0 +1,21 @@
+context/changes/mutation-testing-baseline/change.md
+  s_9380b70b4d163c::t_37e06a4a557379 1-13
+context/changes/mutation-testing-baseline/research.md
+  s_9380b70b4d163c::t_4032dcfdbf9f89 1-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6856436a737b025413d635368d380d6d1301c4b9",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
