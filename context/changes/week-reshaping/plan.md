@@ -594,12 +594,12 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 #### Automated
 
-- [ ] 6.1 `npm run migration-check` passes after the production push
-- [ ] 6.2 `npm run release-build` passes, including the migration record check
-- [ ] 6.3 CI jobs `ci` and `smoke` pass for the release commit
+- [x] 6.1 `npm run migration-check` passes after the production push — 898939a
+- [x] 6.2 `npm run release-build` passes, including the migration record check — 898939a
+- [x] 6.3 CI jobs `ci` and `smoke` pass for the release commit — 898939a
 
 #### Manual
 
-- [ ] 6.4 The user approves and runs `npm run db:push`
-- [ ] 6.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds
+- [x] 6.4 The user approves and runs `npm run db:push` — 898939a
+- [x] 6.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds — 898939a
 - [ ] 6.6 In production, a person logs a workout, sees a later or current day change, and finds the same plan after a reload
