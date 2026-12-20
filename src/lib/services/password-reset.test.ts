@@ -1,4 +1,4 @@
-import { AuthApiError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
+import { AuthApiError, type AuthError, AuthRetryableFetchError, AuthUnknownError } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import { emailError, failedForAnyAddress, isRecoverySession, newPasswordErrors } from "@/lib/services/password-reset";
 
@@ -61,7 +61,7 @@ it.each([
 });
 
 describe("a failed request may be reported only if it cannot depend on the address", () => {
-  it.each([
+  it.each<[string, AuthError, boolean]>([
     ["no response", new AuthRetryableFetchError("x", 0), true],
     ["502", new AuthRetryableFetchError("x", 502), true],
     ["503", new AuthRetryableFetchError("x", 503), true],
