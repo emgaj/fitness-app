@@ -1,0 +1,35 @@
+context/changes/unplanned-day-paths/change.md
+  s_9380b70b4d163c::t_e01d942420cdf4 1-12
+context/changes/unplanned-day-paths/plan-brief.md
+  s_9380b70b4d163c::t_8dd600e6c61acb 1-74
+context/foundation/coaching-week-fixtures.json
+  s_9380b70b4d163c::t_af993ca734dfb8 2
+context/foundation/coaching-week-spec.md
+  s_9380b70b4d163c::t_dbe1ca34934594 4,94-95,117,231-242,280-281,284-292,371-376
+context/foundation/roadmap.md
+  s_9380b70b4d163c::t_1e644ef617cfd9 42-52,196
+scripts/week-check.mjs
+  s_9380b70b4d163c::t_50ecbe7d1bbe18 39
+src/lib/services/coaching-week.test.ts
+  s_9380b70b4d163c::t_90a30354f2ebea 6,35-36,56-59,61-74,188-190,193,198-199,201-203,208-232,243-247,348-486,502
+src/lib/services/coaching-week.ts
+  s_9380b70b4d163c::t_b8a220267add46 6,27-28,50,137-141,153-154,156-159,172-182,189-192,211,215,232-244,262,265,267,288,292,310,319-324,327-328,330-337,347-348,350-355,362-426
+context/changes/unplanned-day-paths/plan.md
+  s_9380b70b4d163c::t_bd34518777adaf 1-533
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b9abd28445b17808a41f181b22f4b646f0ecead5",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
