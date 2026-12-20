@@ -50,7 +50,7 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 | ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | -------- |
 | F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | done     |
 | F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done     |
-| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | ready    |
+| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | planning |
 | S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed |
 | S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed |
 | S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed |
@@ -123,7 +123,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - What does the home page say? Every line needs approval. — Owner: user. Block: no.
   - What does a signed-in person see when they open the home page? — Owner: user. Block: no.
 - **Risk:** The first visible change, after the tests. Every later slice reuses the colours, type and components settled here; a style changed after `S-08` would be paid for twice. It sets up only what the home page needs. Also removes the starter's name from tab titles and the Polish configuration message from an English app.
-- **Status:** ready
+- **Status:** planning
 
 ### S-08: Today's answer is clear at a glance
 
