@@ -1,10 +1,10 @@
 ---
 change_id: browser-test-foundation
 title: Check the main path in a real browser before every release
-status: impl_reviewed
+status: archived
 created: 2026-12-20
 updated: 2026-12-20
-archived_at: null
+archived_at: 2026-12-20T18:59:00Z
 ---
 
 ## Notes
