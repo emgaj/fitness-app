@@ -548,26 +548,26 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 #### Automated
 
-- [x] 3.1 `npm test` passes, including the endpoint and session-question tests
-- [x] 3.2 `npm run lint` passes with the endpoint
-- [x] 3.3 `npx astro check` reports no errors in the endpoint
+- [x] 3.1 `npm test` passes, including the endpoint and session-question tests — fb41b3b
+- [x] 3.2 `npm run lint` passes with the endpoint — fb41b3b
+- [x] 3.3 `npx astro check` reports no errors in the endpoint — fb41b3b
 
 #### Manual
 
-- [x] 3.4 Removing the window check from the endpoint makes a test fail, then restore it
+- [x] 3.4 Removing the window check from the endpoint makes a test fail, then restore it — fb41b3b
 
 ### Phase 4: Dashboard data
 
 #### Automated
 
-- [ ] 4.1 `npm test` passes, including the reshaping, rest and unreadable-past tests
-- [ ] 4.2 `npm run lint` passes with the dashboard data
-- [ ] 4.3 `npx astro check` reports no errors in the dashboard data
-- [ ] 4.4 `npm run week-check` still passes
+- [x] 4.1 `npm test` passes, including the reshaping, rest and unreadable-past tests
+- [x] 4.2 `npm run lint` passes with the dashboard data
+- [x] 4.3 `npx astro check` reports no errors in the dashboard data
+- [x] 4.4 `npm run week-check` still passes
 
 #### Manual
 
-- [ ] 4.5 Passing an empty history to `weekPlan` inside `getToday` makes the reshaping tests fail, then restore it
+- [x] 4.5 Passing an empty history to `weekPlan` inside `getToday` makes the reshaping tests fail, then restore it
 
 ### Phase 5: Dashboard UI
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { catalogueToSlot } from "@/lib/services/coaching-week";
+import type { OwnWorkout } from "@/lib/services/own-workout";
 import { isIsoDate, localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
 import { WEEKDAY_ORDER, type PastDay, type PreviousSession, type TodayWeek, type Weekday } from "@/types";
 
@@ -10,7 +11,7 @@ import { WEEKDAY_ORDER, type PastDay, type PreviousSession, type TodayWeek, type
 // D4: a session can be answered from the next local day until this many days later.
 export const SESSION_LOOKBACK_DAYS = 6;
 
-export type ProposedDay = Pick<Tables<"day_proposals">, "local_date" | "type" | "intensity">;
+export type ProposedDay = Pick<Tables<"day_proposals">, "local_date" | "type" | "intensity" | "rest_reason">;
 export type StoredAnswer = Pick<Tables<"session_confirmations">, "local_date" | "happened">;
 
 // D1-D4: the latest proposed day before today, if it is recent enough. Whether it is already answered does not
@@ -33,20 +34,25 @@ export function askableDate(
 export interface PastSessionsInput {
   proposals: readonly ProposedDay[];
   answers: readonly StoredAnswer[];
-  ownWorkoutDates: readonly string[];
+  ownWorkouts: readonly OwnWorkout[];
+  // The plan for this week: what each day asks for now, with `null` for rest.
   week: TodayWeek;
   today: string;
   // The local date of `survey_completed_at`: the app does not know what was planned before it.
   surveyDate: string;
 }
 
-export function pastSessions({ proposals, answers, ownWorkoutDates, week, today, surveyDate }: PastSessionsInput): {
+export function pastSessions({ proposals, answers, ownWorkouts, week, today, surveyDate }: PastSessionsInput): {
   previous: PreviousSession | null;
   marks: Partial<Record<Weekday, PastDay>>;
 } {
   const slotOn = new Map(proposals.map((proposal) => [proposal.local_date, catalogueToSlot(proposal)]));
+  const advisedRest = new Set(
+    proposals.filter((proposal) => proposal.rest_reason !== null).map((proposal) => proposal.local_date),
+  );
+  const ownSlotOn = new Map(ownWorkouts.map((workout) => [workout.local_date, catalogueToSlot(workout)]));
   const answerOn = new Map(answers.map((answer) => [answer.local_date, answer.happened]));
-  const askable = askableDate([...slotOn.keys()], ownWorkoutDates, today);
+  const askable = askableDate([...slotOn.keys()], [...ownSlotOn.keys()], today);
 
   const askableSlot = askable === null ? undefined : slotOn.get(askable);
   const previous =
@@ -59,7 +65,11 @@ export function pastSessions({ proposals, answers, ownWorkoutDates, week, today,
         }
       : null;
 
+  // "What each day of the strip shows" in context/changes/week-reshaping/plan.md: the first match wins.
   const pastDay = (date: string, weekday: Weekday): PastDay => {
+    const own = ownSlotOn.get(date);
+    if (own !== undefined) return { slot: own, mark: "done" };
+    if (advisedRest.has(date) && !answerOn.get(date)) return { slot: null, mark: null };
     const stored = slotOn.get(date);
     if (stored !== undefined) {
       const happened = answerOn.get(date);
@@ -76,24 +86,16 @@ export function pastSessions({ proposals, answers, ownWorkoutDates, week, today,
   for (const [index, weekday] of WEEKDAY_ORDER.slice(0, todayIndex).entries()) {
     marks[weekday] = pastDay(shiftDate(today, index - todayIndex), weekday);
   }
+  const ownToday = ownSlotOn.get(today);
+  if (ownToday !== undefined) marks[weekdayOf(today)] = { slot: ownToday, mark: "done" };
 
   return { previous, marks };
 }
 
-export function readRecentProposals(supabase: SupabaseClient<Database>, userId: string, today: string) {
+function readRecentProposals(supabase: SupabaseClient<Database>, userId: string, today: string) {
   return supabase
     .from("day_proposals")
-    .select("local_date, type, intensity")
-    .eq("user_id", userId)
-    .gte("local_date", shiftDate(today, -SESSION_LOOKBACK_DAYS))
-    .lt("local_date", today);
-}
-
-// A request of its own, never embedded in the proposals read: a failure here must not take today's answer away.
-export function readRecentAnswers(supabase: SupabaseClient<Database>, userId: string, today: string) {
-  return supabase
-    .from("session_confirmations")
-    .select("local_date, happened")
+    .select("local_date")
     .eq("user_id", userId)
     .gte("local_date", shiftDate(today, -SESSION_LOOKBACK_DAYS))
     .lt("local_date", today);

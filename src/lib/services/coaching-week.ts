@@ -19,10 +19,6 @@ export type WeekTemplateAnswers = Pick<
 
 export type CatalogueSlot = Pick<CatalogueVideo, "type" | "intensity">;
 
-// The dashboard still uses this fixed week. It is replaced by progressionWeek in phase 4 of
-// context/changes/week-reshaping/plan.md.
-export const PROGRESSION_WEEK = 1;
-
 const SLOT_TYPES: readonly SlotType[] = ["C", "S"];
 const REGULAR_EXPERIENCE: readonly SurveyExperience[] = ["regular_under_6m", "regular_6m_plus"];
 
@@ -128,6 +124,10 @@ export function progressionWeek(sessionDates: readonly string[], today: string):
 }
 
 export type RestReason = "off_plan_run_intense" | "off_plan_run_long";
+
+export function isRestReason(value: string | null): value is RestReason {
+  return value === "off_plan_run_intense" || value === "off_plan_run_long";
+}
 
 export type DayAnswer = { kind: "session"; slot: Slot } | { kind: "rest"; reason: RestReason; offer: "C-L" };
 

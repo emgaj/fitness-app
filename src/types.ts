@@ -1,5 +1,5 @@
 import { Constants, type Enums, type Tables } from "@/db/database.types";
-import type { Slot, WeekSlot } from "@/lib/services/coaching-week";
+import type { RestReason, Slot, WeekSlot } from "@/lib/services/coaching-week";
 
 type Profile = Tables<"profiles">;
 
@@ -66,6 +66,7 @@ export interface TodayProposal {
   trainer_display_name: string;
 }
 
+// What each day of the current week asks for, after reshaping. `null` is rest.
 export type TodayWeek = Record<Weekday, WeekSlot>;
 
 // The one earlier session the dashboard asks about. `happened` is `null` until it is answered.
@@ -76,33 +77,44 @@ export interface PreviousSession {
   happened: boolean | null;
 }
 
-// A day before today in the current Mon-Sun week. `slot` is `null` on a rest day.
+// What a day of the current Mon-Sun week held. `slot` is `null` on a rest day.
 export interface PastDay {
   slot: Slot | null;
   mark: "done" | "no_session" | null;
 }
 
 export type PastSessions =
-  // `marks` has an entry for every day of the current week before today, and for no other day.
+  // `marks` has an entry for every day of the current week before today, for today once a workout is logged, and
+  // for no other day.
   | { kind: "loaded"; previous: PreviousSession | null; marks: Partial<Record<Weekday, PastDay>> }
   | { kind: "unavailable" };
+
+export interface NextSession {
+  weekday: Weekday;
+  slot: Slot;
+}
+
+// When `past` is unavailable, the app cannot know what the week looks like now: `week` and `next` are then `null`,
+// and a training day shows its stored row.
+interface TodayBase {
+  date: string;
+  week: TodayWeek | null;
+  past: PastSessions;
+}
 
 export type TodayResult =
   | { kind: "survey_incomplete" }
   | { kind: "error" }
-  | {
+  | (TodayBase & {
       kind: "training_day";
-      date: string;
       slot: Slot;
+      // Today's slot differs from the usual plan, because of what was recorded. False when `past` is unavailable.
+      adjusted: boolean;
       pick: TodayProposal;
       alternatives: TodayProposal[];
-      week: TodayWeek;
-      past: PastSessions;
-    }
-  | {
-      kind: "rest_day";
-      date: string;
-      next: { weekday: Weekday; slot: Slot };
-      week: TodayWeek;
-      past: PastSessions;
-    };
+    })
+  // A training day on which the rules advise rest, with one to three light videos on offer.
+  | (TodayBase & { kind: "advised_rest"; reason: RestReason; videos: TodayProposal[] })
+  // The person logged a workout for today, on any day.
+  | (TodayBase & { kind: "logged"; slot: Slot; next: NextSession | null })
+  | (TodayBase & { kind: "rest_day"; next: NextSession | null });

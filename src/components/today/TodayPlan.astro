@@ -39,9 +39,10 @@ const { today } = Astro.props;
     <div class="mt-4 rounded-xl border border-white/10 bg-white/5 p-5">
       <h3 class="text-lg font-semibold text-white">Rest day</h3>
       <p class="mt-1 text-sm text-blue-100/80">
-        {`Today isn't one of your training days. Next up: ${WEEKDAY_NAMES[today.next.weekday]} — ${slotLine(today.next.slot)}.`}
+        Today isn't one of your training days.
+        {today.next && `Next up: ${WEEKDAY_NAMES[today.next.weekday]} — ${slotLine(today.next.slot)}.`}
       </p>
     </div>
   )}
-  <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />
+  {today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
 </section>

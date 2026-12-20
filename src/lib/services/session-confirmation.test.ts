@@ -27,14 +27,19 @@ const WEEK: TodayWeek = {
   sun: null,
 };
 
-const proposed = (local_date: string, slot: Slot): ProposedDay => ({ local_date, ...slotToCatalogue(slot) });
+const proposed = (local_date: string, slot: Slot, rest_reason: string | null = null): ProposedDay => ({
+  local_date,
+  ...slotToCatalogue(slot),
+  rest_reason,
+});
+const own = (local_date: string, slot: Slot) => ({ local_date, ...slotToCatalogue(slot) });
 
 // Wednesday, nothing opened yet, and a survey from before this week.
 const past = (changes: Partial<PastSessionsInput> = {}) =>
   pastSessions({
     proposals: [],
     answers: [],
-    ownWorkoutDates: [],
+    ownWorkouts: [],
     week: WEEK,
     today: WEDNESDAY,
     surveyDate: "2026-12-01",
@@ -91,7 +96,7 @@ describe("the previous session", () => {
 
   it("is empty when that day has an own workout, even if it was answered", () => {
     const answers = [{ local_date: TUESDAY, happened: true }];
-    expect(past({ proposals, answers, ownWorkoutDates: [TUESDAY] }).previous).toBeNull();
+    expect(past({ proposals, answers, ownWorkouts: [own(TUESDAY, "C-L")] }).previous).toBeNull();
   });
 
   it("D3: is empty when only today is stored", () => {
@@ -147,6 +152,34 @@ describe("marks in the week strip", () => {
       week: { ...WEEK, mon: null },
       surveyDate: WEDNESDAY,
     });
+    expect(marks.mon).toEqual({ slot: "C-L", mark: "done" });
+  });
+
+  // "What each day of the strip shows" in context/changes/week-reshaping/plan.md.
+  it.each([
+    ["an opened day", [monday], []],
+    ["a day answered no", [monday], [{ local_date: MONDAY, happened: false }]],
+    ["a day that was not opened", [], []],
+  ])("an own workout on %s: the logged slot, Done", (_, proposals, answers) => {
+    const { marks } = past({ proposals, answers, ownWorkouts: [own(MONDAY, "S-M")] });
+    expect(marks.mon).toEqual({ slot: "S-M", mark: "done" });
+  });
+
+  it("an own workout today: the logged slot, Done", () => {
+    expect(past({ ownWorkouts: [own(WEDNESDAY, "S-L")] }).marks.wed).toEqual({ slot: "S-L", mark: "done" });
+  });
+
+  const rest = proposed(MONDAY, "C-L", "off_plan_run_long");
+
+  it.each([
+    ["not answered", []],
+    ["answered no", [{ local_date: MONDAY, happened: false }]],
+  ])("advised rest, %s: Rest without a mark", (_, answers) => {
+    expect(past({ proposals: [rest], answers }).marks.mon).toEqual({ slot: null, mark: null });
+  });
+
+  it("advised rest, but the light session was done: Done", () => {
+    const { marks } = past({ proposals: [rest], answers: [{ local_date: MONDAY, happened: true }] });
     expect(marks.mon).toEqual({ slot: "C-L", mark: "done" });
   });
 

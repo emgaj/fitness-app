@@ -39,6 +39,7 @@ const row = (local_date: string, pick: string, alt1: string | null, alt2: string
   local_date,
   type: "cardio",
   intensity: "moderate",
+  rest_reason: null,
   pick_video_id: pick,
   alt_1_video_id: alt1,
   alt_2_video_id: alt2,
@@ -178,6 +179,7 @@ describe("today's row: create, rebuild or keep", () => {
       todayRow: freshRow,
       surveyCompletedAt: "2026-12-10T08:00:00+00:00",
       todaySlot: { type: "cardio", intensity: "moderate" },
+      restReason: null,
       videosById: catalogue(stored("v1"), stored("v2"), stored("v3")),
       ...overrides,
     });
@@ -211,6 +213,20 @@ describe("today's row: create, rebuild or keep", () => {
 
   it("F1: rebuilds when the stored intensity differs from today's slot", () => {
     expect(action({ todayRow: { ...freshRow, intensity: "intense" } })).toBe("rebuild");
+  });
+
+  // The slot and the videos can be the same on a light training day and on a day that advises rest.
+  it("keeps a row stored for the same rest reason", () => {
+    const todayRow = { ...freshRow, rest_reason: "off_plan_run_long" };
+    expect(action({ todayRow, restReason: "off_plan_run_long" })).toBe("keep");
+  });
+
+  it.each<[string, DayProposalRow["rest_reason"], TodayRowActionInput["restReason"]]>([
+    ["rest is advised now", null, "off_plan_run_long"],
+    ["rest is no longer advised", "off_plan_run_long", null],
+    ["the reason is another one", "off_plan_run_long", "off_plan_run_intense"],
+  ])("rebuilds when %s", (_, rest_reason, restReason) => {
+    expect(action({ todayRow: { ...freshRow, rest_reason }, restReason })).toBe("rebuild");
   });
 
   describe.each([
