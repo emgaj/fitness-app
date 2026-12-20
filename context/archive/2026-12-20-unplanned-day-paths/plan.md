@@ -530,4 +530,4 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 - [x] 6.5 The user approves and runs `npm run db:push` — fa9ade3
 - [x] 6.6 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds — fa9ade3
-- [ ] 6.7 In production, a person chooses a path on an unplanned day, finds it after a reload, and undoes it
+- [x] 6.7 In production, a person chooses a path on an unplanned day, finds it after a reload, and undoes it
