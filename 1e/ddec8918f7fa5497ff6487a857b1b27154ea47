@@ -1,0 +1,27 @@
+src/components/today/DayPaths.astro
+  s_9380b70b4d163c::t_89384db698601e 1-85
+src/components/today/PathCard.astro
+  s_9380b70b4d163c::t_3357612532313f 1-52
+src/components/today/TodayPlan.astro
+  s_9380b70b4d163c::t_ef2a1315510bd2 2,7,9,26,43-57,84-93
+src/lib/copy.ts
+  s_9380b70b4d163c::t_9aab69e28e47e5 1-9,95-118,131-155
+context/changes/unplanned-day-paths/plan.md
+  s_9380b70b4d163c::t_80c897c05648bb 500-501,505,511-512,516-518
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1eddec8918f7fa5497ff6487a857b1b27154ea47",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
