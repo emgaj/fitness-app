@@ -1,0 +1,14 @@
+tests/e2e/main-path.spec.ts
+  h_50d61525cc9d50 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d39718169bb75f725f3de77a4130c9e065110a51",
+  "prompts": {},
+  "humans": {
+    "h_50d61525cc9d50": {
+      "author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
