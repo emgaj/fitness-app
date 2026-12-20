@@ -1,0 +1,21 @@
+context/changes/home-page-and-visual-style/change.md
+  s_0ef364abb8a246::t_f43bbc615e37ff 4
+context/changes/home-page-and-visual-style/plan.md
+  s_0ef364abb8a246::t_25c3b603bfae0d 341-344,348
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0172d25794c0c5c93b0394e2807647e93966e9d9",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
