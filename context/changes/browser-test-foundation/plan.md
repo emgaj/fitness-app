@@ -354,12 +354,12 @@ None. To undo the gate, remove the two CI steps; the ruleset needs no change.
 
 #### Automated
 
-- [ ] 4.1 The release build passes
-- [ ] 4.2 CI's `ci` and `smoke` jobs pass on the pushed branch, with the walks in `smoke`
-- [ ] 4.3 Formatting passes for the changed documents
+- [x] 4.1 The release build passes — be40757
+- [x] 4.2 CI's `ci` and `smoke` jobs pass on the pushed branch, with the walks in `smoke` — be40757
+- [x] 4.3 Formatting passes for the changed documents — be40757
 
 #### Manual
 
-- [ ] 4.4 A throwaway branch with a deliberately failing walk turns `smoke` red, and the branch is deleted
-- [ ] 4.5 The added time in the `smoke` job is measured and recorded in §6.6
+- [x] 4.4 A throwaway branch with a deliberately failing walk turns `smoke` red, and the branch is deleted — be40757
+- [x] 4.5 The added time in the `smoke` job is measured and recorded in §6.6 — be40757
 - [ ] 4.6 The owner approves the push to `main`, and "Workers Builds: home-fit" succeeds

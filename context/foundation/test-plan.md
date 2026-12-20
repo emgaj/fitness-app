@@ -590,6 +590,9 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - `early-typing.spec.ts` protects a fix made on the way: the sign-in, sign-up and password forms reported
   text typed before they were ready as missing.
 - Each walk was seen to fail with the fault it protects against.
+- In CI the walks add about 25 seconds to the `smoke` job: 13 to install Chromium and 11 to build the app and run
+  them. The whole job took 151 seconds, against 120 in the last run before (one run each).
+- A branch with a deliberately failing walk turned `smoke` red, so `main` would refuse such a commit.
 - Known gaps:
   - Chromium on a desktop screen only. Roadmap S-08 decides about phones.
   - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
