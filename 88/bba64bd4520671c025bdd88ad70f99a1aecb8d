@@ -1,0 +1,21 @@
+context/archive/2026-12-20-unplanned-day-paths/change.md
+  s_9380b70b4d163c::t_44743b6463727e 4,7
+context/foundation/roadmap.md
+  s_9380b70b4d163c::t_e2e2b4f30bf1bb 42-52,196,251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "88bba64bd4520671c025bdd88ad70f99a1aecb8d",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
