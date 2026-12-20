@@ -507,7 +507,8 @@ async function undoPath() {
 }
 
 // Whether a move is offered depends on the weekday: on a Sunday the week has no later session. The step before this
-// one checks the explanation that then replaces the move.
+// one checks the explanation that then replaces the move. Run it after the extra session was undone: today can already
+// hold the "no" from the time zone steps, which would keep the source day planned, and that undo removes it.
 async function moveAndUndo() {
   const { forms, week } = await readPaths();
   if (!forms.move) return { status: 302, location: "/dashboard", problems: [] };

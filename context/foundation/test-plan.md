@@ -573,6 +573,9 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - After a move to an earlier time zone, today can already have an answer. After a "no", the source
     day is planned again while today still shows the chosen session.
   - An undo pressed after midnight is refused with the text for a late choice.
+  - An undo in an old tab removes whatever path is chosen for today, also one chosen later in another tab.
+  - A person who moves today's session away and then removes today's weekday from the survey still reads
+    that the session was moved.
   - The recommendation for six sessions in a week is covered only by the engine's tests, because
     `getToday` always finds the run of training days first.
 
