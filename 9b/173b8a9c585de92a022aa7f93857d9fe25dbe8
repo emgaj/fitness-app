@@ -1,0 +1,31 @@
+src/lib/copy.ts
+  s_9380b70b4d163c::t_92550c61e034af 77-81
+src/lib/services/day-path.test.ts
+  s_9380b70b4d163c::t_15da554bc59922 1-66
+src/lib/services/day-path.ts
+  s_9380b70b4d163c::t_88bb6d86b854d6 1-182
+src/lib/services/todays-pick.ts
+  s_9380b70b4d163c::t_fa3eff740c711f 158-159,212,381,405-426,445,457,510-511,522,531,559-568,574,577,591,593-597,603-605,611
+src/pages/api/_day-path.test.ts
+  s_9380b70b4d163c::t_3b1eae0fd9e764 1-653
+src/pages/api/day-path.ts
+  s_9380b70b4d163c::t_5ec224082984fd 1-54
+context/changes/unplanned-day-paths/plan.md
+  s_9380b70b4d163c::t_01b4b83c944c0a 489-490,494,500-501,505
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9b173b8a9c585de92a022aa7f93857d9fe25dbe8",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
