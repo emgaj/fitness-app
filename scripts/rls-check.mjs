@@ -4,7 +4,8 @@
 // Every table in src/db/database.types.ts must be classified in `tables` below; the classification drives the checks.
 // It also proves that the database refuses nested or repeated survey days, even in the person's own row,
 // that a day proposal cannot be written outside UTC yesterday to tomorrow, and that only a proposed day can be answered.
-// Own workouts are the one table whose owner may delete rows, so it also proves that nobody else can.
+// Owners may delete own workouts and day proposals with a chosen path, so it also proves that nobody else can,
+// and that a planned day proposal cannot be deleted at all.
 // A refusal alone is not trusted: after each attempt the owner reads their rows back and they must be identical.
 // Uses the publishable key only, so row-level security is active. Run against local Supabase:
 //   node --env-file=.env scripts/rls-check.mjs
@@ -48,6 +49,12 @@ const startedAt = Date.now();
 
 function utcDay(offset) {
   return new Date(startedAt + offset * 86_400_000).toISOString().slice(0, 10);
+}
+
+// 0 (today), or 1 (tomorrow) when today is that UTC weekday (0 is Sunday, 1 is Monday). For `moved_from` rules that
+// cannot be tried on every weekday; the day_proposals policies accept both days.
+function offsetAvoiding(weekday) {
+  return new Date(startedAt).getUTCDay() === weekday ? 1 : 0;
 }
 
 let failed = 0;
@@ -295,9 +302,13 @@ const tables = {
     ownerColumn: "user_id",
     conflictKey: ["user_id", "local_date"],
     ownerCanInsert: true,
+    // A chosen origin, so that only the ownership test can stop another person's delete: planned rows are never
+    // deletable. It is `one_off` because no `moved` row is valid on a Sunday.
     row: (ownerId) => ({
       user_id: ownerId,
       local_date: utcDay(0),
+      origin: "one_off",
+      moved_from: null,
       type: "cardio",
       intensity: "light",
       pick_video_id: seededVideoIds[0],
@@ -307,6 +318,8 @@ const tables = {
       generated_at: "2026-12-17T06:00:00.000Z",
     }),
     unusedKey: unusedDay,
+    // Leaves out `origin` and `moved_from`: B's stored row is built from these values, and the only other chosen origin
+    // is invalid on a Sunday. Policies guard whole rows, so the other columns show a change just as well.
     change: (row) => ({
       type: nextOf(["cardio", "strength"], row.type),
       intensity: nextOf(["light", "moderate", "intense"], row.intensity),
@@ -322,7 +335,7 @@ const tables = {
       upsert: "policy",
       update: "zeroRows",
       transfer: "policy",
-      delete: "permission",
+      delete: "zeroRows",
     },
   },
   session_confirmations: {
@@ -726,10 +739,29 @@ async function checkOwnDayProposals(user) {
   const row = tables.day_proposals.row(user.id);
   // day_proposals has no id column; alias user_id so the shared row helpers compare owners.
   const ownerSelect = "id:user_id";
+  const deleteDay = (local_date) =>
+    user.client
+      .from("day_proposals")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("local_date", local_date)
+      .select(`${ownerSelect}, local_date`);
 
+  async function expectNoProposal(name, local_date) {
+    const { data, error } = await user.client.from("day_proposals").select(ownerSelect).eq("local_date", local_date);
+    report(name, !error && data.length === 0, [
+      `expected no row for ${local_date}`,
+      `observed ${describeResult({ data, error })}`,
+    ]);
+  }
+
+  // Without the origin columns, as the Worker released before them writes it.
+  const plannedRow = Object.fromEntries(
+    Object.entries(row).filter(([column]) => !["origin", "moved_from"].includes(column)),
+  );
   expectRows(
     `${user.label} inserts ${user.label}'s own day proposal`,
-    await user.client.from("day_proposals").insert(row).select(ownerSelect),
+    await user.client.from("day_proposals").insert(plannedRow).select(ownerSelect),
     [user.id],
   );
 
@@ -750,15 +782,63 @@ async function checkOwnDayProposals(user) {
     [user.id],
   );
 
-  expectPermissionDenied(
-    `${user.label} cannot delete ${user.label}'s own day proposal`,
-    await user.client.from("day_proposals").delete().eq("user_id", user.id).select(ownerSelect),
-    "day_proposals",
+  const before = await readOwnerRows("day_proposals", user);
+  const stored = before.rows?.[0];
+  report(
+    `${user.label}'s day proposal without an origin is stored as planned`,
+    stored?.origin === "planned" && stored.moved_from === null,
+    [
+      "expected origin=planned and moved_from=null",
+      `observed ${before.problem ?? JSON.stringify(pick(stored, ["origin", "moved_from"]))}`,
+    ],
+  );
+
+  const plannedDelete = `${user.label} cannot delete ${user.label}'s own planned day proposal`;
+  expectZeroRowsByPolicy(plannedDelete, await deleteDay(row.local_date));
+  const after = await readOwnerRows("day_proposals", user);
+  const problem = before.problem ?? after.problem;
+  report(`${plannedDelete}: the stored row is unchanged`, !problem && isDeepStrictEqual(after.rows, before.rows), [
+    "expected the row to be identical to the one before the attempt",
+    `observed ${problem ?? describeDifference(before.rows, after.rows)}`,
+  ]);
+
+  expectRows(
+    `${user.label} turns ${user.label}'s own planned day proposal into an extra session`,
+    await user.client
+      .from("day_proposals")
+      .update({ origin: "one_off" })
+      .eq("user_id", user.id)
+      .eq("local_date", row.local_date)
+      .select(ownerSelect),
+    [user.id],
+  );
+  expectRows(`${user.label} deletes ${user.label}'s own extra session`, await deleteDay(row.local_date), [user.id]);
+  await expectNoProposal(`${user.label} has no day proposal after deleting the extra session`, row.local_date);
+
+  // A Sunday has no later day in its week, so a move is then stored for Monday.
+  const moveOffset = offsetAvoiding(0);
+  const move = { ...row, local_date: utcDay(moveOffset), origin: "moved", moved_from: utcDay(moveOffset + 1) };
+  expectRows(
+    `${user.label} inserts ${user.label}'s own moved session`,
+    await user.client.from("day_proposals").insert(move).select(ownerSelect),
+    [user.id],
+  );
+  expectRows(`${user.label} deletes ${user.label}'s own moved session`, await deleteDay(move.local_date), [user.id]);
+  await expectNoProposal(`${user.label} has no day proposal after deleting the moved session`, move.local_date);
+
+  // The checks that follow need a proposal for today. An upsert, so that a failed delete above does not fail this too.
+  expectRows(
+    `${user.label} stores today's day proposal again`,
+    await user.client
+      .from("day_proposals")
+      .upsert(row, { onConflict: tables.day_proposals.conflictKey.join(",") })
+      .select(ownerSelect),
+    [user.id],
   );
 }
 
-// The date window in the insert and update policies. Not covered: the USING condition that stops an update of a row
-// that is already old. Such a row cannot be created through the API, so review that condition by reading the migration.
+// The date window in the insert and update policies. Not covered: the USING conditions that stop an update or a delete of
+// a row that is already old. Such a row cannot be created through the API, so review them by reading the migrations.
 async function checkDayProposalFreeze(user) {
   const row = tables.day_proposals.row(user.id);
 
@@ -898,7 +978,8 @@ async function storeNeighbouringProposals(person) {
   );
 }
 
-// All attempts use today: outside the date window the policy would refuse them before the CHECK constraint runs.
+// All attempts use today or tomorrow: outside the date window the policy would refuse them before the CHECK constraint
+// runs. Each attempt breaks one constraint only, because the database names just one of those that fail.
 async function checkDayProposalConstraints(user) {
   expectCheckViolation(
     "day_proposals rejects an alternative equal to the pick",
@@ -942,6 +1023,45 @@ async function checkDayProposalConstraints(user) {
       .select("id:user_id"),
     "day_proposals_rest_reason_known",
   );
+
+  // Tomorrow replaces today on a weekday for which the attempt would break another rule or none.
+  const notSunday = offsetAvoiding(0);
+  const notMonday = offsetAvoiding(1);
+  for (const [name, values, constraintName] of [
+    ["an unknown origin", { origin: "own" }, "day_proposals_origin_known"],
+    ["a move without a source day", { origin: "moved" }, "day_proposals_moved_from_only_when_moved"],
+    [
+      "a source day without a move",
+      { local_date: utcDay(notSunday), moved_from: utcDay(notSunday + 1) },
+      "day_proposals_moved_from_only_when_moved",
+    ],
+    // Six days back and eight days ahead both have the next weekday, so only the distance is wrong.
+    [
+      "a source day that is earlier",
+      { local_date: utcDay(notSunday), origin: "moved", moved_from: utcDay(notSunday - 6) },
+      "day_proposals_moved_from_later_same_week",
+    ],
+    [
+      "a source day more than six days later",
+      { local_date: utcDay(notSunday), origin: "moved", moved_from: utcDay(notSunday + 8) },
+      "day_proposals_moved_from_later_same_week",
+    ],
+    // Six days ahead has the previous weekday, so the distance is allowed and only the week is wrong.
+    [
+      "a source day in the next week",
+      { local_date: utcDay(notMonday), origin: "moved", moved_from: utcDay(notMonday + 6) },
+      "day_proposals_moved_from_later_same_week",
+    ],
+  ]) {
+    expectCheckViolation(
+      `day_proposals rejects ${name}`,
+      await user.client
+        .from("day_proposals")
+        .insert({ ...tables.day_proposals.row(user.id), ...values })
+        .select("id:user_id"),
+      constraintName,
+    );
+  }
 }
 
 async function checkTimezone(user) {
@@ -1012,8 +1132,9 @@ function describeDifference(before, after) {
 // Every attempt `other` and `anon` can make against `owner`'s rows in one personal table. Each attempt reports two
 // assertions: "refusal" (it was refused in the expected way) and "owner read-back" (the owner's rows are identical
 // afterwards). Writes that should hit a policy do not ask for the row back: returning it also needs the SELECT
-// policy, which raises the same error and would hide a broken INSERT policy. A broken UPDATE policy stays hidden
-// while the SELECT policy holds, because every filtered update also needs SELECT (test-plan.md §6.6).
+// policy, which raises the same error and would hide a broken INSERT policy. A broken UPDATE or
+// DELETE policy stays hidden while the SELECT policy holds, because every filtered update or delete also needs SELECT
+// (test-plan.md §6.6). To see the delete assertion fail, weaken both policies.
 async function checkIsolation(table, other, owner) {
   const { ownerColumn, conflictKey, row, unusedKey, change, refusals } = tables[table];
   const direction = `${table}, ${other.label} to ${owner.label}`;

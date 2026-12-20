@@ -461,26 +461,26 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [x] 1.1 `npm run week-check` passes with spec version 4
-- [x] 1.2 `npx vitest run src/lib/services/coaching-week.test.ts` passes with no skipped fixture
-- [x] 1.3 `npx astro check` and `npm run lint` pass
+- [x] 1.1 `npm run week-check` passes with spec version 4 — b9abd28
+- [x] 1.2 `npx vitest run src/lib/services/coaching-week.test.ts` passes with no skipped fixture — b9abd28
+- [x] 1.3 `npx astro check` and `npm run lint` pass — b9abd28
 
 #### Manual
 
-- [x] 1.4 Breaking the release rule and the U4 preference, one at a time, makes a test fail; both are restored
+- [x] 1.4 Breaking the release rule and the U4 preference, one at a time, makes a test fail; both are restored — b9abd28
 
 ### Phase 2: Database
 
 #### Automated
 
-- [ ] 2.1 `npm run db:reset` applies every migration
-- [ ] 2.2 `npm run rls-check` passes
-- [ ] 2.3 `npm run catalogue-check` passes
-- [ ] 2.4 `npx astro check` and `npm test` pass with the regenerated types
+- [x] 2.1 `npm run db:reset` applies every migration
+- [x] 2.2 `npm run rls-check` passes
+- [x] 2.3 `npm run catalogue-check` passes
+- [x] 2.4 `npx astro check` and `npm test` pass with the regenerated types
 
 #### Manual
 
-- [ ] 2.5 Removing the owner condition and then the origin condition from the delete policy in local Studio makes `rls-check` fail each time; `npm run db:reset` restores it
+- [x] 2.5 Removing the owner condition and then the origin condition from the delete policy in local Studio makes `rls-check` fail each time; `npm run db:reset` restores it
 
 ### Phase 3: Dashboard data
 

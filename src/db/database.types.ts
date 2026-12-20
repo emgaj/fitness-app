@@ -36,6 +36,8 @@ export type Database = {
           generated_at: string;
           intensity: Database["public"]["Enums"]["workout_intensity"];
           local_date: string;
+          moved_from: string | null;
+          origin: string;
           pick_video_id: string;
           rest_reason: string | null;
           type: Database["public"]["Enums"]["workout_type"];
@@ -48,6 +50,8 @@ export type Database = {
           generated_at?: string;
           intensity: Database["public"]["Enums"]["workout_intensity"];
           local_date: string;
+          moved_from?: string | null;
+          origin?: string;
           pick_video_id: string;
           rest_reason?: string | null;
           type: Database["public"]["Enums"]["workout_type"];
@@ -60,6 +64,8 @@ export type Database = {
           generated_at?: string;
           intensity?: Database["public"]["Enums"]["workout_intensity"];
           local_date?: string;
+          moved_from?: string | null;
+          origin?: string;
           pick_video_id?: string;
           rest_reason?: string | null;
           type?: Database["public"]["Enums"]["workout_type"];
