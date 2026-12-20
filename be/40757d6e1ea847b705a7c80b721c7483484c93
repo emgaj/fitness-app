@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_8dedfa59e89226::t_c095fce2a62373 60-64
+AGENTS.md
+  s_8dedfa59e89226::t_22c22b5def9bbb 21,38-39,97
+README.md
+  s_8dedfa59e89226::t_6e257c5bb2e2aa 59,360-373,379
+context/foundation/test-plan.md
+  s_8dedfa59e89226::t_e23e142ddcb8d5 9,40-48,52-60,95,112-120,585-599,616-642,654-655
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "be40757d6e1ea847b705a7c80b721c7483484c93",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
