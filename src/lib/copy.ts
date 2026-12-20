@@ -1,5 +1,12 @@
-import { slotToCatalogue, type CatalogueSlot, type RestReason, type Slot } from "@/lib/services/coaching-week";
-import type { NextSession, Weekday } from "@/types";
+import {
+  slotToCatalogue,
+  type CatalogueSlot,
+  type MoveOffer,
+  type RestReason,
+  type Slot,
+  type UnplannedRestReason,
+} from "@/lib/services/coaching-week";
+import type { NextSession, TodayChoice, Weekday } from "@/types";
 
 // Approved display strings shared by the survey and the dashboard (context/changes/todays-pick/plan.md, Approved copy).
 
@@ -85,6 +92,30 @@ export const REST_REASONS: Record<RestReason, string> = {
   off_plan_run_long: "Four or more training days in a row. Take today to recover.",
 };
 
+// The paths on an unplanned day (approved in context/changes/unplanned-day-paths/plan.md).
+export const RECOMMENDED = "Recommended";
+export const OTHER_OPTIONS = "Other options";
+export const MOVE_BUTTON = "Move it to today";
+export const ONE_OFF_TITLE = "Do an extra session";
+export const ONE_OFF_BUTTON = "Choose extra session";
+export const REST_TITLE = "Rest today";
+export const REST_NOT_RECOMMENDED = "Your plan stays as it is.";
+export const UNDO_CHOICE_BUTTON = "Change my choice";
+
+// Why rest is recommended on an unplanned day (same plan).
+export const UNPLANNED_REST_REASONS: Record<UnplannedRestReason, string> = {
+  after_intense: "Yesterday's session was intense. Take today to recover.",
+  run_before_today: "You've trained at least three days in a row. Take today to recover.",
+  gate_week_recovery: "You trained yesterday and are still building up to regular training. Take today to recover.",
+  weekly_cap: "You already have at least six sessions this week. Take today to recover.",
+};
+
+// Why no session can be moved to today (same plan).
+export const MOVE_UNAVAILABLE_REASONS: Record<Extract<MoveOffer, { kind: "unavailable" }>["reason"], string> = {
+  none_left: "There's no later session to move this week.",
+  none_legal: "None of this week's later sessions is a good fit for today.",
+};
+
 export const TYPE_LABELS: Record<CatalogueSlot["type"], string> = { cardio: "Cardio", strength: "Strength" };
 export const INTENSITY_LABELS: Record<CatalogueSlot["intensity"], string> = {
   light: "Light",
@@ -95,6 +126,31 @@ export const INTENSITY_LABELS: Record<CatalogueSlot["intensity"], string> = {
 // `Next up: Friday — Cardio · moderate.`
 export function nextUp({ weekday, slot }: NextSession): string {
   return `Next up: ${WEEKDAY_NAMES[weekday]} — ${slotLine(slot)}.`;
+}
+
+// `You moved today's session to Friday.`
+export function movedAway(weekday: Weekday): string {
+  return `You moved today's session to ${WEEKDAY_NAMES[weekday]}.`;
+}
+
+// `Move Friday's session to today`
+export function moveTitle(weekday: Weekday): string {
+  return `Move ${WEEKDAY_NAMES[weekday]}'s session to today`;
+}
+
+// `Cardio · moderate. Friday becomes a rest day.`
+export function moveDetails({ weekday, slot }: NextSession): string {
+  return `${slotLine(slot)}. ${WEEKDAY_NAMES[weekday]} becomes a rest day.`;
+}
+
+// `Cardio · light. It doesn't use up a planned day.`
+export function oneOffDetails(slot: Slot): string {
+  return `${slotLine(slot)}. It doesn't use up a planned day.`;
+}
+
+// `Moved from Friday.` or `Extra session.`
+export function choiceLine(choice: TodayChoice): string {
+  return choice.path === "move" ? `Moved from ${WEEKDAY_NAMES[choice.weekday]}.` : "Extra session.";
 }
 
 // `Cardio · moderate`

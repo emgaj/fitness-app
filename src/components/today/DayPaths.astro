@@ -1,0 +1,85 @@
+---
+import PathCard from "@/components/today/PathCard.astro";
+import {
+  MOVE_BUTTON,
+  MOVE_UNAVAILABLE_REASONS,
+  moveDetails,
+  moveTitle,
+  ONE_OFF_BUTTON,
+  ONE_OFF_TITLE,
+  oneOffDetails,
+  OTHER_OPTIONS,
+  REST_NOT_RECOMMENDED,
+  REST_TITLE,
+  UNPLANNED_REST_REASONS,
+} from "@/lib/copy";
+import type { TodayPaths } from "@/types";
+
+// Plain forms and no island: choosing a path works without JavaScript.
+interface Props {
+  // The person's local date.
+  date: string;
+  paths: TodayPaths;
+}
+
+interface Option {
+  path: TodayPaths["highlight"]["path"];
+  title: string;
+  details: string;
+  form: { button: string; fields: Record<string, string> } | null;
+}
+
+const { date, paths } = Astro.props;
+const { highlight, move, oneOffSlot } = paths;
+
+// `/api/day-path` refuses a form with other fields than these.
+const moveOption: Option[] =
+  move.kind === "available"
+    ? [
+        {
+          path: "move",
+          title: moveTitle(move.weekday),
+          details: moveDetails(move),
+          form: {
+            button: MOVE_BUTTON,
+            fields: { action: "move", local_date: date, slot: move.slot, moved_from: move.from },
+          },
+        },
+      ]
+    : [];
+// In display order.
+const options: Option[] = [
+  ...moveOption,
+  {
+    path: "one_off",
+    title: ONE_OFF_TITLE,
+    details: oneOffDetails(oneOffSlot),
+    form: { button: ONE_OFF_BUTTON, fields: { action: "one_off", local_date: date, slot: oneOffSlot } },
+  },
+  {
+    path: "rest",
+    title: REST_TITLE,
+    details: highlight.path === "rest" ? UNPLANNED_REST_REASONS[highlight.reason] : REST_NOT_RECOMMENDED,
+    form: null,
+  },
+];
+const recommended = options.filter(({ path }) => path === highlight.path);
+const others = options.filter(({ path }) => path !== highlight.path);
+---
+
+{recommended.map(({ title, details, form }) => (
+  <div class="mt-4">
+    <PathCard title={title} details={details} form={form} recommended />
+  </div>
+))}
+<div class="mt-6">
+  <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">{OTHER_OPTIONS}</h3>
+  <ul class="flex flex-col gap-3">
+    {move.kind === "unavailable" && <li class="text-sm text-blue-100/80">{MOVE_UNAVAILABLE_REASONS[move.reason]}</li>}
+    {others.map(({ title, details, form }) => (
+      <li>
+        <PathCard title={title} details={details} form={form} />
+      </li>
+    ))}
+  </ul>
+</div>

@@ -497,25 +497,25 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [x] 4.1 `npm test` passes
-- [x] 4.2 `npx astro check` and `npm run lint` pass
+- [x] 4.1 `npm test` passes — 9b173b8
+- [x] 4.2 `npx astro check` and `npm run lint` pass — 9b173b8
 
 #### Manual
 
-- [x] 4.3 Against local Supabase, choosing and undoing changes only today's row, and a choice for tomorrow is refused
+- [x] 4.3 Against local Supabase, choosing and undoing changes only today's row, and a choice for tomorrow is refused — 9b173b8
 
 ### Phase 5: Dashboard UI
 
 #### Automated
 
-- [ ] 5.1 `npm run release-build` passes up to the migration record check, which stays red until Phase 6
-- [ ] 5.2 `npm run smoke` passes against a production preview and local Supabase
+- [x] 5.1 `npm run release-build` passes up to the migration record check, which stays red until Phase 6
+- [x] 5.2 `npm run smoke` passes against a production preview and local Supabase
 
 #### Manual
 
-- [ ] 5.3 Each recommendation and the state after choosing show the approved wording, on desktop and at phone width
-- [ ] 5.4 Choosing a move shows `Rest` on its source day, and undoing it brings the session back
-- [ ] 5.5 The paths, the choice and the undo work with the keyboard only and without JavaScript
+- [x] 5.3 Each recommendation and the state after choosing show the approved wording, on desktop and at phone width
+- [x] 5.4 Choosing a move shows `Rest` on its source day, and undoing it brings the session back
+- [x] 5.5 The paths, the choice and the undo work with the keyboard only and without JavaScript
 
 ### Phase 6: Release and handover
 

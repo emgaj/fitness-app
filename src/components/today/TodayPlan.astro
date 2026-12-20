@@ -1,10 +1,12 @@
 ---
+import DayPaths from "@/components/today/DayPaths.astro";
 import OwnWorkout from "@/components/today/OwnWorkout.astro";
 import PreviousSession from "@/components/today/PreviousSession.astro";
 import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
-import { nextUp, REST_REASONS, slotLine } from "@/lib/copy";
+import { choiceLine, movedAway, nextUp, REST_REASONS, slotLine, UNDO_CHOICE_BUTTON } from "@/lib/copy";
 import { weekdayOf } from "@/lib/services/local-date";
+import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
 
 interface Props {
@@ -21,6 +23,7 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
   {today.kind === "training_day" && (
     <>
       <p class="mt-1 text-blue-100/80">{slotLine(today.slot)}</p>
+      {today.choice && <p class="mt-1 text-sm text-blue-100/80">{choiceLine(today.choice)}</p>}
       {today.adjusted && <p class="mt-1 text-sm text-blue-100/80">Adjusted to your recent sessions.</p>}
       <div class="mt-4">
         <VideoCard video={today.pick} highlighted />
@@ -36,6 +39,21 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
             ))}
           </ul>
         </div>
+      )}
+      {today.choice && (
+        <form method="POST" action="/api/day-path" class="mt-6">
+          <input type="hidden" name="action" value="undo" />
+          <input type="hidden" name="local_date" value={today.date} />
+          <button
+            type="submit"
+            class:list={cn(
+              "rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+            )}
+          >
+            {UNDO_CHOICE_BUTTON}
+          </button>
+        </form>
       )}
     </>
   )}
@@ -63,13 +81,16 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
     </div>
   )}
   {today.kind === "rest_day" && (
-    <div class:list={cardClass}>
-      <h3 class="text-lg font-semibold text-white">Rest day</h3>
-      <p class="mt-1 text-sm text-blue-100/80">
-        Today isn't one of your training days.
-        {today.next && nextUp(today.next)}
-      </p>
-    </div>
+    <>
+      <div class:list={cardClass}>
+        <h3 class="text-lg font-semibold text-white">Rest day</h3>
+        <p class="mt-1 text-sm text-blue-100/80">
+          {today.movedTo ? movedAway(today.movedTo) : "Today isn't one of your training days."}
+          {today.next && ` ${nextUp(today.next)}`}
+        </p>
+      </div>
+      {today.paths && <DayPaths date={today.date} paths={today.paths} />}
+    </>
   )}
   <OwnWorkout today={today.date} past={today.past} />
   {today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
