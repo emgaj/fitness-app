@@ -1,0 +1,21 @@
+context/archive/2026-12-20-mutation-testing-baseline/change.md
+  s_9380b70b4d163c::t_0c55b381f9de65 4,7
+context/foundation/roadmap.md
+  s_9380b70b4d163c::t_b29d17f6c9f751 49-56,109,211-212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ebdf52d1b38607ba77c47bd53ec403866a1fc801",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
