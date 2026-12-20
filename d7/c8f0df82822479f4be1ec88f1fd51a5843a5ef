@@ -1,0 +1,19 @@
+supabase/migrations/20261220112818_add_proposal_origin_and_undo.sql
+  s_9380b70b4d163c::t_38e5893389a290 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d7c8f0df82822479f4be1ec88f1fd51a5843a5ef",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
