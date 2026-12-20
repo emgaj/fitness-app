@@ -1,0 +1,21 @@
+context/changes/password-reset/change.md
+  s_86ba7c59e7a917::t_1cb7c273536311 4
+context/changes/password-reset/plan.md
+  s_86ba7c59e7a917::t_2c26706727ef9f 254-256,262-263,267,273-275,279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "defa26e39152d4bab661c474db21b31784c7eac9",
+  "prompts": {},
+  "sessions": {
+    "s_86ba7c59e7a917": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d1399c6-00e5-44ae-9482-b5b00f450591",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
