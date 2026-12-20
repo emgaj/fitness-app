@@ -521,13 +521,13 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [ ] 6.1 `npm run migration-check` passes after the production push
-- [ ] 6.2 `npm run release-build` passes, including the migration record check
+- [x] 6.1 `npm run migration-check` passes after the production push — fa9ade3
+- [x] 6.2 `npm run release-build` passes, including the migration record check — fa9ade3
 - [x] 6.3 `npm run smoke` passes locally with the new steps — 708496e
-- [ ] 6.4 CI jobs `ci` and `smoke` pass for the release commit
+- [x] 6.4 CI jobs `ci` and `smoke` pass for the release commit — fa9ade3
 
 #### Manual
 
-- [ ] 6.5 The user approves and runs `npm run db:push`
-- [ ] 6.6 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds
+- [x] 6.5 The user approves and runs `npm run db:push` — fa9ade3
+- [x] 6.6 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds — fa9ade3
 - [ ] 6.7 In production, a person chooses a path on an unplanned day, finds it after a reload, and undoes it
