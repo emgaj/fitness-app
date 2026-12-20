@@ -9,7 +9,7 @@ main_goal: speed
 top_blocker: time
 milestone_id: first-adaptive-week
 milestone_seq: 1
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: HomeFit
@@ -20,7 +20,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-1: First adaptive training week** — Status: open
+**M-1: First adaptive training week** — Status: done
 
 - **Intent:** A signed-in person completes the survey once, opens the app on any day, and is told what to train — and what they log changes what the remaining days propose. This milestone delivers the whole MVP loop end to end, not a slice of it.
 - **Source materials:** `context/foundation/prd.md` (v1)
@@ -237,6 +237,8 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Milestone History
 
 (Append-only. Empty on the first milestone.)
+
+- **M-1: First adaptive training week** (`first-adaptive-week`) — closed 2026-12-20. A signed-in person completes the survey once, gets an answer on any day, and what they log changes what the remaining days propose; live in production.
 
 ## Done
 
