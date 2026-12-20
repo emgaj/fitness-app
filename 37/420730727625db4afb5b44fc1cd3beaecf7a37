@@ -1,0 +1,19 @@
+context/foundation/roadmap.md
+  s_9380b70b4d163c::t_3f1a4f10524914 3,5,7-12,17-20,24,26-27,29-35,39,43,45,49-56,62-66,70,73-79,83,85-88,90,92-95,97,99-102,104,107-109,113,115-119,122-134,137-138,140,142-146,149-160,163-164,168-175,179-181,185-186,199,210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "37420730727625db4afb5b44fc1cd3beaecf7a37",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
