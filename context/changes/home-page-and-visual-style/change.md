@@ -1,7 +1,7 @@
 ---
 change_id: home-page-and-visual-style
 title: Home page and visual style
-status: implementing
+status: implemented
 created: 2026-12-20
 updated: 2026-12-20
 archived_at: null

@@ -338,11 +338,11 @@ No data changes and no migration. To undo it, revert the commits.
 
 #### Automated
 
-- [x] 3.1 The smoke test passes against the production preview
-- [x] 3.2 The smoke test fails when the redirect is removed, and when the heading is changed
-- [x] 3.3 The release build passes
-- [ ] 3.4 The CI jobs ci and smoke pass for the pushed branch
+- [x] 3.1 The smoke test passes against the production preview — 6eae32c
+- [x] 3.2 The smoke test fails when the redirect is removed, and when the heading is changed — 6eae32c
+- [x] 3.3 The release build passes — 6eae32c
+- [x] 3.4 The CI jobs ci and smoke pass for the pushed branch — 6eae32c
 
 #### Manual
 
-- [ ] 3.5 The owner approves the push to main, and the live home page then works for a signed-out and a signed-in person
+- [x] 3.5 The owner approves the push to main, and the live home page then works for a signed-out and a signed-in person
