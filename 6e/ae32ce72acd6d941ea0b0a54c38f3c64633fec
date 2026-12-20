@@ -1,0 +1,31 @@
+AGENTS.md
+  s_0ef364abb8a246::t_a4b9ab32721313 36,64-74
+context/changes/home-page-and-visual-style/plan.md
+  s_0ef364abb8a246::t_51417c4f7b17a1 324-326,330-335,341-343
+scripts/smoke.mjs
+  s_d91bd5c017f326::t_f6f1e26f0c52e7 632-644,651,669-673
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "6eae32ce72acd6d941ea0b0a54c38f3c64633fec",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_d91bd5c017f326": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-af5f1a939af2eb856",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
