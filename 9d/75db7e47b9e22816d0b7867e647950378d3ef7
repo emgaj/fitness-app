@@ -1,0 +1,23 @@
+context/changes/browser-test-foundation/change.md
+  s_8dedfa59e89226::t_2b44e7ca156401 4,13-35
+context/foundation/roadmap.md
+  s_8dedfa59e89226::t_dee2a14ee0a8d7 49-56,95
+context/changes/browser-test-foundation/plan.md
+  s_8dedfa59e89226::t_4847d13c02109f 316-318,322
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9d75db7e47b9e22816d0b7867e647950378d3ef7",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
