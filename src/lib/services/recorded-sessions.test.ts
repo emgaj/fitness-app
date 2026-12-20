@@ -9,7 +9,7 @@ const TUESDAY = "2026-12-15";
 const TODAY = "2026-12-16";
 const TOMORROW = "2026-12-17";
 
-const on = (local_date: string, slot: Slot) => ({ local_date, ...slotToCatalogue(slot) });
+const on = (local_date: string, slot: Slot) => ({ local_date, ...slotToCatalogue(slot), rest_reason: null });
 const history = (input: Partial<RecordedHistoryInput>) =>
   recordedHistory({ proposals: [], answers: [], ownWorkouts: [], today: TODAY, ...input });
 
@@ -38,8 +38,19 @@ describe("recordedHistory", () => {
     });
   });
 
-  it("an unanswered proposal gives nothing", () => {
-    expect(history({ proposals: [on(MONDAY, "S-I")] })).toEqual({ sessions: [], declined: [], sessionDates: [] });
+  it("P8: the day still being asked about counts as done, but not as a date for the week number", () => {
+    expect(history({ proposals: [on(MONDAY, "S-I"), on(TUESDAY, "C-I"), on(TODAY, "C-M")] })).toEqual({
+      sessions: [{ date: TUESDAY, slot: "C-I", origin: "planned" }],
+      declined: [],
+      sessionDates: [],
+    });
+  });
+
+  it.each([
+    ["too old to be asked about", { proposals: [on("2026-12-09", "S-I")] }],
+    ["an advised rest", { proposals: [{ ...on(TUESDAY, "C-L"), rest_reason: "off_plan_run_long" }] }],
+  ])("an unanswered proposal that is %s gives nothing", (_, input) => {
+    expect(history(input)).toEqual({ sessions: [], declined: [], sessionDates: [] });
   });
 
   it.each([true, false])("an own workout replaces the answer %s for that day", (happened) => {

@@ -1,10 +1,10 @@
 ---
 project: HomeFit
 doc: coaching-week-spec
-version: 2
+version: 3
 status: ready
 created: 2026-10-04
-updated: 2026-12-19
+updated: 2026-12-20
 prd_version: 1
 roadmap_refs: [F-02, S-02, S-04, S-06]
 research: context/changes/coaching-week-spec/research.md
@@ -89,6 +89,10 @@ kind X on day d" means _at least one_ such session.
 
 The history also lists the **declined days** (P10): dates on which the person said the planned session
 did not happen.
+
+While the person can still be asked whether a shown session happened, and has not answered, the caller
+passes it as a `planned` session with the slot that was shown (P8). It counts towards the progression
+week only once it is confirmed (D7).
 
 ## Definitions
 
@@ -233,7 +237,7 @@ what P3–P4 derive.
 | P5  | **Forward only (D1).** `recompute(a)` never changes a day on or before `a`. Those days keep what was recorded or what an earlier anchor answered                                                                                                                                                                                                                                                                                                                               |
 | P6  | **A move releases its source day.** A `moved` session releases `moved_from` from its date onward. The move itself is a deviation (P2b); the day it landed on stays unplanned; the released day is excluded from every later `recompute`, from `later(d)` and from `cap_S`, and behaves like any other unplanned day. The week stays at five sessions                                                                                                                           |
 | P7  | **Week-start plan and lookback (D3).** The plan for a new week is `recompute` anchored on the Sunday before it, over the whole history. H1, H2, runs and rest triggers therefore see the previous week. For a template-consistent history it equals the template (P9)                                                                                                                                                                                                          |
-| P8  | **Missed days (PRD Non-Goal).** A planned day with no session is recorded as such and changes nothing: it is not a deviation and the simulation still assumes it done, except in runs when the day is declined (P10)                                                                                                                                                                                                                                                           |
+| P8  | **Missed days (PRD Non-Goal).** A planned day with no session is recorded as such and changes nothing: it is not a deviation and the simulation still assumes it done, except in runs when the day is declined (P10). **A day that is still being asked about is not missed (v3):** until it is answered, it counts as done with the slot that was shown, so a "yes" never changes the plan                                                                                    |
 | P9  | **Template consistency (D9).** For every profile, every `w` and every one of the 210 templates: replaying a template week as history (all sessions `planned`, done as answered, preceded by a template week of the same gate state) through M\* returns each planned day's base slot. Equivalent: no map rule fires on a followed template week                                                                                                                                |
 | P10 | **A declined day breaks a run (v2).** A declined day is not a session day for `run(d)` or `cs(d)`, so M1, M2, M5 and M9 do not count it or the days before it. Every other rule still assumes its session done (P8). An unanswered day is not declined and still counts                                                                                                                                                                                                        |
 
@@ -357,6 +361,12 @@ _(convention)_ rules are.**
 P10 was added in `context/changes/week-reshaping/plan.md` (decision D9 there). Without it, two own
 workouts on a weekend followed by a planned Monday the person said they skipped gave a rest answer on
 Tuesday, because the simulation assumed Monday done (P4, P8).
+
+### Version 3 (2026-12-20)
+
+P8 was extended after the implementation review of `context/changes/week-reshaping/` (finding F1).
+Without it, strength shown and done on Thursday but not yet confirmed was replaced by the recomputed
+answer when Wednesday was logged late, and Friday got strength again, against H1.
 
 ## Tunable conventions
 

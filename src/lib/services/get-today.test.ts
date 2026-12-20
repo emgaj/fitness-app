@@ -301,7 +301,12 @@ describe("risk #4: create, keep and rebuild", () => {
 
   it("Q5: never repeats yesterday's pick, but may offer yesterday's alternatives", async () => {
     const yesterday = dayRow(YESTERDAY, "C-M", ["C-M-1", "C-M-2", "C-M-3"]);
-    const { result } = await open({ ...CREATE, "GET day_proposals": [rows([yesterday]), writtenRow] });
+    const { result } = await open({
+      ...CREATE,
+      "GET day_proposals": [rows([yesterday]), writtenRow],
+      // The stored session differs from the plan, so it must not count as done here (P8).
+      "GET session_confirmations": [rows([answered(YESTERDAY, false)])],
+    });
     // C-M-4 was never proposed, so it ranks first (Q6).
     expect(trainingDay(result).ids).toEqual(["C-M-4", "C-M-2", "C-M-3"]);
   });
@@ -496,6 +501,29 @@ describe("the week is reshaped by what was recorded", () => {
     });
     expect(trainingDay(result)).toMatchObject({ slot: "S-I", adjusted: false });
     expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ["not answered yet", []],
+    ["yes", [answered("2026-12-17", true)]],
+  ])("P8: strength shown yesterday (%s) is not followed by strength after a late entry", async (_, answers) => {
+    const { result } = await open(
+      {
+        ...CREATE,
+        "GET day_proposals": [rows([dayRow("2026-12-17", "S-M", ["S-M-1"])]), writtenRow],
+        "GET session_confirmations": [rows(answers)],
+        "GET own_workouts": [rows([own(TODAY, "S-L")])],
+      },
+      at("2026-12-18"),
+    );
+    expect(trainingDay(result)).toMatchObject({ slot: "C-M", week: { thu: { slot: "C-M" }, fri: { slot: "C-M" } } });
+  });
+
+  it("the strip shows the reshaped session for past days that were never opened", async () => {
+    const { result } = await open({ ...OPEN, ...strengthYesterday }, at("2026-12-18"));
+    expect(trainingDay(result).past).toMatchObject({
+      marks: { wed: { slot: "C-I", mark: "no_session" }, thu: { slot: "C-M", mark: "no_session" } },
+    });
   });
 
   it("P7: Sunday's own workout changes Monday", async () => {

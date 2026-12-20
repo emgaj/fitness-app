@@ -546,6 +546,12 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - A double training day cannot be recorded: an own workout replaces that day's proposed session.
   - Runs of training days are judged on the 28 days of proposals that the dashboard reads. A
     confirmed session older than that counts only towards the week number.
+  - Whether a past own workout was on the plan is judged by the current survey, so a change of training
+    days can add or remove an advised rest day.
+  - "Remove" deletes whatever is logged for that day. An old tab can delete an entry that another tab
+    has just replaced.
+  - After a move to a time zone further west, a workout logged for "today" can be dated tomorrow. It is
+    hidden until that date arrives, and then counts as that day's workout.
   - `smoke` does not reach advised rest. Unit tests cover the rule and the stored row. The screen
     was checked by hand on 2026-12-20.
 

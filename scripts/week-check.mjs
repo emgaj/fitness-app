@@ -36,7 +36,7 @@ const UNPLANNED_REASONS = ["after_intense", "run_before_today", "gate_week_recov
 const SLOT_PATTERN = /^[CS]-[LMI]$/;
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKLY_SESSION_CAP = 6;
-const SPEC_VERSION = 2;
+const SPEC_VERSION = 3;
 const NO_DAYS = new Set();
 
 let failed = 0;

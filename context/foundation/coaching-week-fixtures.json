@@ -1,5 +1,5 @@
 {
-  "spec_version": 2,
+  "spec_version": 3,
   "rules": [
     "T1",
     "T2",
@@ -547,6 +547,45 @@
         "tue": { "kind": "session", "slot": "C-I" },
         "wed": { "kind": "session", "slot": "C-M" },
         "thu": { "kind": "session", "slot": "S-M" },
+        "fri": { "kind": "session", "slot": "C-M" },
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "P8-PENDING-DAY-COUNTS-AS-SHOWN",
+      "covers": ["H1", "P4", "P8"],
+      "kind": "recompute",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "tue", "wed", "thu", "fri"],
+          "intense_days": ["mon", "tue"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-09",
+        "history": [
+          { "date": "2026-10-07", "type": "S", "intensity": "L", "origin": "own" },
+          { "date": "2026-10-08", "type": "S", "intensity": "M", "origin": "planned" }
+        ],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-I" },
+          "tue": { "kind": "session", "slot": "C-I" },
+          "wed": { "kind": "session", "slot": "C-M" },
+          "thu": { "kind": "session", "slot": "C-M" },
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": {
+        "mon": null,
+        "tue": null,
+        "wed": null,
+        "thu": null,
         "fri": { "kind": "session", "slot": "C-M" },
         "sat": null,
         "sun": null

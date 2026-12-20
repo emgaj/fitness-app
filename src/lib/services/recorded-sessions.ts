@@ -2,11 +2,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
 import { catalogueToSlot, type RecordedSession } from "@/lib/services/coaching-week";
 import type { OwnWorkout } from "@/lib/services/own-workout";
-import type { ProposedDay, StoredAnswer } from "@/lib/services/session-confirmation";
+import { askableDate, type ProposedDay, type StoredAnswer } from "@/lib/services/session-confirmation";
 
 export interface RecordedHistoryInput {
   // The recent rows the app reads, not necessarily all of them.
-  proposals: readonly Pick<ProposedDay, "local_date" | "type" | "intensity">[];
+  proposals: readonly ProposedDay[];
   answers: readonly StoredAnswer[];
   ownWorkouts: readonly OwnWorkout[];
   today: string;
@@ -16,13 +16,14 @@ export interface RecordedHistory {
   sessions: RecordedSession[];
   // P10: answered "No", and no own workout on that day.
   declined: string[];
-  // Every date with a session, including those whose proposal is too old to have been read: the progression week
+  // Every date with an answered or logged session, including those whose proposal is too old to have been read: the progression week
   // needs only the date.
   sessionDates: string[];
 }
 
 // What the person did, in the form the coaching rules use. An own workout is that day's session, whatever was
-// proposed or answered (D3 in context/changes/week-reshaping/plan.md). An unanswered proposal says nothing.
+// proposed or answered (D3 in context/changes/week-reshaping/plan.md). The day still being asked about counts as done
+// as shown until it is answered (P8), so that a yes never changes the plan. Any other unanswered proposal says nothing.
 export function recordedHistory({ proposals, answers, ownWorkouts, today }: RecordedHistoryInput): RecordedHistory {
   const history: RecordedHistory = { sessions: [], declined: [], sessionDates: [] };
   const ownDates = new Set<string>();
@@ -44,6 +45,13 @@ export function recordedHistory({ proposals, answers, ownWorkouts, today }: Reco
     history.sessionDates.push(date);
     const proposal = proposalOn.get(date);
     if (proposal) history.sessions.push({ date, slot: catalogueToSlot(proposal), origin: "planned" });
+  }
+
+  const asked = askableDate([...proposalOn.keys()], [...ownDates], today);
+  const pending = asked === null ? undefined : proposalOn.get(asked);
+  // An advised rest has only a light offer, which nobody is expected to take.
+  if (pending?.rest_reason === null && !answers.some((answer) => answer.local_date === asked)) {
+    history.sessions.push({ date: pending.local_date, slot: catalogueToSlot(pending), origin: "planned" });
   }
 
   return history;
