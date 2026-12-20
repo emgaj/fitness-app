@@ -3,7 +3,7 @@ import { WEEKDAY_ORDER, type CatalogueVideo, type SurveyAnswers, type SurveyExpe
 
 // The rules of context/foundation/coaching-week-spec.md, ported from the reference implementation in
 // scripts/week-check.mjs: template placement (T1-T4), intensity gates (G1, G2, G4, G5), the counterbalancing
-// map (M1-M12) and the recompute (P2-P5, P7, P10).
+// map (M1-M12), the recompute (P2-P7, P10) and the recommendation for an unplanned day (U1-U6).
 
 type SlotType = "C" | "S";
 type SlotIntensity = "L" | "M" | "I";
@@ -24,6 +24,8 @@ const REGULAR_EXPERIENCE: readonly SurveyExperience[] = ["regular_under_6m", "re
 
 interface Gate {
   budget: number;
+  // The first two weeks of a person who is not regularly active.
+  gateWeek: boolean;
   capped: Record<SlotType, boolean>;
 }
 
@@ -45,6 +47,7 @@ function gateOf(answers: WeekTemplateAnswers, w: number): Gate {
   if (!regular) budget = w <= 2 ? 0 : w <= 4 ? 1 : 2;
   return {
     budget,
+    gateWeek: !regular && w <= 2,
     capped: {
       C: answers.cardio_experience === "none" && w <= 4,
       S: answers.strength_experience === "none" && w <= 4,
@@ -131,12 +134,11 @@ export function isRestReason(value: string | null): value is RestReason {
 
 export type DayAnswer = { kind: "session"; slot: Slot } | { kind: "rest"; reason: RestReason; offer: "C-L" };
 
-// `planned`: the proposed session was done. `own`: a workout the person logged, on any day.
-export interface RecordedSession {
-  date: string;
-  slot: Slot;
-  origin: "planned" | "own";
-}
+// `planned`: the proposed session was done. `own`: a workout the person logged, on any day. `one_off`: an extra
+// session on an unplanned day. `moved`: the session of the later planned day `movedFrom`, taken on an unplanned day.
+export type RecordedSession = { date: string; slot: Slot } & (
+  { origin: "planned" | "own" | "one_off" } | { origin: "moved"; movedFrom: string }
+);
 
 export interface WeekPlanInput {
   answers: WeekTemplateAnswers;
@@ -148,8 +150,13 @@ export interface WeekPlanInput {
   weekOf: string;
 }
 
-interface HistorySession extends PlacedSlot {
+// A session as far as P6 is concerned: its date, and the day it releases if it was moved.
+interface ReleasingSession {
   date: string;
+  movedFrom?: string;
+}
+
+interface HistorySession extends PlacedSlot, ReleasingSession {
   offPlan: boolean;
 }
 
@@ -162,16 +169,27 @@ interface PlanContext {
 const INTENSITY_RANK: Record<SlotIntensity, number> = { L: 0, M: 1, I: 2 };
 
 const weekdayIndex = (date: string) => WEEKDAY_ORDER.indexOf(weekdayOf(date));
-const baseOn = (context: PlanContext, date: string) => context.base.get(weekdayIndex(date));
+
+// The base slot of a planned day. Undefined on an unplanned day: a weekday outside training_days, or a day that a
+// moved session released (P6).
+function plannedSlot(
+  context: PlanContext,
+  sessions: readonly ReleasingSession[],
+  date: string,
+): PlacedSlot | undefined {
+  const released = sessions.some((session) => session.movedFrom === date && session.date <= date);
+  return released ? undefined : context.base.get(weekdayIndex(date));
+}
 
 function parseSlot(slot: Slot): PlacedSlot {
   const [type, intensity] = slot.split("-") as [SlotType, SlotIntensity];
   return { type, intensity };
 }
 
-// An own workout on a planned day is that day's session. On any other day it is off-plan.
-const isOffPlan = (context: PlanContext, { origin, date }: RecordedSession) =>
-  origin === "own" && !baseOn(context, date);
+// A moved or one-off session is always off-plan. An own workout on a planned day is that day's session; on any other
+// day it is off-plan.
+const isOffPlan = (context: PlanContext, sessions: readonly RecordedSession[], { origin, date }: RecordedSession) =>
+  origin === "moved" || origin === "one_off" || (origin === "own" && !plannedSlot(context, sessions, date));
 
 // The unbroken block of days ending the day before `date`, each holding a session and none declined (P10).
 // Returns the sessions of each day, so its length is the length in days.
@@ -190,11 +208,11 @@ function runEnding(
   return days;
 }
 
-function laterPlanned(context: PlanContext, date: string): string[] {
+function laterPlanned(context: PlanContext, history: readonly HistorySession[], date: string): string[] {
   const end = shiftDate(weekStart(date), 6);
   const days: string[] = [];
   for (let day = shiftDate(date, 1); day <= end; day = shiftDate(day, 1)) {
-    if (baseOn(context, day)) days.push(day);
+    if (plannedSlot(context, history, day)) days.push(day);
   }
   return days;
 }
@@ -210,6 +228,19 @@ function strengthCapacity(later: readonly string[]): number {
   }
   return count;
 }
+
+// The sessions of the date's Mon-Sun week before that date.
+function earlierInWeek(history: readonly HistorySession[], date: string): HistorySession[] {
+  const monday = weekStart(date);
+  return history.filter((session) => session.date >= monday && session.date < date);
+}
+
+const strengthCount = (sessions: readonly HistorySession[]) =>
+  sessions.filter((session) => session.type === "S").length;
+
+// rb(d): the part of the week's intense budget that the sessions before the day have left.
+const intenseBudgetLeft = (context: PlanContext, earlierThisWeek: readonly HistorySession[]) =>
+  context.gate.budget - earlierThisWeek.filter((session) => session.intensity === "I").length;
 
 // M1-M12 for one planned day, from its base slot and the sessions before it.
 function mapAnswer(
@@ -228,13 +259,12 @@ function mapAnswer(
 
   const yesterday = previousDate(date);
   const dayBefore = previousDate(yesterday);
-  const monday = weekStart(date);
-  const earlierThisWeek = history.filter((session) => session.date >= monday && session.date < date);
+  const earlierThisWeek = earlierInWeek(history, date);
   const on = (day: string, matches: (session: HistorySession) => boolean) =>
     history.some((session) => session.date === day && matches(session));
-  const later = laterPlanned(context, date);
+  const later = laterPlanned(context, history, date);
 
-  const strengthBefore = earlierThisWeek.filter((session) => session.type === "S").length;
+  const strengthBefore = strengthCount(earlierThisWeek);
   const strengthYesterday = on(yesterday, (session) => session.type === "S");
 
   let type = base.type;
@@ -255,11 +285,11 @@ function mapAnswer(
   if (strengthYesterday && on(dayBefore, (session) => session.type === "S")) cap("M"); // M8
   if (runOffPlan && runIntense && run.length >= 2) cap("L"); // M9
 
-  const intenseLeft = context.gate.budget - earlierThisWeek.filter((session) => session.intensity === "I").length;
+  const intenseLeft = intenseBudgetLeft(context, earlierThisWeek);
   const sameTypeIntenseYesterday = on(yesterday, (session) => session.type === type && session.intensity === "I");
   if (context.gate.capped[type] || intenseLeft <= 0 || sameTypeIntenseYesterday) cap("M"); // M10
   const intenseCardioLater = later.some((day) => {
-    const slot = baseOn(context, day);
+    const slot = plannedSlot(context, history, day);
     return slot?.type === "C" && slot.intensity === "I";
   });
   if (type === "S" && intenseLeft === 1 && intenseCardioLater) cap("M"); // M11
@@ -277,7 +307,7 @@ function recompute(
   const history = recorded.filter((session) => session.date <= anchor);
   const plan = new Map<string, DayAnswer>();
   for (const date of days) {
-    const base = baseOn(context, date);
+    const base = plannedSlot(context, history, date);
     if (date <= anchor || !base) continue;
     const answer = mapAnswer(context, history, date, base);
     plan.set(date, answer);
@@ -286,19 +316,25 @@ function recompute(
   return plan;
 }
 
-// The plan for one Mon-Sun week: for each weekday its answer, or null when it is not a planned day. A day's
-// answer follows from the latest deviation strictly before it (P3), so a later session never changes it (P5).
-export function weekPlan({ answers, w, sessions, declined, weekOf }: WeekPlanInput): Record<Weekday, DayAnswer | null> {
-  const context: PlanContext = {
-    base: baseSlots(answers, w),
-    gate: gateOf(answers, w),
-    declined: new Set(declined),
-  };
-  const recorded = sessions.map((session) => ({
+function planContext({ answers, w, declined }: Pick<WeekPlanInput, "answers" | "w" | "declined">): PlanContext {
+  return { base: baseSlots(answers, w), gate: gateOf(answers, w), declined: new Set(declined) };
+}
+
+function toHistory(context: PlanContext, sessions: readonly RecordedSession[]): HistorySession[] {
+  return sessions.map((session) => ({
     date: session.date,
     ...parseSlot(session.slot),
-    offPlan: isOffPlan(context, session),
+    offPlan: isOffPlan(context, sessions, session),
+    movedFrom: session.origin === "moved" ? session.movedFrom : undefined,
   }));
+}
+
+// The plan for one Mon-Sun week: for each weekday its answer, or null when it is not a planned day. A day's
+// answer follows from the latest deviation strictly before it (P3), so a later session never changes it (P5).
+export function weekPlan(input: WeekPlanInput): Record<Weekday, DayAnswer | null> {
+  const { sessions, weekOf } = input;
+  const context = planContext(input);
+  const recorded = toHistory(context, sessions);
 
   const monday = weekStart(weekOf);
   const days = WEEKDAY_ORDER.map((_weekday, index) => shiftDate(monday, index));
@@ -308,13 +344,84 @@ export function weekPlan({ answers, w, sessions, declined, weekOf }: WeekPlanInp
   for (const [index, date] of days.entries()) {
     const answer = current.get(date) ?? null;
     plan[WEEKDAY_ORDER[index]] = answer;
-    // P2: a session that differs from the day's answer, or any session on a day without one.
+    // P2: a session that differs from the day's answer, or any session on a day without one. A moved or one-off
+    // session always deviates (P6), also when its weekday has become a training day since.
     const deviates = sessions.some(
-      (session) => session.date === date && (answer?.kind !== "session" || answer.slot !== session.slot),
+      (session) =>
+        session.date === date &&
+        (session.origin === "moved" ||
+          session.origin === "one_off" ||
+          answer?.kind !== "session" ||
+          answer.slot !== session.slot),
     );
     if (deviates) current = recompute(context, recorded, date, days);
   }
   return plan;
+}
+
+// Why rest is recommended on an unplanned day. Never stored, unlike RestReason.
+export type UnplannedRestReason = "after_intense" | "run_before_today" | "gate_week_recovery" | "weekly_cap";
+
+export type MoveOffer =
+  | { kind: "available"; from: string; slot: Slot }
+  // `none_left`: no later planned day of the week has a session. `none_legal`: H1-H3 rule out all of them today.
+  | { kind: "unavailable"; reason: "none_left" | "none_legal" };
+
+export interface DayPaths {
+  highlight: { path: "move" | "one_off" } | { path: "rest"; reason: UnplannedRestReason };
+  // The one session U4 selects, whatever is highlighted (U7).
+  move: MoveOffer;
+  oneOffSlot: "C-L" | "C-M";
+}
+
+export type DayPathsInput = Omit<WeekPlanInput, "weekOf"> & { today: string };
+
+const WEEKLY_SESSION_CAP = 6;
+
+// U1-U6: the three paths for today, which the caller knows to be an unplanned day. Only sessions before today count.
+export function dayPaths({ answers, w, sessions, declined, today }: DayPathsInput): DayPaths {
+  const context = planContext({ answers, w, declined });
+  const before = sessions.filter((session) => session.date < today);
+  const history = toHistory(context, before);
+  const earlierThisWeek = earlierInWeek(history, today);
+  const yesterday = history.filter((session) => session.date === previousDate(today));
+
+  const plan = weekPlan({ answers, w, sessions: before, declined, weekOf: today });
+  const later = WEEKDAY_ORDER.slice(weekdayIndex(today) + 1).flatMap((weekday, index) => {
+    const answer = plan[weekday];
+    return answer?.kind === "session" ? [{ from: shiftDate(today, index + 1), slot: answer.slot }] : [];
+  });
+
+  // U3: H1, then H2 and H3 for an intense session.
+  const isLegal = (slot: Slot) => {
+    const { type, intensity } = parseSlot(slot);
+    if (type === "S" && strengthCount(yesterday) > 0) return false;
+    if (intensity !== "I") return true;
+    return (
+      !yesterday.some((session) => session.type === type && session.intensity === "I") &&
+      intenseBudgetLeft(context, earlierThisWeek) >= 1
+    );
+  };
+  const candidates = later.filter(({ slot }) => isLegal(slot));
+
+  // U4: the nearest session of the type the week lacks, else the nearest of any type.
+  const corrective: SlotType = strengthCount(earlierThisWeek) < 2 ? "S" : "C";
+  const selected = candidates.find(({ slot }) => parseSlot(slot).type === corrective) ?? candidates.at(0);
+  const move: MoveOffer = selected
+    ? { kind: "available", ...selected }
+    : { kind: "unavailable", reason: later.length === 0 ? "none_left" : "none_legal" };
+
+  const highlight = (): DayPaths["highlight"] => {
+    // U2
+    if (yesterday.some((session) => session.intensity === "I")) return { path: "rest", reason: "after_intense" };
+    if (runEnding(context, history, today, () => true).length >= 3) return { path: "rest", reason: "run_before_today" };
+    if (context.gate.gateWeek && yesterday.length > 0) return { path: "rest", reason: "gate_week_recovery" };
+    if (selected) return { path: "move" };
+    if (earlierThisWeek.length < WEEKLY_SESSION_CAP) return { path: "one_off" }; // U5
+    return { path: "rest", reason: "weekly_cap" }; // U6
+  };
+
+  return { highlight: highlight(), move, oneOffSlot: yesterday.length > 0 ? "C-L" : "C-M" };
 }
 
 const CATALOGUE_TYPE = { C: "cardio", S: "strength" } as const satisfies Record<SlotType, CatalogueSlot["type"]>;

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   catalogueToSlot,
+  dayPaths,
   progressionWeek,
   slotToCatalogue,
   weekPlan,
@@ -31,7 +32,8 @@ interface HistoryEntry {
   date: string;
   type: "C" | "S";
   intensity: "L" | "M" | "I";
-  origin: string;
+  origin: RecordedSession["origin"];
+  moved_from?: string;
 }
 
 type WeekAnswers = Record<Weekday, DayAnswer | null>;
@@ -51,23 +53,25 @@ interface PlanCase {
   expected: unknown;
 }
 
-const planCases = (fixtures.cases as unknown as PlanCase[]).filter(
-  (c) => c.kind === "recompute" || c.kind === "planned_day",
-);
-const isSupported = (c: PlanCase) => c.input.history.every((s) => s.origin === "planned" || s.origin === "own");
+const casesOf = (kind: string) => (fixtures.cases as unknown as PlanCase[]).filter((c) => c.kind === kind);
+const recomputeCases = casesOf("recompute");
+const plannedDayCases = casesOf("planned_day");
+const unplannedDayCases = casesOf("unplanned_day");
 
-const planFor = ({ input }: PlanCase) =>
-  weekPlan({
-    answers: input.answers,
-    w: input.progression_week,
-    sessions: input.history.map(({ date, type, intensity, origin }) => ({
-      date,
-      slot: `${type}-${intensity}`,
-      origin: origin as RecordedSession["origin"],
-    })),
-    declined: input.declined ?? [],
-    weekOf: input.today,
-  });
+function toSession({ date, type, intensity, origin, moved_from }: HistoryEntry): RecordedSession {
+  const slot: Slot = `${type}-${intensity}`;
+  if (origin !== "moved") return { date, slot, origin };
+  if (moved_from === undefined) throw new Error(`the session moved to ${date} has no moved_from`);
+  return { date, slot, origin, movedFrom: moved_from };
+}
+
+const inputOf = ({ input }: PlanCase) => ({
+  answers: input.answers,
+  w: input.progression_week,
+  sessions: input.history.map(toSession),
+  declined: input.declined ?? [],
+});
+const planFor = (c: PlanCase) => weekPlan({ ...inputOf(c), weekOf: c.input.today });
 
 const cdist = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 const successor = (index: number) => (index + 1) % 7;
@@ -181,31 +185,48 @@ describe("weekPlan P9 over all 210 choices and six progression weeks", () => {
 });
 
 describe("weekPlan fixtures", () => {
-  // These use sessions of origin `moved` or `one_off`, which S-06 adds. M1, M2, M5 and M9 are covered below with
-  // own workouts instead.
-  it("skips only the known cases", () => {
-    expect(planCases.filter((c) => !isSupported(c)).map((c) => c.id)).toEqual([
-      "P6-MOVE-RELEASES-SOURCE-DAY",
-      "M1-OFF-PLAN-RUN-WITH-I-RESTS",
-      "M2-LONG-OFF-PLAN-RUN-RESTS",
-      "M5-OFF-PLAN-CARDIO-STREAK-TURNS-STRENGTH",
-      "M9-OFF-PLAN-INTENSE-PAIR-LIGHTENS",
-    ]);
+  it("finds cases of both kinds, so the suite cannot pass vacuously", () => {
+    expect(plannedDayCases.length).toBeGreaterThan(0);
+    expect(recomputeCases.length).toBeGreaterThan(0);
   });
 
-  const supported = planCases.filter(isSupported);
-
-  it.each(supported.filter((c) => c.kind === "planned_day").map((c) => [c.id, c] as const))("%s", (_id, c) => {
+  it.each(plannedDayCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
     expect(planFor(c)[weekdayOf(c.input.today)]).toEqual(c.expected);
   });
 
   // A fixture gives null for the days up to the deviation. They keep what the plan said before it (P5).
-  it.each(supported.filter((c) => c.kind === "recompute").map((c) => [c.id, c] as const))("%s", (_id, c) => {
+  // A released day is null for good (P6).
+  it.each(recomputeCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
     const expected = c.expected as WeekAnswers;
-    const merged = Object.fromEntries(
-      WEEKDAY_ORDER.map((weekday) => [weekday, expected[weekday] ?? c.input.plan?.[weekday] ?? null]),
-    );
+    const released = c.input.history.flatMap((entry) => (entry.moved_from ? [weekdayOf(entry.moved_from)] : []));
+    const before = (weekday: Weekday) => (released.includes(weekday) ? null : (c.input.plan?.[weekday] ?? null));
+    const merged = Object.fromEntries(WEEKDAY_ORDER.map((weekday) => [weekday, expected[weekday] ?? before(weekday)]));
     expect(planFor(c)).toEqual(merged);
+  });
+});
+
+describe("dayPaths fixtures", () => {
+  it("finds unplanned-day cases, so the suite cannot pass vacuously", () => {
+    expect(unplannedDayCases.length).toBeGreaterThan(0);
+  });
+
+  // A fixture names only the highlighted path.
+  it.each(unplannedDayCases.map((c) => [c.id, c] as const))("%s", (_id, c) => {
+    const { highlight, move, oneOffSlot } = dayPaths({ ...inputOf(c), today: c.input.today });
+    const answer =
+      highlight.path === "rest"
+        ? { highlight: "rest", reason: highlight.reason }
+        : highlight.path === "move"
+          ? { highlight: "move", move_from: move.kind === "available" ? move.from : null }
+          : { highlight: "one_off", one_off_slot: oneOffSlot };
+    expect(answer).toEqual(c.expected);
+  });
+
+  // The fixtures store the plan the recommendation is based on. Days before today keep what they asked for.
+  it.each(unplannedDayCases.map((c) => [c.id, c] as const))("%s: the plan for the days after today", (_id, c) => {
+    const after = WEEKDAY_ORDER.slice(WEEKDAY_ORDER.indexOf(weekdayOf(c.input.today)) + 1);
+    const plan = planFor(c);
+    expect(after.map((weekday) => plan[weekday])).toEqual(after.map((weekday) => c.input.plan?.[weekday]));
   });
 });
 
@@ -219,7 +240,11 @@ describe("weekPlan rules", () => {
     intense_days: ["mon", "tue"],
   };
   // Offsets count from Monday, so -1 is the Sunday before.
-  const session = (offset: number, slot: Slot, origin: RecordedSession["origin"] = "planned"): RecordedSession => ({
+  const session = (
+    offset: number,
+    slot: Slot,
+    origin: Exclude<RecordedSession["origin"], "moved"> = "planned",
+  ): RecordedSession => ({
     date: shiftDate(MONDAY, offset),
     slot,
     origin,
@@ -320,6 +345,145 @@ describe("weekPlan rules", () => {
   });
 });
 
+// Mon C-M, Tue S-I, Thu C-M, Fri S-M, Sat C-I; Wednesday and Sunday are unplanned (WE-4).
+describe("unplanned days", () => {
+  const [MON, TUE, WED, THU, FRI, SAT, SUN] = [0, 1, 2, 3, 4, 5, 6].map((offset) => shiftDate("2026-10-05", offset));
+  const answers: WeekTemplateAnswers = {
+    activity_last_month: "5_plus",
+    cardio_experience: "regular_6m_plus",
+    strength_experience: "regular_6m_plus",
+    training_days: ["mon", "tue", "thu", "fri", "sat"],
+    intense_days: ["tue", "sat"],
+  };
+  const done = (date: string, slot: Slot): RecordedSession => ({ date, slot, origin: "planned" });
+  const own = (date: string, slot: Slot): RecordedSession => ({ date, slot, origin: "own" });
+  const moved = (date: string, slot: Slot, movedFrom: string): RecordedSession => ({
+    date,
+    slot,
+    origin: "moved",
+    movedFrom,
+  });
+  const plan = (sessions: RecordedSession[], profile: Partial<WeekTemplateAnswers> = {}) =>
+    weekPlan({ answers: { ...answers, ...profile }, w: 5, sessions, declined: [], weekOf: MON });
+  const paths = (today: string, sessions: RecordedSession[], profile: Partial<WeekTemplateAnswers> = {}, w = 5) =>
+    dayPaths({ answers: { ...answers, ...profile }, w, sessions, declined: [], today });
+  const slot = (value: Slot) => ({ kind: "session", slot: value });
+
+  it("U7: the move stays on offer while rest is highlighted", () => {
+    expect(paths(WED, [done(MON, "C-M"), done(TUE, "S-I")])).toEqual({
+      highlight: { path: "rest", reason: "after_intense" },
+      // Strength is illegal after Tuesday's strength, so the nearest cardio is offered.
+      move: { kind: "available", from: THU, slot: "C-M" },
+      oneOffSlot: "C-L",
+    });
+  });
+
+  it("U7: the one-off beside a highlighted move has the U5 slot", () => {
+    const week = paths(WED, [done(MON, "C-M")]);
+    expect(week.highlight).toEqual({ path: "move" });
+    expect(week.oneOffSlot).toBe("C-M");
+    expect(paths(WED, [done(TUE, "C-M")]).oneOffSlot).toBe("C-L");
+  });
+
+  it("U4: strength comes first while the week has fewer than two, then cardio", () => {
+    expect(paths(WED, [done(MON, "S-M")]).move).toEqual({ kind: "available", from: FRI, slot: "S-M" });
+    // Friday would be strength by the template, but with two done it is cardio too (M4). The nearest wins.
+    expect(paths(WED, [own(MON, "S-M"), own(MON, "S-L")]).move).toEqual({ kind: "available", from: THU, slot: "C-M" });
+  });
+
+  it("none_left: nothing can be moved to a Sunday", () => {
+    expect(paths(SUN, [done(FRI, "S-M")])).toEqual({
+      highlight: { path: "one_off" },
+      move: { kind: "unavailable", reason: "none_left" },
+      oneOffSlot: "C-M",
+    });
+  });
+
+  // Mon S-I, Tue C-M, Wed C-M, Thu S-M, Sat C-I. On the unplanned Friday only Saturday is left.
+  const beforeSaturday = {
+    training_days: ["mon", "tue", "wed", "thu", "sat"],
+    intense_days: ["mon", "sat"],
+  } satisfies Partial<WeekTemplateAnswers>;
+
+  it("none_legal: the only session left is strength, after strength yesterday (H1)", () => {
+    // Mon S-I, Tue C-I, Wed C-M, Thu S-M, Sat C-M.
+    const strengthLast = { ...beforeSaturday, intense_days: ["mon", "tue"] } satisfies Partial<WeekTemplateAnswers>;
+    expect(plan([], strengthLast).thu).toEqual(slot("S-M"));
+    // Thursday light strength is the week's first, so Saturday must hold the second (M6).
+    expect(plan([own(THU, "S-L")], strengthLast).sat).toEqual(slot("S-M"));
+    expect(paths(FRI, [own(THU, "S-L")], strengthLast)).toEqual({
+      highlight: { path: "one_off" },
+      move: { kind: "unavailable", reason: "none_legal" },
+      oneOffSlot: "C-L",
+    });
+  });
+
+  it("H2: an intense session is not offered the day after one of the same type", () => {
+    const sessions = [done(MON, "S-I"), done(WED, "S-M"), own(THU, "C-I")];
+    // The budget of two is spent as well, so Saturday is already moderate and stays on offer.
+    expect(paths(FRI, sessions, beforeSaturday).move).toEqual({ kind: "available", from: SAT, slot: "C-M" });
+    // With one of the two left, Saturday keeps C-I, which H2 rules out today.
+    expect(paths(FRI, [own(MON, "S-M"), own(WED, "S-M"), own(THU, "C-I")], beforeSaturday)).toEqual({
+      highlight: { path: "rest", reason: "after_intense" },
+      move: { kind: "unavailable", reason: "none_legal" },
+      oneOffSlot: "C-L",
+    });
+  });
+
+  it("ignores a session dated today, such as a path already chosen", () => {
+    const before = [done(MON, "C-M")];
+    expect(paths(WED, [...before, moved(WED, "S-M", FRI)])).toEqual(paths(WED, before));
+  });
+
+  it("P6: a released day has no answer and offers the paths like any unplanned day", () => {
+    const sessions = [done(MON, "C-M"), moved(WED, "S-M", FRI), done(THU, "C-M")];
+    expect(plan(sessions).fri).toBeNull();
+    // Saturday is the week's last chance for a second strength session (M6).
+    expect(paths(FRI, sessions)).toEqual({
+      highlight: { path: "move" },
+      move: { kind: "available", from: SAT, slot: "S-I" },
+      oneOffSlot: "C-L",
+    });
+  });
+
+  it("P6: an own workout on a released day is off the plan", () => {
+    // Tue S-I, Wed C-I, Thu C-M, Fri S-M, Sat C-M. The empty Tuesday and Wednesday keep the move out of the run.
+    const profile = {
+      training_days: ["tue", "wed", "thu", "fri", "sat"],
+      intense_days: ["tue", "wed"],
+    } satisfies Partial<WeekTemplateAnswers>;
+    const sessions = [moved(MON, "S-M", FRI), own(THU, "C-I"), own(FRI, "C-M")];
+    // M6 makes Saturday strength, and the run of two days with an intense session lowers it (M9).
+    expect(plan(sessions, profile).sat).toEqual(slot("S-L"));
+  });
+
+  it("P6: a released day no longer counts as room for strength", () => {
+    // Mon S-I, Tue C-M, Thu C-I, Fri C-M, Sat S-M. Monday and Tuesday were missed.
+    const profile = { intense_days: ["mon", "thu"] } satisfies Partial<WeekTemplateAnswers>;
+    const week = plan([moved(WED, "S-M", SAT)], profile);
+    expect(week.sat).toBeNull();
+    // Friday has to hold the second strength session (M6), light after the intense Thursday (M7).
+    expect(week.fri).toEqual(slot("S-L"));
+  });
+
+  it("P6: a move releases its source day even if its own weekday is a training day by now", () => {
+    const week = plan([moved(THU, "C-M", SAT)]);
+    expect(week.thu).toEqual(slot("C-M"));
+    expect(week.sat).toBeNull();
+  });
+
+  it("P6: the source day is planned again once the moved session is not recorded", () => {
+    const before = [done(MON, "C-M")];
+    expect(plan([...before, moved(WED, "S-M", FRI)]).fri).toBeNull();
+    expect(plan(before).fri).toEqual(slot("S-M"));
+    // An own workout replaces the move on that day and reshapes the week by itself: with no strength so far, Thursday
+    // takes it (M6), so Friday is cardio (M3).
+    const replaced = plan([...before, own(WED, "C-M")]);
+    expect(replaced.thu).toEqual(slot("S-M"));
+    expect(replaced.fri).toEqual(slot("C-M"));
+  });
+});
+
 describe("progressionWeek", () => {
   const today = "2026-10-07"; // Wednesday
 
@@ -335,7 +499,7 @@ describe("progressionWeek", () => {
   });
 
   it("D7: agrees with the fixtures that give a complete history", () => {
-    const complete = planCases.filter((c) => c.input.history_complete);
+    const complete = [...plannedDayCases, ...recomputeCases].filter((c) => c.input.history_complete);
     expect(complete.length).toBeGreaterThan(0);
     for (const { input } of complete) {
       const dates = input.history.map((entry) => entry.date);
