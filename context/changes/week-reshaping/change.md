@@ -1,9 +1,9 @@
 ---
 change_id: week-reshaping
 title: Reshape the rest of the week after a session is recorded
-status: implementing
+status: implemented
 created: 2026-12-19
-updated: 2026-12-19
+updated: 2026-12-20
 archived_at: null
 ---
 

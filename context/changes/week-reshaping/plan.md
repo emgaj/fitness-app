@@ -602,4 +602,4 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 - [x] 6.4 The user approves and runs `npm run db:push` — 898939a
 - [x] 6.5 The user approves the push to `main`, and "Workers Builds: home-fit" succeeds — 898939a
-- [ ] 6.6 In production, a person logs a workout, sees a later or current day change, and finds the same plan after a reload
+- [x] 6.6 In production, a person logs a workout, sees a later or current day change, and finds the same plan after a reload — 898939a
