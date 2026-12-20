@@ -1,0 +1,19 @@
+context/changes/browser-test-foundation/plan.md
+  s_8dedfa59e89226::t_47fd28b8ca3606 344-345,349-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9641b2db908a86b325f4e05778a19b94f66e6a4e",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
