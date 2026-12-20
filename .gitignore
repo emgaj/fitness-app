@@ -31,3 +31,7 @@ pnpm-debug.log*
 # parses .tool-versions from the repo root and fails on the "ivm-node" plugin
 # name. Node is pinned for CI via .nvmrc instead.
 .tool-versions
+
+# mutation testing (npm run mutation)
+.stryker-tmp/
+reports/

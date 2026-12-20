@@ -1,0 +1,37 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "packageManager": "npm",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/lib/services/coaching-week.ts",
+    "src/lib/services/todays-pick.ts",
+    "src/lib/services/recorded-sessions.ts",
+    "src/lib/services/session-confirmation.ts",
+    "src/lib/services/own-workout.ts",
+    "src/lib/services/day-path.ts",
+    "src/lib/services/local-date.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "concurrency": 4,
+  "ignorePatterns": [".claude", ".env*", ".dev.vars*", ".wrangler", "dist", "reports", "supabase/.temp"],
+  "reporters": ["clear-text", "html", "json"],
+  "clearTextReporter": {
+    "logTests": false,
+    "reportTests": false,
+    "allowColor": false
+  },
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation/mutation.json"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": null
+  },
+  "incremental": true,
+  "incrementalFile": "reports/stryker-incremental.json"
+}
