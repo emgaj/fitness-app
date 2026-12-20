@@ -1,7 +1,9 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together, and that
 // survey answers, the answer about the previous session and own workouts are stored as submitted, and that a logged
-// workout reshapes today and can be removed again.
+// workout reshapes today and can be removed again. Last, it resets the password through a real email.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
+//
+// The password reset reads the email from local Supabase's test mailbox: MAILBOX_URL, by default http://localhost:54324.
 //
 // Optional token-refresh check (deployment-plan 1.7) - covers the jwt_expiry risk:
 //   1. lower `jwt_expiry` in supabase/config.toml (LOCAL only - leave the hosted project at 3600)
@@ -15,6 +17,8 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:4321";
 const REFRESH_WAIT_SECONDS = Number(process.env.SMOKE_TOKEN_REFRESH_WAIT ?? 0);
 const email = `smoke-${Date.now()}@example.com`;
 const password = "Smoke-Test-Passw0rd!";
+const newPassword = "Smoke-Test-N3w-Passw0rd!";
+const MAILBOX_URL = process.env.MAILBOX_URL ?? "http://localhost:54324";
 const jar = new Map();
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -430,6 +434,92 @@ async function refuseOldWorkout() {
   return { ...actual, problems };
 }
 
+// The approved wording (src/lib/copy.ts), because every refusal redirects to the same page.
+const RESET_LINK_REFUSED = "This link is invalid, has expired or was already used. Request a new one below.";
+
+async function expectRefusal(actual, expected) {
+  const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
+  const problems = message === expected ? [] : [`refused for another reason: "${message}"`];
+  const page = await request(actual.location);
+  if (!unescapeHtml(page.body).includes(expected)) problems.push(`${actual.location} does not show "${expected}"`);
+  return { ...actual, problems };
+}
+
+const requestReset = (address) => request("/api/auth/forgot-password", { method: "POST", form: { email: address } });
+
+// Only the known address gets an email. Neither the answers nor the cookies may show that.
+async function requestResets() {
+  const before = cookieHeader();
+  const unknown = await requestReset(`unknown-${email}`);
+  const known = await requestReset(email);
+  const problems = [];
+  if (unknown.location !== known.location) problems.push(`an unknown address was redirected to ${unknown.location}`);
+  if (unknown.status !== known.status) problems.push(`an unknown address got the status ${unknown.status}`);
+  if (cookieHeader() !== before) problems.push("a reset request changed the cookies");
+  return { ...known, problems };
+}
+
+async function mailbox(path) {
+  const response = await fetch(MAILBOX_URL + path).catch((error) => {
+    throw new Error(`no test mailbox at ${MAILBOX_URL}; set MAILBOX_URL`, { cause: error.cause });
+  });
+  if (!response.ok) throw new Error(`the test mailbox answered ${response.status} to ${path}`);
+  return response.json();
+}
+
+// The path of the link in the email. It must lead to this app, so that a wrong Site URL or template is noticed.
+async function readResetLink() {
+  const query = encodeURIComponent(`to:"${email}"`);
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const { messages } = await mailbox(`/api/v1/search?query=${query}`);
+    if (messages.length > 0) {
+      const { HTML } = await mailbox(`/api/v1/message/${messages[0].ID}`);
+      const href = unescapeHtml(HTML.match(/href="([^"]+)"/)?.[1] ?? "");
+      if (!/^https?:\/\/[^/]+\/auth\/reset-link\?token_hash=[^&]+$/.test(href)) {
+        throw new Error(`the reset email has an unexpected link: "${href.replace(/=.*/, "=...")}"`);
+      }
+      const { pathname, search } = new URL(href);
+      return pathname + search;
+    }
+    await sleep(500);
+  }
+  throw new Error("no reset email arrived within 10 seconds");
+}
+
+let resetLink = null;
+
+function requireResetLink() {
+  if (resetLink === null) throw new Error("no reset link: the email was not read");
+  return resetLink;
+}
+
+// Email scanners open links as well, so opening it any number of times must not use it. The next step proves that.
+async function openResetLink() {
+  resetLink = await readResetLink();
+  await request(resetLink);
+  const actual = await request(resetLink);
+  const problems = actual.body.includes('action="/api/auth/reset-link"') ? [] : ["the page has no Continue form"];
+  if (authCookieFingerprint() !== "") problems.push("opening the link signed the person in");
+  return { ...actual, problems };
+}
+
+function pressContinue() {
+  const token = new URL(requireResetLink(), BASE_URL).searchParams.get("token_hash");
+  return request("/api/auth/reset-link", { method: "POST", form: { token_hash: token } });
+}
+
+async function newPasswordPage() {
+  const actual = await request("/auth/new-password");
+  const problems = unescapeHtml(actual.body).includes(`For ${email}`) ? [] : ["the page does not name the account"];
+  return { ...actual, problems };
+}
+
+const saveNewPassword = (value, confirmPassword = value) =>
+  request("/api/auth/new-password", { method: "POST", form: { password: value, confirmPassword } });
+
+const signIn = (value) => request("/api/auth/signin", { method: "POST", form: { email, password: value } });
+const signOut = () => request("/api/auth/signout", { method: "POST" });
+
 // `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
 // auth outage redirects to the same page with ?error=.
 const steps = [
@@ -577,6 +667,47 @@ const steps = [
     { status: 302, location: "/", cacheControl: "no-store" },
   ],
   ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, exactLocation: "/auth/signin" }],
+  [
+    "a signed-in person without a reset link cannot set a new password",
+    async () => {
+      await signIn(password);
+      const actual = await expectRefusal(await saveNewPassword(newPassword), RESET_LINK_REFUSED);
+      await signOut();
+      return actual;
+    },
+    { status: 302, location: "/auth/forgot-password?error=", cacheControl: "no-store" },
+  ],
+  [
+    "a reset request gives the same answer for a known and an unknown address",
+    requestResets,
+    { status: 302, exactLocation: "/auth/reset-sent", cacheControl: "no-store" },
+  ],
+  ["the emailed link opens without being used", openResetLink, { status: 200, cacheControl: "no-store" }],
+  [
+    "Continue accepts the link",
+    pressContinue,
+    { status: 302, exactLocation: "/auth/new-password", cacheControl: "no-store" },
+  ],
+  ["the new-password page names the account", newPasswordPage, { status: 200, cacheControl: "no-store" }],
+  [
+    "two different passwords are refused",
+    async () => expectRefusal(await saveNewPassword(newPassword, password), "Passwords do not match"),
+    { status: 302, location: "/auth/new-password?error=", cacheControl: "no-store" },
+  ],
+  [
+    "the new password is saved",
+    () => saveNewPassword(newPassword),
+    { status: 302, exactLocation: "/auth/password-changed", cacheControl: "no-store" },
+  ],
+  ["the person is signed in after the reset", dashboard, { status: 200, loaded: true }],
+  ["signout after the reset", signOut, { status: 302, location: "/" }],
+  [
+    "a used link is refused",
+    async () => expectRefusal(await pressContinue(), RESET_LINK_REFUSED),
+    { status: 302, location: "/auth/forgot-password?error=", cacheControl: "no-store" },
+  ],
+  ["the old password no longer works", () => signIn(password), { status: 302, location: "/auth/signin?error=" }],
+  ["the new password works", () => signIn(newPassword), { status: 302, exactLocation: "/dashboard" }],
 ];
 
 let failed = 0;

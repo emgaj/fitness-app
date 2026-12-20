@@ -152,12 +152,17 @@ Users can then sign in immediately after sign-up without clicking a confirmation
 
 ### Auth routes
 
-| Route                 | Description                                                             |
-| --------------------- | ----------------------------------------------------------------------- |
-| `/auth/signin`        | Email/password sign-in form                                             |
-| `/auth/signup`        | Email/password sign-up form                                             |
-| `/auth/confirm-email` | Post-signup "check your inbox" page                                     |
-| `/dashboard`          | Example protected page (redirects to `/auth/signin` if unauthenticated) |
+| Route                    | Description                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `/auth/signin`           | Email/password sign-in form                                                  |
+| `/auth/signup`           | Email/password sign-up form                                                  |
+| `/auth/confirm-email`    | Post-signup "check your inbox" page                                          |
+| `/auth/forgot-password`  | Form that requests a password reset email                                    |
+| `/auth/reset-sent`       | The answer to every reset request, whether or not the address has an account |
+| `/auth/reset-link`       | Opened from the email; its Continue button uses the link                     |
+| `/auth/new-password`     | New-password form, only for a session from a reset link, for one hour        |
+| `/auth/password-changed` | Confirmation after the reset                                                 |
+| `/dashboard`             | Example protected page (redirects to `/auth/signin` if unauthenticated)      |
 
 Route protection is handled in `src/middleware.ts`. Add paths to the `PROTECTED_ROUTES` array there to require authentication.
 
@@ -289,6 +294,17 @@ npx wrangler secret list
 
 After the first deploy, and after any change to the deployed hostname, set **Authentication → URL Configuration → Site URL and Redirect URLs** in the hosted Supabase dashboard to the deployed URL. Skipping this is the most likely cause of a "the deploy worked but signup is broken" report: everything returns 200 and the confirmation email points at `localhost`.
 
+### Password reset email
+
+The reset works in production only after these settings are made by hand in the hosted Supabase dashboard:
+
+1. **Authentication → Emails → SMTP Settings**: enable custom SMTP with your email provider's details and a sender address it has verified. Without it, Supabase emails only members of the project's team, 2 messages an hour, and a free project created on or after 3 June 2026 cannot change its templates.
+2. **Authentication → Emails → Reset password**: set the subject to `Reset your HomeFit password` and paste the content of `supabase/templates/recovery.html`. Supabase's default link does not work with this app.
+3. **Authentication → URL Configuration → Site URL**: exactly the deployed URL, without a slash at the end. The link in the email starts with it. The reset needs no entry in Redirect URLs.
+4. Keep the email link expiry at 3600 seconds, because the app and the email promise one hour. Keep the minimum password length at 6, as in the forms.
+
+A person is never told that an email could not be sent to their address, because that would reveal that the address has an account. Look for `[password-reset] request failed` in Workers Logs. `over_email_send_rate_limit` means that the address asked again too soon or the project's hourly limit was reached; `status 500` usually means that SMTP is set up wrongly.
+
 ### Rollback
 
 ```bash
@@ -312,7 +328,7 @@ Each invocation reports `scriptVersion.id` and `outcome`. Two traps: `tail` only
 - **runtime secrets** — so never rotate a secret in the same change as a deploy. There is no `wrangler secret rollback`: reverting the code strands it against whatever key is currently set, and a wrong-but-present key is worse than a missing one, because `createClient()` only returns `null` when a value is **absent** (`src/lib/supabase.ts`). A stale key still builds a real client, so there is no "NOT CONFIGURED" alarm in the logs — just failing auth.
 - **Supabase migrations or data** — a commit that adds a migration is a **no-auto-rollback** point. Recover forward with a new migration instead, keep migrations in their own commit, and prefer expand/contract changes so old and new code are both valid for one deploy window.
 - **bound resources** — the `SESSION` KV namespace is shared across every version.
-- **Supabase dashboard config** — Site URL, redirect URLs, the email-confirmation toggle.
+- **Supabase dashboard config** — Site URL, redirect URLs, the email-confirmation toggle, SMTP, the password reset template.
 
 ### Verifying a deploy without creating a user
 
@@ -330,14 +346,14 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" -X POST "$U/api/auth/si
 
 ## Smoke test
 
-`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
+`scripts/smoke.mjs` is a dependency-free Node script that walks the whole auth flow (sign-up, sign-in, protected page, sign-out, password reset) over HTTP. Run it against the dev server or the production preview after dependency upgrades:
 
 ```bash
 npm run dev            # or: npm run build && npm run preview
 BASE_URL=http://localhost:4321 npm run smoke
 ```
 
-It needs a reachable Supabase instance (local or cloud) with email confirmation disabled.
+It needs a reachable Supabase instance with email confirmation disabled, and its test mailbox, because it resets the password through a real email. Local Supabase has one at `http://localhost:54324`; set `MAILBOX_URL` if yours is elsewhere. After changing `supabase/config.toml` or the email template, restart local Supabase with `npx supabase stop` and `npx supabase start`.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 

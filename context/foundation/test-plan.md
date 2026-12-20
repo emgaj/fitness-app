@@ -473,6 +473,22 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     person looks signed out, but is signed in again once Auth recovers. This is older than the fix.
   - Sign-up has no limit, on purpose: it can be slow and still create the account.
 
+**Follow-up — Password reset** (2026-12-20, `password-reset`)
+
+- `src/pages/api/auth/_password-reset.test.ts` runs the three endpoints behind the real middleware.
+  It proves that an address with an account gets the same answer, cookies and time as one without,
+  that only a session from a reset link can set a password, and the message for every failure.
+- `smoke` reads the real email from the test mailbox, so CI starts Supabase with `mailpit`.
+- Fixed on the way: a password change (`PUT /user`) used the time limit of the sign-in check, which
+  has ended by then, so it could have waited forever.
+- Known gaps:
+  - Nothing tests the hosted template, SMTP or Site URL. After changing one, reset a password in
+    production by hand.
+  - An email that cannot be sent to an existing account is only logged. Telling the person would
+    reveal the account.
+  - Link expiry after one hour is Supabase's rule. It answers like a used link, which `smoke` covers.
+  - The unused token is in the page's address, so Workers Logs can contain it until it expires.
+
 **Phase 4 — Quality-gates wiring** (2026-12-19, `testing-quality-gates-wiring`)
 
 - `main` accepts only commits whose `ci` and `smoke` have passed, also from the owner. Closes the

@@ -42,7 +42,8 @@ jobs:
       - run: npm ci
       - name: Start local Supabase
         run: |
-          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor
+          # mailpit stays: the smoke test reads the password reset email from it.
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,supavisor
           supabase status -o env | grep -E '^(API_URL|ANON_KEY)=' > supabase.env
       - name: Configure secrets for build and preview
         run: |
