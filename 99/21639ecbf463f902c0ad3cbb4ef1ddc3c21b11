@@ -1,0 +1,37 @@
+context/changes/week-reshaping/change.md
+  s_6a564d35461b6e::t_5e79cb0ef3cea8 4
+context/changes/week-reshaping/reviews/impl-review.md
+  s_6a564d35461b6e::t_2078dff2efdd5d 1-103
+context/foundation/coaching-week-fixtures.json
+  s_6a564d35461b6e::t_09d5fcf322db27 2,555-593
+context/foundation/coaching-week-spec.md
+  s_6a564d35461b6e::t_c21565ff8cae26 4,7,93-96,240,365-370
+context/foundation/test-plan.md
+  s_6a564d35461b6e::t_7532c0d0888a81 529-534
+scripts/week-check.mjs
+  s_6a564d35461b6e::t_e1a7e8957f41ea 39
+src/components/today/OwnWorkout.astro
+  s_6a564d35461b6e::t_86d233710ca731 75
+src/lib/services/get-today.test.ts
+  s_6a564d35461b6e::t_da3a3e56a08013 304-309,506-528
+src/lib/services/recorded-sessions.test.ts
+  s_6a564d35461b6e::t_050c21adc80c15 12,41-53
+src/lib/services/recorded-sessions.ts
+  s_6a564d35461b6e::t_88f24ff01d9397 5,9,19,25-26,50-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9921639ecbf463f902c0ad3cbb4ef1ddc3c21b11",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
