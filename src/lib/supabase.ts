@@ -1,7 +1,7 @@
 import { createServerClient, parseCookieHeader } from "@supabase/ssr";
 import type { AstroCookies } from "astro";
 import { SUPABASE_URL, SUPABASE_KEY } from "astro:env/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createPlainClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/db/database.types";
 
 // How long a page waits for Supabase Auth: the same as for the database below.
@@ -22,13 +22,15 @@ export async function withTimeout<T>(work: Promise<T>, ms: number, onTimeout: ()
 }
 
 // The auth client has no timeout setting, so its requests are limited here. A sign-up is not: it sends an email, so
-// it can be slow and still succeed.
+// it can be slow and still succeed. Neither is a reset request, which has its own client below.
 function limitAuthRequests(authCheckSignal?: AbortSignal): typeof fetch {
   return async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (!url.pathname.startsWith("/auth/v1/") || url.pathname === "/auth/v1/signup") return fetch(input, init);
 
-    const isAuthCheck = url.pathname === "/auth/v1/user" || url.searchParams.get("grant_type") === "refresh_token";
+    // The same path with PUT changes the password, which is not part of the check.
+    const readsUser = url.pathname === "/auth/v1/user" && (init?.method ?? "GET") === "GET";
+    const isAuthCheck = readsUser || url.searchParams.get("grant_type") === "refresh_token";
     if (isAuthCheck && authCheckSignal) {
       // The client repeats a failed refresh for up to 30 s, even after the caller has given up. Nothing may be sent
       // then: a token renewed after the response can no longer reach the browser.
@@ -45,12 +47,7 @@ function limitAuthRequests(authCheckSignal?: AbortSignal): typeof fetch {
   };
 }
 
-// `authCheckSignal` ends the requests that check who is signed in: reading the user and refreshing the session.
-export function createClient(
-  requestHeaders: Headers,
-  cookies: AstroCookies,
-  authCheckSignal?: AbortSignal,
-): SupabaseClient<Database> | null {
+function readConfig(): { url: string; key: string } | null {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     const missing = [!SUPABASE_URL && "SUPABASE_URL", !SUPABASE_KEY && "SUPABASE_KEY"].filter(Boolean).join(", ");
     // Fail loud: without this the app silently degrades every request to an anonymous
@@ -63,7 +60,18 @@ export function createClient(
     );
     return null;
   }
-  return createServerClient<Database>(SUPABASE_URL, SUPABASE_KEY, {
+  return { url: SUPABASE_URL, key: SUPABASE_KEY };
+}
+
+// `authCheckSignal` ends the requests that check who is signed in: reading the user and refreshing the session.
+export function createClient(
+  requestHeaders: Headers,
+  cookies: AstroCookies,
+  authCheckSignal?: AbortSignal,
+): SupabaseClient<Database> | null {
+  const config = readConfig();
+  if (!config) return null;
+  return createServerClient<Database>(config.url, config.key, {
     // The page waits for these requests. By default a failed read is retried for about 7 s and one that gets no
     // response has no limit; report the failure promptly instead, and let the person refresh. The timeout ends
     // once the response starts, so it does not cover a body that stalls.
@@ -79,5 +87,15 @@ export function createClient(
         });
       },
     },
+  });
+}
+
+// Only for asking Supabase to send a reset email. The client above would set a cookie and remove it again when Supabase
+// reports an error, and some errors happen only for an address that has an account. This one never touches cookies.
+export function createResetRequestClient(): SupabaseClient<Database> | null {
+  const config = readConfig();
+  if (!config) return null;
+  return createPlainClient<Database>(config.url, config.key, {
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 }

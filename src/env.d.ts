@@ -1,3 +1,9 @@
+// The adapter types `locals.cfContext` with this name from Cloudflare's type package, which is not installed here. Only
+// what the app uses is declared.
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 declare namespace App {
   interface Locals {
     supabase: import("@supabase/supabase-js").SupabaseClient<import("@/db/database.types").Database> | null;

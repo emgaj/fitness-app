@@ -29,6 +29,20 @@ export const AUTH_CHECK_FAILED = "We couldn't check your sign-in. Wait a moment,
 // The sign-in form could not reach Supabase Auth (approved in context/changes/auth-check-timeout/plan.md).
 export const SIGN_IN_UNAVAILABLE = "We couldn't sign you in. Wait a moment, then try again.";
 
+// Password reset (approved in context/changes/password-reset/plan.md). Supabase reports an invalid, an expired and a used
+// link in the same way. Only RESET_SAVE_UNCONFIRMED follows a change that was attempted and may have been stored.
+export const RESET_NOT_SENT = "We couldn't send a link. Wait a moment, then try again.";
+export const RESET_LINK_REJECTED = "This link is invalid, has expired or was already used. Request a new one below.";
+export const RESET_LINK_UNCHECKED = "We couldn't check your link. Wait a moment, then press Continue again.";
+export const RESET_SESSION_UNCHECKED =
+  "We couldn't check your reset link, so your password was not changed. Wait a moment, then try again.";
+export const RESET_SAVE_UNCONFIRMED =
+  "We couldn't confirm that your password was changed. Wait a moment, then try again.";
+export const PASSWORD_UNCHANGED =
+  "That's already your password, so nothing was changed. Choose a different one or keep using it.";
+export const PASSWORD_TOO_WEAK = "Choose a stronger password.";
+export const PASSWORD_TOO_LONG = "Password can't be longer than 72 characters";
+
 // Survey results (approved in context/changes/testing-survey-integrity/plan.md). A save that failed or timed out may
 // still have been stored, so the first message must not claim either outcome. The other two are certain: without a
 // signed-in person the save is never attempted.
