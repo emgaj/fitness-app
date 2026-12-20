@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +32,19 @@ export function FormField({
   icon,
   endContent,
 }: FormFieldProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Text typed (or restored by the browser) before hydration is in the input, but React's state does not know about it:
+  // the form would report the field as empty, and the next render would clear it.
+  const adoptTypedValue = useEffectEvent(() => {
+    const typed = inputRef.current?.value ?? "";
+    if (typed !== value) onChange(typed);
+  });
+
+  useLayoutEffect(() => {
+    adoptTypedValue();
+  }, []);
+
   return (
     <div>
       <label htmlFor={id} className="mb-1 block text-sm text-blue-100/80">
@@ -40,6 +53,7 @@ export function FormField({
       <div className="relative">
         <span className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/40">{icon}</span>
         <input
+          ref={inputRef}
           id={id}
           name={name ?? id}
           type={type}
