@@ -29,6 +29,7 @@ export default defineConfig({
     timeout: 180_000,
     // Astro moves the preview to the background when an AI agent starts it. Playwright would then report that the server
     // exited, and the server would keep the port. Setting this variable keeps it in the foreground.
-    env: { ASTRO_PREVIEW_BACKGROUND: "1" },
+    // CLOUDFLARE_ENV is emptied, because it would make the app read another file than the checked `.dev.vars`.
+    env: { ASTRO_PREVIEW_BACKGROUND: "1", CLOUDFLARE_ENV: "" },
   },
 });

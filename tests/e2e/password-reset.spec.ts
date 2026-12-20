@@ -8,7 +8,7 @@ import { expect, openPage, signIn, test, waitUntilInteractive } from "./support/
 
 const NEW_PASSWORD = "E2e-Test-N3w-Passw0rd!";
 
-test("a forgotten password can be replaced through the emailed link, once", async ({ page, browser, account }) => {
+test("a forgotten password can be replaced through the emailed link, once", async ({ page, newDevice, account }) => {
   // Ask for a link.
   await openPage(page, "/auth/signin");
   await page.getByRole("link", { name: "Forgot password?" }).click();
@@ -20,7 +20,7 @@ test("a forgotten password can be replaced through the emailed link, once", asyn
   const link = await readResetLink(account.email);
 
   // Open it on another device. The whole address is compared, so nothing of the session may be left in it.
-  const phone = await (await browser.newContext()).newPage();
+  const phone = await newDevice();
   await phone.goto(link);
   await expect(phone).toHaveURL("/auth/reset-link");
 
@@ -35,11 +35,11 @@ test("a forgotten password can be replaced through the emailed link, once", asyn
   await expect(phone.getByRole("heading", { name: "Password changed" })).toBeVisible();
 
   // The new password signs in on a third device.
-  const laptop = await (await browser.newContext()).newPage();
+  const laptop = await newDevice();
   await signIn(laptop, { email: account.email, password: NEW_PASSWORD });
 
   // The link works only once, and the person is told what to do.
-  const later = await (await browser.newContext()).newPage();
+  const later = await newDevice();
   await later.goto(link);
   await later.waitForURL(/\/auth\/forgot-password\?error=/);
   await expect(

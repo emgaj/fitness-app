@@ -92,7 +92,7 @@ and the coaching-week fixtures.
 | mutation      | Stryker, `npm run mutation`                                 | 10.2.0               | Selective review of the modules that decide and record a session, not a gate. When to run it and how to judge a surviving fault: `AGENTS.md`, "Mutation testing"; checked: 2026-12-20                      |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
-| e2e           | Playwright, `npm run e2e`, Chromium only                    | 1.66.1               | For what only a browser runs in risks #3, #4 and #7. How to add a walk: §6.8; setup: `test-stack.md`; checked: 2026-12-20                                                                                  |
+| e2e           | Playwright, `npm run e2e`, Chromium only                    | 1.66.1               | For what only a browser runs in risks #3, #4 and #7, and for a fixed defect. How to add a walk: §6.8; setup: `test-stack.md`; checked: 2026-12-20                                                          |
 | accessibility | `eslint-plugin-jsx-a11y`                                    | 6.10.2               | Static linting only                                                                                                                                                                                        |
 | AI-native     | none                                                        | n/a                  | Deliberately omitted: no current risk gains signal beyond cheaper deterministic tests                                                                                                                      |
 
@@ -597,7 +597,7 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - Chromium on a desktop screen only. Roadmap S-08 decides about phones.
   - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
   - Own workouts, unplanned days and session answers have no walk. `smoke` covers them without a browser.
-  - A run that crosses midnight in the test's time zone can fail: repeat it.
+  - If midnight passes in Warsaw during a run, that run does not notice a lost time zone. It still passes.
   - The walks find elements by the text a person reads, so a change of wording must update them too.
 
 ### 6.7 Adding a check that must block a release
@@ -622,7 +622,8 @@ Only for something that a cheaper test cannot show: code that runs in the browse
 script, the time zone) or a journey whose steps depend on it. A rule belongs in a unit test (§6.1), a save in an
 endpoint test and `smoke` (§6.5). One walk per risk, not per page.
 
-- **Location and naming**: `tests/e2e/<journey>.spec.ts`, one test per file. Its header names the risk from §2.
+- **Location and naming**: `tests/e2e/<journey>.spec.ts`, one test per file. Its header names the risk from §2. A test may
+  also protect a fixed defect, as `early-typing.spec.ts` does; its header then names the defect.
 - **Reference test**: `tests/e2e/main-path.spec.ts`. With an email: `tests/e2e/password-reset.spec.ts`.
 - **Helpers**: `account`, `signIn`, `openPage` and `waitUntilInteractive` in `tests/e2e/support/test.ts`;
   `readResetLink` in `tests/e2e/support/mailbox.ts`.

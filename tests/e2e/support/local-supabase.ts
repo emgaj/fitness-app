@@ -9,8 +9,8 @@ function hostOf(url: string | undefined): string | null {
   return url && URL.canParse(url) ? new URL(url).hostname : null;
 }
 
-// The walks create accounts, so they must never reach a hosted project. The build reads `.env` and the preview reads
-// `.dev.vars`, so both must name local Supabase. Errors name the file and the host, never a key.
+// The walks create accounts, so they must never reach a hosted project. The running app reads `.dev.vars`. `.env` and the
+// shell are checked too, in case that file is not used. Errors name the file and the host, never a key.
 export function requireLocalSupabase(): void {
   const sources = [".env", ".dev.vars"].map((file) => {
     const filePath = path.join(ROOT, file);

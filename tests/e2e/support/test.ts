@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 
 export { expect };
 
@@ -10,7 +10,7 @@ export interface Account {
 
 // `account` is a new person for each test, because the survey is one row per account. The browser stays signed out.
 // Accounts are not removed: the publishable key cannot delete them. `npm run db:reset` clears local ones.
-export const test = base.extend<{ account: Account }>({
+export const test = base.extend<{ account: Account; newDevice: () => Promise<Page> }>({
   // Not named `use`, as in Playwright's examples: ESLint would take it for React's `use` hook.
   account: async ({ playwright, baseURL }, provide) => {
     const account = { email: `e2e-${randomUUID()}@example.com`, password: "E2e-Test-Passw0rd!" };
@@ -22,9 +22,20 @@ export const test = base.extend<{ account: Account }>({
 
     await provide(account);
   },
+
+  // Opens a page as on another device, signed out.
+  newDevice: async ({ browser }, provide) => {
+    const devices: BrowserContext[] = [];
+    await provide(async () => {
+      const device = await browser.newContext();
+      devices.push(device);
+      return device.newPage();
+    });
+    await Promise.all(devices.map((device) => device.close()));
+  },
 });
 
-// Forms lose what is typed before React takes them over. Astro removes the `ssr` attribute at that moment.
+// The survey loses ticks made before React takes it over. Astro removes the `ssr` attribute at that moment.
 export async function waitUntilInteractive(page: Page): Promise<void> {
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
 }

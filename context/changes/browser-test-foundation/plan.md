@@ -272,6 +272,10 @@ Make the walks block a release and describe how to add the next one.
 
 ---
 
+## Addendum (2026-12-20)
+
+Before Phase 4 the owner merged a fix for text typed too early (64259b0, `src/components/auth/FormField.tsx`), and a third test, `tests/e2e/early-typing.spec.ts`, protects it. This goes beyond "What We're NOT Doing"; see `change.md`.
+
 ## Testing Strategy
 
 ### Unit Tests:

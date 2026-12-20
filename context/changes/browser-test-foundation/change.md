@@ -1,7 +1,7 @@
 ---
 change_id: browser-test-foundation
 title: Check the main path in a real browser before every release
-status: implemented
+status: impl_reviewed
 created: 2026-12-20
 updated: 2026-12-20
 archived_at: null
@@ -36,8 +36,8 @@ Things the skills add that the plan did not know:
 
 ### Found in Phase 2: text typed before a form is ready is lost
 
-Confirmed in Chromium on 2026-12-20, on the sign-in page with its scripts delayed by 1.5 seconds. The typed email stays visible, but "Sign in" answers "Email is required", and the person has to type it again. Without the delay, text typed at the moment the page opened was lost too, and there the field was empty afterwards. The sign-up and password forms are built the same way and were not tried. Not fixed here, because this change leaves the app as it is. The walks wait until a form is ready, so they do not show this defect.
+Confirmed in Chromium on 2026-12-20, on the sign-in page with its scripts delayed by 1.5 seconds. The typed email stays visible, but "Sign in" answers "Email is required", and the person has to type it again. Without the delay, text typed at the moment the page opened was lost too, and there the field was empty afterwards. The session that made the fix later saw the fault in all four account forms. Not fixed here, because this change leaves the app as it is. The walks wait until a form is ready, so they do not show this defect.
 
 ### Change of scope before Phase 4
 
-The owner merged the fix for text typed too early (64259b0) into this branch on 2026-12-20. `tests/e2e/early-typing.spec.ts` protects it. It is a third browser test, although the plan listed two walks and no application changes.
+The owner merged the fix for text typed too early (64259b0) into this branch on 2026-12-20. `tests/e2e/early-typing.spec.ts` protects it and failed when the fix was taken out. It is a third browser test, although the plan listed two walks and no application changes.
