@@ -1,0 +1,31 @@
+context/changes/dashboard-redesign/change.md
+  s_0ef364abb8a246::t_fd5bf524748a5f 1-12
+context/changes/dashboard-redesign/copy.md
+  s_0ef364abb8a246::t_68aeb75f15b63e 1-44
+context/changes/dashboard-redesign/mockups/dashboard.html
+  s_0ef364abb8a246::t_b61ae9f4eda67f 1-276
+context/changes/dashboard-redesign/plan-brief.md
+  s_0ef364abb8a246::t_48586f08e8f196 1-78
+context/changes/dashboard-redesign/research.md
+  s_0ef364abb8a246::t_84c55aa52c0fe5 1-221
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_9949937fb2819f 49-56,138
+context/changes/dashboard-redesign/plan.md
+  s_0ef364abb8a246::t_25e6493aba5de4 1-398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "36c84881c85763acf5011762866916e0fdc7bcc9",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
