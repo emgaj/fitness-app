@@ -1,0 +1,39 @@
+src/components/today/TodayPlan.astro
+  s_6a564d35461b6e::t_58fc43bfd59ad0 42-43,47
+src/lib/services/coaching-week.ts
+  s_6a564d35461b6e::t_930c82134a7f25 128-131
+src/lib/services/get-today.test.ts
+  s_6a564d35461b6e::t_9d5bb89f8ef4da 3,66-68,75,79,97,108,118,120,134,244,256,293,344-350,366,394-395,398,415,429,431-452,454-458,460-461,464-732,734-742
+src/lib/services/recorded-sessions.test.ts
+  s_6a564d35461b6e::t_fe58b98bd2ed66 1-74
+src/lib/services/recorded-sessions.ts
+  s_6a564d35461b6e::t_3bc3b1c1020d46 1-70
+src/lib/services/session-confirmation.test.ts
+  s_6a564d35461b6e::t_527f8b96d10936 30-35,42,99,158-185
+src/lib/services/session-confirmation.ts
+  s_6a564d35461b6e::t_5e81059021e1be 4,14,37-38,45,50-53,55,68,70-72,89-90,95,98
+src/lib/services/todays-pick.test.ts
+  s_6a564d35461b6e::t_05a2bda15487e3 42,182,218-231
+src/lib/services/todays-pick.ts
+  s_6a564d35461b6e::t_8afe2d61edc13b 4-6,8,11-12,15-18,20,24,49-56,149-150,156-157,164,179,233-234,248-272,274-307,333-344,347,351-352,355-374,377-397,402,407,412,426,453,458-464,470-471,473-483
+src/types.ts
+  s_6a564d35461b6e::t_44874404dd54b6 2,69,80,87-88,92-104,108,111-112,115-120
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_729d8ee7cee38d 551-553,557,563-566,570
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "12192fb8991bdcc5d5be54dcd24f29727229e457",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
