@@ -86,6 +86,43 @@ describe("weekTemplate fixtures", () => {
   });
 });
 
+describe("weekTemplate rules", () => {
+  const regular: WeekTemplateAnswers = {
+    activity_last_month: "5_plus",
+    cardio_experience: "regular_6m_plus",
+    strength_experience: "regular_6m_plus",
+    training_days: ["mon", "tue", "wed", "thu", "fri"],
+    intense_days: ["mon", "tue"],
+  };
+  const slot = (value: Slot) => ({ kind: "session", slot: value });
+
+  // Monday is the S-I day and Tuesday the C-I day. The other type is regular, so the budget is always two.
+  it.each([
+    ["strength", { strength_experience: "none" }, { mon: slot("S-M"), tue: slot("C-I") }],
+    ["cardio", { cardio_experience: "none" }, { mon: slot("S-I"), tue: slot("C-M") }],
+  ] as const)("G2: without %s experience its intense session is held back through week 4", (_type, profile, held) => {
+    expect(weekTemplate({ ...regular, ...profile }, 4)).toMatchObject(held);
+    expect(weekTemplate({ ...regular, ...profile }, 5)).toMatchObject({ mon: slot("S-I"), tue: slot("C-I") });
+  });
+
+  it("T3: when two placements are equally far apart, the earlier intense strength day wins", () => {
+    // S-I on Tuesday with S-M on Saturday, and S-I on Sunday with S-M on Thursday, are both three days apart.
+    const week = weekTemplate(
+      { ...regular, training_days: ["mon", "tue", "thu", "sat", "sun"], intense_days: ["tue", "sun"] },
+      5,
+    );
+    expect(week).toEqual({
+      mon: slot("C-M"),
+      tue: slot("S-I"),
+      wed: null,
+      thu: slot("C-M"),
+      fri: null,
+      sat: slot("S-M"),
+      sun: slot("C-I"),
+    });
+  });
+});
+
 const choices: { training: Weekday[]; intense: [Weekday, Weekday] }[] = [];
 for (let mask = 0; mask < 128; mask++) {
   const training = WEEKDAY_ORDER.filter((_day, index) => (mask >> index) & 1);
@@ -282,6 +319,16 @@ describe("weekPlan rules", () => {
     expect(week.tue).toEqual(slot("S-I"));
   });
 
+  it("M5: three days in a row that include strength are not a cardio streak", () => {
+    const week = plan([session(-2, "S-M", "own"), session(-1, "C-M", "own"), session(0, "C-M", "own")]);
+    expect(week.tue).toEqual(slot("C-I"));
+  });
+
+  it("M9: one intense day off the plan does not lower today", () => {
+    // Monday's strength becomes cardio after Sunday's (M3) and keeps its intensity.
+    expect(plan([session(-1, "S-I", "own")]).mon).toEqual(slot("C-I"));
+  });
+
   it("M9: two days in a row with an own workout off the plan and an intense session lower today to light", () => {
     const week = plan([session(-2, "C-L", "own"), session(-1, "S-I", "own")]);
     expect(week.mon).toEqual(slot("C-L"));
@@ -369,6 +416,39 @@ describe("unplanned days", () => {
     dayPaths({ answers: { ...answers, ...profile }, w, sessions, declined: [], today });
   const slot = (value: Slot) => ({ kind: "session", slot: value });
 
+  it("M5: a cardio streak stays cardio once the week has two strength sessions", () => {
+    const strength = [own(MON, "S-M"), own(MON, "S-L")];
+    const streak = [own(WED, "C-M"), done(THU, "C-M"), done(FRI, "C-M")];
+    expect(plan([...strength, ...streak]).sat).toEqual(slot("C-I"));
+  });
+
+  it("M6: the last day stays cardio after strength yesterday, even with one strength session in the week", () => {
+    expect(plan([own(FRI, "S-L")]).sat).toEqual(slot("C-I"));
+  });
+
+  it("M11: cardio keeps its intensity although a later day has intense cardio too", () => {
+    const week = plan([own(MON, "S-I")]);
+    // Tuesday's S-I becomes cardio after Monday's strength (M3). M11 lowers only strength.
+    expect(week.tue).toEqual(slot("C-I"));
+    // That spends the budget of two (M10).
+    expect(week.sat).toEqual(slot("C-M"));
+  });
+
+  it("D9: a moved session is off the plan, so the run it extends lowers the next day (M9)", () => {
+    expect(plan([done(TUE, "S-I"), moved(WED, "C-I", SAT)]).thu).toEqual(slot("C-L"));
+  });
+
+  it("U2: a beginner rests the day after a session in weeks 1 and 2 only", () => {
+    const beginner = { activity_last_month: "0" } satisfies Partial<WeekTemplateAnswers>;
+    const highlight = (sessions: RecordedSession[], w: number) => paths(WED, sessions, beginner, w).highlight;
+    const rest = { path: "rest", reason: "gate_week_recovery" };
+    expect(highlight([done(TUE, "C-M")], 1)).toEqual(rest);
+    expect(highlight([done(TUE, "C-M")], 2)).toEqual(rest);
+    expect(highlight([done(TUE, "C-M")], 3)).toEqual({ path: "move" });
+    // Monday's session is not yesterday's.
+    expect(highlight([done(MON, "C-M")], 2)).toEqual({ path: "move" });
+  });
+
   it("U7: the move stays on offer while rest is highlighted", () => {
     expect(paths(WED, [done(MON, "C-M"), done(TUE, "S-I")])).toEqual({
       highlight: { path: "rest", reason: "after_intense" },
@@ -428,6 +508,15 @@ describe("unplanned days", () => {
       move: { kind: "unavailable", reason: "none_legal" },
       oneOffSlot: "C-L",
     });
+  });
+
+  // Two strength sessions are done, so Saturday stays cardio, and one of the two intense sessions is left (H3).
+  it.each<[string, RecordedSession[]]>([
+    ["a day off", [done(MON, "S-I"), own(WED, "S-M")]],
+    ["moderate cardio", [done(MON, "S-I"), own(WED, "S-M"), own(THU, "C-M")]],
+    ["intense strength", [own(MON, "S-M"), own(THU, "S-I")]],
+  ])("H2: intense cardio can be moved to the day after %s", (_yesterday, sessions) => {
+    expect(paths(FRI, sessions, beforeSaturday).move).toEqual({ kind: "available", from: SAT, slot: "C-I" });
   });
 
   it("ignores a session dated today, such as a path already chosen", () => {

@@ -133,11 +133,14 @@ describe("Q6: ranking", () => {
     const videos = [video("a"), video("b"), video("c")];
     const history = proposalHistory([row("2026-12-10", "x", "a", null), row("2026-12-05", "b", null, null)], TODAY);
     expect(rank({ videos, ...history })).toEqual(["c", "b", "a"]);
+    expect(rank({ videos: videos.toReversed(), ...history })).toEqual(["c", "b", "a"]);
   });
 
   it("counts the latest date a video was proposed on", () => {
-    const history = proposalHistory([row("2026-12-01", "a", null, null), row("2026-12-12", "y", "z", "a")], TODAY);
-    expect(history.lastProposedOn.get("a")).toBe("2026-12-12");
+    const rows = [row("2026-12-01", "a", null, null), row("2026-12-12", "y", "z", "a")];
+    expect(proposalHistory(rows, TODAY).lastProposedOn.get("a")).toBe("2026-12-12");
+    // The database may return the rows in any order.
+    expect(proposalHistory(rows.toReversed(), TODAY).lastProposedOn.get("a")).toBe("2026-12-12");
   });
 
   it("breaks the final tie by video id", () => {
@@ -240,6 +243,7 @@ describe("today's row: create, rebuild or keep", () => {
 
   it.each<[string, DayProposalRow, TodayRowActionInput["origin"]]>([
     ["a chosen path no longer stands", movedRow, { origin: "planned" }],
+    ["an extra session no longer stands", { ...freshRow, origin: "one_off" }, { origin: "planned" }],
     ["the source day is another one", movedRow, { origin: "moved", movedFrom: "2026-12-18" }],
   ])("rebuilds when %s, although the slot is the same", (_, todayRow, origin) => {
     expect(action({ todayRow, origin })).toBe("rebuild");

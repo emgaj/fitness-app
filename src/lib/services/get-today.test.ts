@@ -185,6 +185,15 @@ describe("risk #1: every failure is an explicit error", () => {
   });
 });
 
+describe("risk #1: an unexpected exception", () => {
+  it("is an explicit error too", async () => {
+    // The database refuses such a survey, so the code has no answer for it and throws.
+    const broken = { ...profile, intense_days: ["mon"] } as typeof profile;
+    const { result } = await open({ ...CREATE, "GET profiles": [singleRow(broken)] });
+    expect(result).toEqual({ kind: "error" });
+  });
+});
+
 describe("risk #1: no data does not mean a rest day", () => {
   it.each<{ name: string; routes: FakeRoutes; kind: TodayResult["kind"] }>([
     { name: "empty profile", routes: { "GET profiles": [singleRow(null)] }, kind: "error" },
@@ -278,6 +287,15 @@ describe("risk #4: create, keep and rebuild", () => {
 
     expect(readBack.url.searchParams.get("user_id")).toBe(`eq.${USER_ID}`);
     expect(readBack.url.searchParams.get("local_date")).toBe(`eq.${TODAY}`);
+  });
+
+  it("FR-004: proposes a video of the preferred trainer first", async () => {
+    const { result } = await open({
+      ...CREATE,
+      "GET profiles": [singleRow({ ...profile, preferred_trainers: ["trainer-b"] })],
+      "GET videos": [rows([...CATALOGUE, video("z-preferred", "C-M", { trainer_id: "trainer-b" })])],
+    });
+    expect(trainingDay(result).ids).toEqual(["z-preferred", "C-M-1", "C-M-2"]);
   });
 
   it("Q1: keeps a fresh row and writes nothing", async () => {
@@ -738,11 +756,11 @@ describe("D8: past sessions that cannot be read", () => {
       expect(sent).toEqual(READS);
     });
 
-    it("shows a stored rest with its reason", async () => {
-      const { result, sent } = await open(withRow(dayRow(TODAY, "C-L", ["C-L-1"], "off_plan_run_long")));
+    it.each<RestReason>(["off_plan_run_long", "off_plan_run_intense"])("shows a stored rest: %s", async (reason) => {
+      const { result, sent } = await open(withRow(dayRow(TODAY, "C-L", ["C-L-1"], reason)));
       expect(result).toMatchObject({
         kind: "advised_rest",
-        reason: "off_plan_run_long",
+        reason,
         videos: [{ id: "C-L-1" }],
         ...unavailable,
       });
@@ -1061,6 +1079,11 @@ describe("an unplanned day", () => {
         week: { thu: null, fri: { slot: "C-M" }, sat: { slot: "S-M" } },
       });
       expect(sent).toEqual(READS);
+    });
+
+    it("is not named on another day without a session", async () => {
+      const { result } = await open({ ...FROM_THURSDAY, ...answers(answered(TODAY, true)) }, at("2026-12-20"));
+      expect(result).toMatchObject({ kind: "rest_day", movedTo: null });
     });
 
     it("still offers them when the catalogue fails", async () => {
