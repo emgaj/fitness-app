@@ -1,0 +1,21 @@
+context/archive/2026-12-20-home-page-and-visual-style/change.md
+  s_0ef364abb8a246::t_f5d9b569a7b9aa 4,7
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_97088898dfd9a7 49-56,126,214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "eb3b3fa37186bebb4b2696a08554891f088592c0",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
