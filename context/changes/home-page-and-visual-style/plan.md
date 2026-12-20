@@ -321,26 +321,26 @@ No data changes and no migration. To undo it, revert the commits.
 
 #### Automated
 
-- [x] 2.1 The release build passes
-- [x] 2.2 The existing browser walks pass
-- [x] 2.3 Nothing refers to Welcome or Topbar
+- [x] 2.1 The release build passes — 716a281
+- [x] 2.2 The existing browser walks pass — 716a281
+- [x] 2.3 Nothing refers to Welcome or Topbar — 716a281
 
 #### Manual
 
-- [x] 2.4 Every visible line matches the approved copy
-- [x] 2.5 The page reads well at 360, 768 and 1280 px, with no sideways scroll
-- [x] 2.6 The kettlebell hops twice and rests, hops again on pointing and on tapping, and stays still with reduced motion
-- [x] 2.7 A keyboard reaches every link in order with a visible focus ring, and the accessibility tree has no drawing in it
-- [x] 2.8 Signed in, / opens the dashboard; signed out again, it shows the home page
-- [x] 2.9 The owner likes the finished page on a desktop and a phone
+- [x] 2.4 Every visible line matches the approved copy — 716a281
+- [x] 2.5 The page reads well at 360, 768 and 1280 px, with no sideways scroll — 716a281
+- [x] 2.6 The kettlebell hops twice and rests, hops again on pointing and on tapping, and stays still with reduced motion — 716a281
+- [x] 2.7 A keyboard reaches every link in order with a visible focus ring, and the accessibility tree has no drawing in it — 716a281
+- [x] 2.8 Signed in, / opens the dashboard; signed out again, it shows the home page — 716a281
+- [x] 2.9 The owner likes the finished page on a desktop and a phone — 716a281
 
 ### Phase 3: Release checks and rules
 
 #### Automated
 
-- [ ] 3.1 The smoke test passes against the production preview
-- [ ] 3.2 The smoke test fails when the redirect is removed, and when the heading is changed
-- [ ] 3.3 The release build passes
+- [x] 3.1 The smoke test passes against the production preview
+- [x] 3.2 The smoke test fails when the redirect is removed, and when the heading is changed
+- [x] 3.3 The release build passes
 - [ ] 3.4 The CI jobs ci and smoke pass for the pushed branch
 
 #### Manual

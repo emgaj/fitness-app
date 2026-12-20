@@ -629,13 +629,26 @@ async function newPasswordPage() {
 const saveNewPassword = (value, confirmPassword = value) =>
   request("/api/auth/new-password", { method: "POST", form: { password: value, confirmPassword } });
 
+// A signed-out visitor gets the home page itself, so a 200 with an empty or starter page fails.
+async function homeShowsSignedOut() {
+  const actual = await request("/");
+  const problems = [];
+  if (!/<h1[^>]*>\s*Know what to train today\s*<\/h1>/.test(actual.body)) {
+    problems.push('the page has no h1 "Know what to train today"');
+  }
+  for (const href of ["/auth/signup", "/auth/signin"]) {
+    if (!actual.body.includes(`href="${href}"`)) problems.push(`the page has no link to ${href}`);
+  }
+  return { ...actual, problems };
+}
+
 const signIn = (value) => request("/api/auth/signin", { method: "POST", form: { email, password: value } });
 const signOut = () => request("/api/auth/signout", { method: "POST" });
 
 // `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
 // auth outage redirects to the same page with ?error=.
 const steps = [
-  ["home renders", () => request("/"), { status: 200 }],
+  ["home renders", homeShowsSignedOut, { status: 200 }],
   ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, exactLocation: "/auth/signin" }],
   ["survey redirects anonymous user", () => request("/survey"), { status: 302, exactLocation: "/auth/signin" }],
   [
@@ -652,6 +665,11 @@ const steps = [
     "signin accepts correct password",
     () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "home sends a signed-in person to the dashboard",
+    () => request("/"),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
   ],
   [
     "dashboard renders with the survey unfinished (soft gate)",
