@@ -74,6 +74,11 @@ export const WORKOUT_SIGNED_OUT = "You're signed out, so nothing was changed. Si
 export const WORKOUT_AUTH_CHECK_FAILED =
   "We couldn't check your sign-in, so nothing was changed. Wait a moment, then open your dashboard again.";
 
+// Paths on an unplanned day (approved in context/changes/unplanned-day-paths/plan.md). The first is certain: nothing was
+// saved. The second follows a choice or an undo that was attempted, so it leaves the outcome open.
+export const DAY_PATH_OFFER_CHANGED = "Your options for today have changed, so nothing was saved. Choose again below.";
+export const DAY_PATH_UNCONFIRMED = "We couldn't confirm that your choice was saved. Check it below and try again.";
+
 // Why a training day advises rest (approved in context/changes/week-reshaping/plan.md).
 export const REST_REASONS: Record<RestReason, string> = {
   off_plan_run_intense: "Three or more training days in a row, including an intense one. Take today to recover.",

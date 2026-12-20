@@ -486,23 +486,23 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [x] 3.1 `npm test` passes
-- [x] 3.2 `npx astro check` and `npm run lint` pass
+- [x] 3.1 `npm test` passes — c70afb1
+- [x] 3.2 `npx astro check` and `npm run lint` pass — c70afb1
 
 #### Manual
 
-- [x] 3.3 Adding today's chosen session before deciding whether today is planned makes a test fail; the order is restored
+- [x] 3.3 Adding today's chosen session before deciding whether today is planned makes a test fail; the order is restored — c70afb1
 
 ### Phase 4: Choice endpoint
 
 #### Automated
 
-- [ ] 4.1 `npm test` passes
-- [ ] 4.2 `npx astro check` and `npm run lint` pass
+- [x] 4.1 `npm test` passes
+- [x] 4.2 `npx astro check` and `npm run lint` pass
 
 #### Manual
 
-- [ ] 4.3 Against local Supabase, choosing and undoing changes only today's row, and a choice for tomorrow is refused
+- [x] 4.3 Against local Supabase, choosing and undoing changes only today's row, and a choice for tomorrow is refused
 
 ### Phase 5: Dashboard UI
 
