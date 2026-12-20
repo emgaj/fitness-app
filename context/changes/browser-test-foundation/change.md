@@ -36,4 +36,4 @@ Things the skills add that the plan did not know:
 
 ### Found in Phase 2: text typed before a form is ready is lost
 
-Confirmed in Chromium on 2026-12-20, on the sign-in page with its scripts delayed by 1.5 seconds. The typed email stays visible, but "Sign in" answers "Email is required", and the person has to type it again. On a fast connection the same thing happens in the first moment after the page opens. The sign-up and password forms are built the same way and were not tried. Not fixed here, because this change leaves the app as it is. The walks wait until a form is ready, so they do not show this defect.
+Confirmed in Chromium on 2026-12-20, on the sign-in page with its scripts delayed by 1.5 seconds. The typed email stays visible, but "Sign in" answers "Email is required", and the person has to type it again. Without the delay, text typed at the moment the page opened was lost too, and there the field was empty afterwards. The sign-up and password forms are built the same way and were not tried. Not fixed here, because this change leaves the app as it is. The walks wait until a form is ready, so they do not show this defect.

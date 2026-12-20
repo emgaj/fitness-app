@@ -325,17 +325,17 @@ None. To undo the gate, remove the two CI steps; the ruleset needs no change.
 
 #### Automated
 
-- [x] 2.1 The main walk passes twice in a row
-- [x] 2.2 The guard refuses a hosted address
-- [x] 2.3 Lint and types pass
-- [x] 2.4 Unit tests pass and do not collect the walks
+- [x] 2.1 The main walk passes twice in a row — 12cdc14
+- [x] 2.2 The guard refuses a hosted address — 12cdc14
+- [x] 2.3 Lint and types pass — 12cdc14
+- [x] 2.4 Unit tests pass and do not collect the walks — 12cdc14
 
 #### Manual
 
-- [x] 2.5 The walk fails when the hidden time zone field is left empty, and the code is restored
-- [x] 2.6 The walk fails when one chosen answer is left out of the save, and the code is restored
-- [x] 2.7 The walk contains none of the five anti-patterns from the lesson
-- [x] 2.8 Typing before hydration was tried once, and any lost text is reported to the owner
+- [x] 2.5 The walk fails when the hidden time zone field is left empty, and the code is restored — 12cdc14
+- [x] 2.6 The walk fails when one chosen answer is left out of the save, and the code is restored — 12cdc14
+- [x] 2.7 The walk contains none of the five anti-patterns from the lesson — 12cdc14
+- [x] 2.8 Typing before hydration was tried once, and any lost text is reported to the owner — 12cdc14
 
 ### Phase 3: Password reset walk
 
