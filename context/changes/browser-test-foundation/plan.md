@@ -341,14 +341,14 @@ None. To undo the gate, remove the two CI steps; the ruleset needs no change.
 
 #### Automated
 
-- [ ] 3.1 Both walks pass twice in a row
-- [ ] 3.2 Lint and types pass
+- [x] 3.1 Both walks pass twice in a row
+- [x] 3.2 Lint and types pass
 
 #### Manual
 
-- [ ] 3.3 The walk fails when the script no longer removes the session from the address bar, and the code is restored
-- [ ] 3.4 The walk fails when the script no longer adds the session to the form, and the code is restored
-- [ ] 3.5 `git diff` shows no change in `src/` after the fault checks
+- [x] 3.3 The walk fails when the script no longer removes the session from the address bar, and the code is restored
+- [x] 3.4 The walk fails when the script no longer adds the session to the form, and the code is restored
+- [x] 3.5 `git diff` shows no change in `src/` after the fault checks
 
 ### Phase 4: Release gate and docs
 
