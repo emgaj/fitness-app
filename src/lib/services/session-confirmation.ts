@@ -3,7 +3,14 @@ import type { Database, Tables } from "@/db/database.types";
 import { catalogueToSlot } from "@/lib/services/coaching-week";
 import type { OwnWorkout } from "@/lib/services/own-workout";
 import { isIsoDate, localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
-import { WEEKDAY_ORDER, type PastDay, type PreviousSession, type TodayWeek, type Weekday } from "@/types";
+import {
+  WEEKDAY_ORDER,
+  type LoggedWorkout,
+  type PastDay,
+  type PreviousSession,
+  type TodayWeek,
+  type Weekday,
+} from "@/types";
 
 // D1-D8 and the marks table: the session-confirmation plan. The rule about own workouts is D3 in
 // context/changes/week-reshaping/plan.md.
@@ -13,6 +20,11 @@ export const SESSION_LOOKBACK_DAYS = 6;
 
 export type ProposedDay = Pick<Tables<"day_proposals">, "local_date" | "type" | "intensity" | "rest_reason">;
 export type StoredAnswer = Pick<Tables<"session_confirmations">, "local_date" | "happened">;
+
+// D2 of week-reshaping: a workout can be logged or removed for today and for the days that can still be answered.
+export function isLoggable(date: string, today: string): boolean {
+  return date >= shiftDate(today, -SESSION_LOOKBACK_DAYS) && date <= today;
+}
 
 // D1-D4: the latest proposed day before today, if it is recent enough. Whether it is already answered does not
 // matter: an answer can be corrected (D5), and no older day is asked about instead. The same holds when that day has
@@ -45,6 +57,7 @@ export interface PastSessionsInput {
 export function pastSessions({ proposals, answers, ownWorkouts, week, today, surveyDate }: PastSessionsInput): {
   previous: PreviousSession | null;
   marks: Partial<Record<Weekday, PastDay>>;
+  entries: LoggedWorkout[];
 } {
   const slotOn = new Map(proposals.map((proposal) => [proposal.local_date, catalogueToSlot(proposal)]));
   const advisedRest = new Set(
@@ -89,7 +102,12 @@ export function pastSessions({ proposals, answers, ownWorkouts, week, today, sur
   const ownToday = ownSlotOn.get(today);
   if (ownToday !== undefined) marks[weekdayOf(today)] = { slot: ownToday, mark: "done" };
 
-  return { previous, marks };
+  const entries = [...ownSlotOn]
+    .filter(([date]) => isLoggable(date, today))
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .map(([date, slot]) => ({ date, weekday: weekdayOf(date), slot }));
+
+  return { previous, marks, entries };
 }
 
 function readRecentProposals(supabase: SupabaseClient<Database>, userId: string, today: string) {

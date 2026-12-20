@@ -1,24 +1,27 @@
 ---
+import OwnWorkout from "@/components/today/OwnWorkout.astro";
 import PreviousSession from "@/components/today/PreviousSession.astro";
 import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
-import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
+import { nextUp, REST_REASONS, slotLine } from "@/lib/copy";
 import { weekdayOf } from "@/lib/services/local-date";
 import type { TodayResult } from "@/types";
 
 interface Props {
-  today: Extract<TodayResult, { kind: "training_day" | "rest_day" }>;
+  today: Extract<TodayResult, { date: string }>;
 }
 
 const { today } = Astro.props;
+const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
 ---
 
 <PreviousSession past={today.past} />
 <section class="mt-6 text-left">
   <h2 class="text-2xl font-bold text-white">Today</h2>
-  {today.kind === "training_day" ? (
+  {today.kind === "training_day" && (
     <>
       <p class="mt-1 text-blue-100/80">{slotLine(today.slot)}</p>
+      {today.adjusted && <p class="mt-1 text-sm text-blue-100/80">Adjusted to your recent sessions.</p>}
       <div class="mt-4">
         <VideoCard video={today.pick} highlighted />
       </div>
@@ -35,14 +38,39 @@ const { today } = Astro.props;
         </div>
       )}
     </>
-  ) : (
-    <div class="mt-4 rounded-xl border border-white/10 bg-white/5 p-5">
+  )}
+  {today.kind === "advised_rest" && (
+    <>
+      <div class:list={cardClass}>
+        <h3 class="text-lg font-semibold text-white">Rest day</h3>
+        <p class="mt-1 text-sm text-blue-100/80">{REST_REASONS[today.reason]}</p>
+      </div>
+      <p class="mt-6 mb-3 text-sm text-blue-100/80">If you still want to move, try something light:</p>
+      <ul class="flex flex-col gap-3">
+        {today.videos.map((video) => (
+          <li>
+            <VideoCard video={video} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+  {today.kind === "logged" && (
+    <div class:list={cardClass}>
+      <h3 class="text-lg font-semibold text-white">Done for today</h3>
+      <p class="mt-1 text-sm text-blue-100/80">{`You logged: ${slotLine(today.slot)}.`}</p>
+      {today.next && <p class="mt-1 text-sm text-blue-100/80">{nextUp(today.next)}</p>}
+    </div>
+  )}
+  {today.kind === "rest_day" && (
+    <div class:list={cardClass}>
       <h3 class="text-lg font-semibold text-white">Rest day</h3>
       <p class="mt-1 text-sm text-blue-100/80">
         Today isn't one of your training days.
-        {today.next && `Next up: ${WEEKDAY_NAMES[today.next.weekday]} — ${slotLine(today.next.slot)}.`}
+        {today.next && nextUp(today.next)}
       </p>
     </div>
   )}
+  <OwnWorkout today={today.date} past={today.past} />
   {today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
 </section>

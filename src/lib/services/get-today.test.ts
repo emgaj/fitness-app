@@ -222,6 +222,7 @@ describe("days without a proposal", () => {
           thu: { slot: "S-M", mark: "no_session" },
           fri: { slot: "C-M", mark: "no_session" },
         },
+        entries: [],
       },
     });
     // No catalogue request, and nothing written.
@@ -386,6 +387,7 @@ describe("S-03: past sessions", () => {
       kind: "loaded",
       previous: { date: YESTERDAY, weekday: "tue", slot: "C-I", happened: null },
       marks: { mon: { slot: "S-I", mark: "done" }, tue: { slot: "C-I", mark: null } },
+      entries: [],
     });
 
     const answersRead = requests[3];
@@ -424,6 +426,7 @@ describe("S-03: past sessions", () => {
       kind: "loaded",
       previous: null,
       marks: { mon: { slot: "S-I", mark: null }, tue: { slot: "C-I", mark: "no_session" } },
+      entries: [],
     });
   });
 });
@@ -552,7 +555,11 @@ describe("a workout logged for today", () => {
       next: { weekday: "thu", slot: "C-M" },
       // Today's own answer does not change (P5).
       week: { wed: { slot: "C-M" }, thu: { slot: "C-M" } },
-      past: { kind: "loaded", marks: { wed: { slot: "S-M", mark: "done" } } },
+      past: {
+        kind: "loaded",
+        marks: { wed: { slot: "S-M", mark: "done" } },
+        entries: [{ date: TODAY, weekday: "wed", slot: "S-M" }],
+      },
     });
     expect(sent).toEqual(READS);
   });

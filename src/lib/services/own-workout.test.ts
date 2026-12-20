@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { isLoggable, parseOwnWorkoutChange } from "@/lib/services/own-workout";
+import { parseOwnWorkoutChange } from "@/lib/services/own-workout";
+import { isLoggable } from "@/lib/services/session-confirmation";
 
 // Expected values come from D2 and the endpoint contract in context/changes/week-reshaping/plan.md.
 

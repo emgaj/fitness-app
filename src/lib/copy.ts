@@ -1,5 +1,5 @@
-import { slotToCatalogue, type Slot } from "@/lib/services/coaching-week";
-import type { Weekday } from "@/types";
+import { slotToCatalogue, type CatalogueSlot, type RestReason, type Slot } from "@/lib/services/coaching-week";
+import type { NextSession, Weekday } from "@/types";
 
 // Approved display strings shared by the survey and the dashboard (context/changes/todays-pick/plan.md, Approved copy).
 
@@ -60,7 +60,23 @@ export const WORKOUT_SIGNED_OUT = "You're signed out, so nothing was changed. Si
 export const WORKOUT_AUTH_CHECK_FAILED =
   "We couldn't check your sign-in, so nothing was changed. Wait a moment, then open your dashboard again.";
 
-const TYPE_LABELS = { cardio: "Cardio", strength: "Strength" } as const;
+// Why a training day advises rest (approved in context/changes/week-reshaping/plan.md).
+export const REST_REASONS: Record<RestReason, string> = {
+  off_plan_run_intense: "Three or more training days in a row, including an intense one. Take today to recover.",
+  off_plan_run_long: "Four or more training days in a row. Take today to recover.",
+};
+
+export const TYPE_LABELS: Record<CatalogueSlot["type"], string> = { cardio: "Cardio", strength: "Strength" };
+export const INTENSITY_LABELS: Record<CatalogueSlot["intensity"], string> = {
+  light: "Light",
+  moderate: "Moderate",
+  intense: "Intense",
+};
+
+// `Next up: Friday — Cardio · moderate.`
+export function nextUp({ weekday, slot }: NextSession): string {
+  return `Next up: ${WEEKDAY_NAMES[weekday]} — ${slotLine(slot)}.`;
+}
 
 // `Cardio · moderate`
 export function slotLine(slot: Slot): string {

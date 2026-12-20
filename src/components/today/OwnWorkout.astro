@@ -1,0 +1,112 @@
+---
+import { Constants } from "@/db/database.types";
+import { INTENSITY_LABELS, slotLine, TYPE_LABELS, WEEKDAY_NAMES } from "@/lib/copy";
+import { shiftDate, weekdayOf } from "@/lib/services/local-date";
+import { SESSION_LOOKBACK_DAYS } from "@/lib/services/session-confirmation";
+import { cn } from "@/lib/utils";
+import type { PastSessions } from "@/types";
+
+// Plain forms and no island: logging and removing work without JavaScript.
+interface Props {
+  // The person's local date.
+  today: string;
+  past: PastSessions;
+}
+
+const { today, past } = Astro.props;
+const { workout_type: types, workout_intensity: intensities } = Constants.public.Enums;
+
+// The endpoint checks the date again, so the form stays available when past sessions are not.
+const days = Array.from({ length: SESSION_LOOKBACK_DAYS + 1 }, (_, daysAgo) => {
+  const date = shiftDate(today, -daysAgo);
+  return { date, label: daysAgo === 0 ? "Today" : WEEKDAY_NAMES[weekdayOf(date)] };
+});
+const entries = past.kind === "loaded" ? past.entries : [];
+
+const groups = [
+  { name: "type", legend: "Type", options: types.map((value) => ({ value, label: TYPE_LABELS[value] })) },
+  {
+    name: "intensity",
+    legend: "Intensity",
+    options: intensities.map((value) => ({ value, label: INTENSITY_LABELS[value] })),
+  },
+];
+
+const focusClass = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
+const labelClass = "text-sm font-semibold text-white";
+---
+
+<section class="mt-8 rounded-xl border border-white/10 bg-white/5 p-5">
+  <h3 class="text-lg font-semibold text-white">Log your own workout</h3>
+  <form method="POST" action="/api/own-workout" class="mt-4 flex flex-col gap-4">
+    <input type="hidden" name="action" value="save" />
+    <div>
+      <label for="own-workout-day" class:list={labelClass}>
+        Day
+      </label>
+      <select
+        id="own-workout-day"
+        name="local_date"
+        class:list={cn(
+          "mt-2 block w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-sm text-white sm:w-56",
+          focusClass,
+        )}
+      >
+        {days.map(({ date, label }) => (
+          <option value={date}>{label}</option>
+        ))}
+      </select>
+    </div>
+    {groups.map(({ name, legend, options }) => (
+      <fieldset>
+        <legend class:list={labelClass}>{legend}</legend>
+        <div class="mt-2 flex flex-wrap gap-2">
+          {options.map(({ value, label }) => (
+            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm text-white transition-colors hover:bg-white/20 has-checked:border-purple-300/60 has-checked:bg-purple-500/30">
+              <input type="radio" name={name} value={value} required class:list={cn("accent-purple-400", focusClass)} />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ))}
+    <p class="text-sm text-blue-100/80">
+      One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session.
+    </p>
+    <button
+      type="submit"
+      class:list={cn(
+        "self-start rounded-lg border border-purple-300/40 bg-purple-500/30 px-4 py-2 text-sm text-white transition-colors hover:bg-purple-500/45",
+        focusClass,
+      )}
+    >
+      Save workout
+    </button>
+  </form>
+  {entries.length > 0 && (
+    <div class="mt-6 border-t border-white/10 pt-4">
+      <h4 class:list={labelClass}>Your logged workouts</h4>
+      <ul class="mt-2 flex flex-col gap-2">
+        {entries.map(({ date, weekday, slot }) => (
+          <li class="flex items-center justify-between gap-3 text-sm text-blue-100/80">
+            <span>{`${WEEKDAY_NAMES[weekday]}: ${slotLine(slot)}`}</span>
+            <form method="POST" action="/api/own-workout">
+              <input type="hidden" name="action" value="remove" />
+              <input type="hidden" name="local_date" value={date} />
+              <button
+                type="submit"
+                aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`}
+                class:list={cn(
+                  "rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:bg-white/20",
+                  focusClass,
+                )}
+              >
+                Remove
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )}
+</section>

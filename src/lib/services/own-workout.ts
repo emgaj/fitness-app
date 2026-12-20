@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Constants, type Database, type Tables } from "@/db/database.types";
-import { isIsoDate, localDate, shiftDate } from "@/lib/services/local-date";
-import { SESSION_LOOKBACK_DAYS } from "@/lib/services/session-confirmation";
+import { isIsoDate, localDate } from "@/lib/services/local-date";
+import { isLoggable } from "@/lib/services/session-confirmation";
 
 // D2-D4: context/changes/week-reshaping/plan.md.
 
@@ -11,11 +11,6 @@ export type OwnWorkoutChange =
   { action: "save"; workout: OwnWorkout } | { action: "remove"; local_date: OwnWorkout["local_date"] };
 
 const { workout_type: TYPES, workout_intensity: INTENSITIES } = Constants.public.Enums;
-
-// D2: today and the days that can still be answered.
-export function isLoggable(date: string, today: string): boolean {
-  return date >= shiftDate(today, -SESSION_LOOKBACK_DAYS) && date <= today;
-}
 
 export function parseOwnWorkoutChange(form: FormData): OwnWorkoutChange | null {
   const date = form.get("local_date");

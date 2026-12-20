@@ -91,6 +91,7 @@ describe("the previous session", () => {
     expect(result).toEqual({
       previous: { date: LAST_SATURDAY, weekday: "sat", slot: "S-M", happened: null },
       marks: {},
+      entries: [],
     });
   });
 
@@ -186,6 +187,17 @@ describe("marks in the week strip", () => {
   it("covers only the days before today, back to Monday", () => {
     expect(Object.keys(past().marks)).toEqual(["mon", "tue"]);
     expect(Object.keys(past({ today: "2026-12-20" }).marks)).toEqual(["mon", "tue", "wed", "thu", "fri", "sat"]);
+  });
+});
+
+describe("logged workouts that can be removed", () => {
+  it("D2: today and the 6 days before it, newest first", () => {
+    const ownWorkouts = [own("2026-12-09", "C-L"), own("2026-12-10", "S-M"), own(WEDNESDAY, "C-I"), own(MONDAY, "S-L")];
+    expect(past({ ownWorkouts }).entries).toEqual([
+      { date: WEDNESDAY, weekday: "wed", slot: "C-I" },
+      { date: MONDAY, weekday: "mon", slot: "S-L" },
+      { date: "2026-12-10", weekday: "thu", slot: "S-M" },
+    ]);
   });
 });
 

@@ -13,7 +13,7 @@ const { week, today, past } = Astro.props;
 
 const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done", no_session: "No session" };
 
-// A past day shows what was planned then, even if the template has changed since. Other days show the template.
+// A past day, and today once a workout is logged, shows what it held. Other days show what they ask for now.
 const days = WEEKDAY_ORDER.map((day) => {
   const pastDay = past.kind === "loaded" ? past.marks[day] : undefined;
   return {

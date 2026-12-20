@@ -1,5 +1,6 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together, and that
-// survey answers and the answer about the previous session are stored as submitted.
+// survey answers, the answer about the previous session and own workouts are stored as submitted, and that a logged
+// workout reshapes today and can be removed again.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 //
 // Optional token-refresh check (deployment-plan 1.7) - covers the jwt_expiry risk:
@@ -312,6 +313,123 @@ async function refuseOldSession() {
   return actual;
 }
 
+// A regularly active person whose intense days are today and tomorrow, so on any date today is the strength one (T2) and
+// the app needs no earlier weeks to allow it (G1). The time zone makes today the same day as in the surveys above.
+const surveyC = {
+  ...surveyB,
+  activity_last_month: "5_plus",
+  cardio_experience: "regular_6m_plus",
+  strength_experience: "regular_6m_plus",
+  training_days: daysFromToday(0, 1, 2, 3, 4),
+  intense_days: daysFromToday(0, 1),
+};
+const saveSurveyC = () => submitSurvey(surveyForm({ ...surveyC, timezone: "Europe/Warsaw" }), surveyC);
+
+const ADJUSTED = "Adjusted to your recent sessions.";
+const WORKOUT_REFUSED = "You can only log workouts for today and the last 6 days, so nothing was changed.";
+
+const attributeOf = (tag, name) => unescapeHtml(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? "");
+
+// The dashboard's own-workout forms: the one that saves, with its days, and one per logged workout that removes it.
+function readWorkoutForms(body) {
+  const forms = [...body.matchAll(/<form[^>]*action="\/api\/own-workout"[^>]*>[\s\S]*?<\/form>/g)].map(([form]) => {
+    const inputs = [...form.matchAll(/<input[^>]*>/g)].map(([tag]) => tag);
+    return {
+      form,
+      inputs,
+      action: attributeOf(inputs.find((tag) => attributeOf(tag, "name") === "action") ?? "", "value"),
+    };
+  });
+  const save = forms.find(({ action }) => action === "save");
+  if (!save) throw new Error("the dashboard has no form to log a workout");
+  const days = [...save.form.matchAll(/<option[^>]*>/g)].map(([tag]) => attributeOf(tag, "value"));
+  if (days.length !== 7) throw new Error(`the form offers ${days.length} days instead of 7`);
+  const removals = forms
+    .filter(({ action }) => action === "remove")
+    .map(({ inputs }) => attributeOf(inputs.find((tag) => attributeOf(tag, "name") === "local_date") ?? "", "value"));
+  return { save, days, removals };
+}
+
+// What the dashboard shows now, compared with what it should show. `session` is today's line under the heading, and
+// `entries` are the dates that have a Remove button.
+async function dashboardShows({ session = null, adjusted = false, logged = null, entries }) {
+  const { status, videos, loaded, body } = await dashboardToday();
+  const text = unescapeHtml(body);
+  const problems = [];
+  const check = (name, expected, actual) => {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      problems.push(`${name}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    }
+  };
+  check("status", 200, status);
+  check("loaded", true, loaded);
+  check("today's session", session, text.match(/Today<\/h2>\s*<p[^>]*>([^<]*)<\/p>/)?.[1].trim() ?? null);
+  check("adjusted line", adjusted, text.includes(ADJUSTED));
+  check("done for today", logged !== null, text.includes("Done for today"));
+  if (logged !== null) check("logged line", true, text.includes(`You logged: ${logged}.`));
+  check("number of videos", logged === null ? 3 : 0, videos.length);
+  check("logged workouts", entries, readWorkoutForms(body).removals);
+  return { videos, problems };
+}
+
+// Sends what the browser would send, and only choices that the form offers.
+async function logWorkout(daysAgo, type, intensity, expected) {
+  const { save, days } = readWorkoutForms((await request("/dashboard")).body);
+  for (const [name, value] of Object.entries({ type, intensity })) {
+    const offered = save.inputs.some((tag) => attributeOf(tag, "name") === name && attributeOf(tag, "value") === value);
+    if (!offered) throw new Error(`the form does not offer ${name} "${value}"`);
+  }
+  const date = days[daysAgo];
+  const form = { action: "save", local_date: date, type, intensity };
+  const actual = await request("/api/own-workout", { method: "POST", form });
+  return { ...actual, ...(await dashboardShows({ ...expected, entries: [date] })) };
+}
+
+async function removeWorkout(expected) {
+  const { removals } = readWorkoutForms((await request("/dashboard")).body);
+  if (removals.length !== 1) throw new Error(`expected one workout to remove, got ${removals.length}`);
+  const form = { action: "remove", local_date: removals[0] };
+  const actual = await request("/api/own-workout", { method: "POST", form });
+  return { ...actual, ...(await dashboardShows({ ...expected, entries: [] })) };
+}
+
+const ORIGINAL = { session: "Strength · intense" };
+const RESHAPED = { session: "Cardio · intense", adjusted: true };
+let reshapedVideos = null;
+
+async function logStrengthYesterday() {
+  const actual = await logWorkout(1, "strength", "moderate", RESHAPED);
+  reshapedVideos = actual.videos;
+  return actual;
+}
+
+async function reloadReshaped() {
+  const actual = await dashboardToday();
+  const { removals } = readWorkoutForms(actual.body);
+  const { problems } = await dashboardShows({ ...RESHAPED, entries: removals });
+  if (removals.length !== 1) problems.push(`expected one logged workout, got ${removals.length}`);
+  return { ...actual, problems, stable: reshapedVideos !== null && actual.videos.join() === reshapedVideos.join() };
+}
+
+async function refuseOldWorkout() {
+  const { days } = readWorkoutForms((await request("/dashboard")).body);
+  const monthBefore = new Date(`${days[0]}T00:00:00Z`);
+  monthBefore.setUTCDate(monthBefore.getUTCDate() - 30);
+  const form = {
+    action: "save",
+    local_date: monthBefore.toISOString().slice(0, 10),
+    type: "cardio",
+    intensity: "light",
+  };
+  const actual = await request("/api/own-workout", { method: "POST", form });
+  const { problems } = await dashboardShows({ ...ORIGINAL, entries: [] });
+  const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
+  if (message !== WORKOUT_REFUSED) problems.push(`refused for another reason: "${message}"`);
+  const page = await request(actual.location);
+  if (!unescapeHtml(page.body).includes(WORKOUT_REFUSED)) problems.push("the dashboard does not show the refusal");
+  return { ...actual, problems };
+}
+
 // `location` is a prefix; `exactLocation` is the whole value. Signed-out redirects use the exact form, because an
 // auth outage redirects to the same page with ?error=.
 const steps = [
@@ -411,6 +529,46 @@ const steps = [
   [
     "an answer for a session 30 days earlier is refused and changes nothing",
     refuseOldSession,
+    { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
+  ],
+  [
+    "survey of a regularly active person is stored",
+    saveSurveyC,
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "dashboard proposes intense strength today",
+    async () => ({ ...(await dashboardToday()), ...(await dashboardShows({ ...ORIGINAL, entries: [] })) }),
+    { status: 200, loaded: true, today: true },
+  ],
+  [
+    "strength logged for yesterday turns today into cardio",
+    logStrengthYesterday,
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "the reshaped day and its videos survive a reload",
+    reloadReshaped,
+    { status: 200, loaded: true, today: true, stable: true },
+  ],
+  [
+    "removing the workout brings the original session back",
+    () => removeWorkout(ORIGINAL),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "a workout logged for today replaces the videos",
+    () => logWorkout(0, "cardio", "light", { logged: "Cardio · light" }),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "removing today's workout brings the videos back",
+    () => removeWorkout(ORIGINAL),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "a workout for 30 days ago is refused and changes nothing",
+    refuseOldWorkout,
     { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
   ],
   [

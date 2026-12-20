@@ -83,10 +83,23 @@ export interface PastDay {
   mark: "done" | "no_session" | null;
 }
 
+// A workout the person logged, still inside the log window.
+export interface LoggedWorkout {
+  date: string;
+  weekday: Weekday;
+  slot: Slot;
+}
+
 export type PastSessions =
   // `marks` has an entry for every day of the current week before today, for today once a workout is logged, and
   // for no other day.
-  | { kind: "loaded"; previous: PreviousSession | null; marks: Partial<Record<Weekday, PastDay>> }
+  // `entries` holds the logged workouts that can still be removed, newest first.
+  | {
+      kind: "loaded";
+      previous: PreviousSession | null;
+      marks: Partial<Record<Weekday, PastDay>>;
+      entries: LoggedWorkout[];
+    }
   | { kind: "unavailable" };
 
 export interface NextSession {

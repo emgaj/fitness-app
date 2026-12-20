@@ -45,7 +45,7 @@ const surveyLinkLabel =
           We couldn't load today's plan. Refresh the page to try again.
         </p>
       )}
-      {(today.kind === "training_day" || today.kind === "rest_day") && <TodayPlan today={today} />}
+      {"date" in today && <TodayPlan today={today} />}
       <a
         href="/survey"
         class:list={[
