@@ -1,5 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* HomeFit's fonts, served by the app. The browser fetches only the subsets a page's letters need. */
+@import "@fontsource-variable/fredoka";
+@import "@fontsource-variable/nunito";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -108,6 +111,9 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-highlight: var(--highlight);
+  --font-display: "Fredoka Variable", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito Variable", system-ui, sans-serif;
 }
 
 @utility bg-cosmic {
@@ -120,5 +126,32 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+
+  /* HomeFit's look, for pages that ask the layout for it. It redefines the names that shadcn components read, so they
+     follow it. Never put raspberry text on pink, and put form fields on white only: both fail the contrast limit. */
+  .theme-homefit {
+    --radius: 1.25rem;
+    --background: #ffffff;
+    --foreground: #2a3566;
+    --card: #ffffff;
+    --card-foreground: #2a3566;
+    --popover: #ffffff;
+    --popover-foreground: #2a3566;
+    --primary: #c0326b;
+    --primary-foreground: #ffffff;
+    --secondary: #dcf0fd;
+    --secondary-foreground: #2a3566;
+    --accent: #ffd9e6;
+    --accent-foreground: #2a3566;
+    --muted: #fff4f8;
+    --muted-foreground: #2a3566;
+    --highlight: #fff1c9;
+    --border: #7f8fbd;
+    --input: #7f8fbd;
+    --ring: #2a3566;
+    --destructive: #b3261e;
+
+    @apply bg-background font-body text-foreground;
   }
 }

@@ -5,9 +5,12 @@ import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
   title?: string;
+  description?: string;
+  /** Puts the page in HomeFit's look (`theme-homefit` in global.css). */
+  homefit?: boolean;
 }
 
-const { title = "10x Astro Starter" } = Astro.props;
+const { title = "HomeFit", description, homefit = false } = Astro.props;
 ---
 
 <!doctype html>
@@ -15,23 +18,14 @@ const { title = "10x Astro Starter" } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <title>{title}</title>
+    {description && <meta name="description" content={description} />}
   </head>
-  <body>
+  <body class:list={[homefit && "theme-homefit"]}>
     {missingConfigs.map((cfg) => (
-      <Banner variant="error">
-        <strong>Uwaga:</strong> {cfg.message}
-        {cfg.docsUrl && (
-          <>
-            {" "}
-            <a href={cfg.docsUrl} target="_blank" rel="noopener noreferrer">
-              {cfg.docsLabel ?? "Dokumentacja"}
-            </a>
-            .
-          </>
-        )}
-      </Banner>
+      <Banner variant="error">{cfg.message}</Banner>
     ))}
     <slot />
   </body>

@@ -308,14 +308,14 @@ No data changes and no migration. To undo it, revert the commits.
 
 #### Automated
 
-- [ ] 1.1 The release build passes
-- [ ] 1.2 No starter name or Polish text is left in the layout and lib
+- [x] 1.1 The release build passes
+- [x] 1.2 No starter name or Polish text is left in the layout and lib
 
 #### Manual
 
-- [ ] 1.3 Sign-in, survey and dashboard look the same as before, apart from the favicon and tab titles
-- [ ] 1.4 The favicon is recognisable in a light and a dark browser tab bar
-- [ ] 1.5 With SUPABASE_URL unset, the banner shows the approved English message
+- [x] 1.3 Sign-in, survey and dashboard look the same as before, apart from the favicon and tab titles
+- [x] 1.4 The favicon is recognisable in a light and a dark browser tab bar
+- [x] 1.5 With SUPABASE_URL unset, the banner shows the approved English message
 
 ### Phase 2: The home page
 
