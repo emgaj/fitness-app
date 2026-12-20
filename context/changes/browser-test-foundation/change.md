@@ -1,7 +1,7 @@
 ---
 change_id: browser-test-foundation
 title: Check the main path in a real browser before every release
-status: implementing
+status: implemented
 created: 2026-12-20
 updated: 2026-12-20
 archived_at: null
