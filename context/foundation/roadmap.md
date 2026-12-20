@@ -42,7 +42,7 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 **S-07: A person opens the home page and sees HomeFit** — the first page in the new look settles the style that every other page then follows.
 
-> "North star" here means the smallest end-to-end slice whose delivery would prove that the milestone works. The owner chose to do the tests (`F-04`, `F-05`) before it, so that they protect the redesign.
+> "North star" here means the smallest end-to-end slice whose delivery would prove that the milestone works. The owner chose to do the tests (`F-05`, then `F-04`) before it, so that they protect the redesign.
 
 ## At a glance
 
@@ -59,11 +59,11 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 Navigation aid — groups items that share a Prerequisites chain. Canonical ordering still lives in the dependency graph below; this table is the proposed reading order across parallel tracks.
 
-| Stream | Theme             | Chain                    | Note                                                                           |
-| ------ | ----------------- | ------------------------ | ------------------------------------------------------------------------------ |
-| A      | Browser tests     | `F-04` → `S-10`          | Start here. Joins Stream C at `S-08`. `S-10` also needs the style from `S-07`. |
-| B      | Mutation tests    | `F-05`                   | Second. Independent until it joins Stream C at `S-09`.                         |
-| C      | Look and calendar | `S-07` → `S-08` → `S-09` | Third. The style is settled first, and the calendar is built in it.            |
+| Stream | Theme             | Chain                    | Note                                                                       |
+| ------ | ----------------- | ------------------------ | -------------------------------------------------------------------------- |
+| A      | Browser tests     | `F-04` → `S-10`          | Second. Joins Stream C at `S-08`. `S-10` also needs the style from `S-07`. |
+| B      | Mutation tests    | `F-05`                   | Start here. Independent until it joins Stream C at `S-09`.                 |
+| C      | Look and calendar | `S-07` → `S-08` → `S-09` | Third. The style is settled first, and the calendar is built in it.        |
 
 ## Baseline
 
@@ -91,7 +91,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - The test plan says that no current risk needs a browser test. Which risks justify one now? — Owner: user. Block: no; settle it while planning this item, and update the test plan with it.
-- **Risk:** First of all, by the owner's choice, so that the whole redesign is protected. Kept to one walk; every slice after it adds a walk for what it changes. Tests tied to colours or layout would break during the redesign, so they must follow what a person reads and presses. They also make each release slower.
+- **Risk:** After `F-05` and before the redesign, so that the whole redesign is protected. Kept to one walk; every slice after it adds a walk for what it changes. Tests tied to colours or layout would break during the redesign, so they must follow what a person reads and presses. They also make each release slower.
 - **Status:** ready
 
 ### F-05: The tests of the coaching rules are themselves tested
@@ -105,7 +105,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - Should a low result block a release, or only inform? — Owner: user. Block: no.
-- **Risk:** Limited to the rules that decide a session, because running it on everything is slow and reports many harmless changes. A score is not the goal; a missed fault that would give a person the wrong session is.
+- **Risk:** First of all, by the owner's choice: it is the next step in the owner's course. Limited to the rules that decide a session, because running it on everything is slow and reports many harmless changes. A score is not the goal; a missed fault that would give a person the wrong session is.
 - **Status:** ready
 
 ## Slices
@@ -165,14 +165,14 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                           | Suggested issue title                                  | Ready for `/10x-plan` | Notes                                               |
-| ---------- | ----------------------------------- | ------------------------------------------------------ | --------------------- | --------------------------------------------------- |
-| F-04       | `browser-test-foundation`           | Check the main path in a real browser before release   | yes                   | Start here: `/10x-new-plan browser-test-foundation` |
-| F-05       | `mutation-testing-baseline`         | Find faults in the coaching rules that the tests miss  | yes                   | Second, after F-04; does not depend on it           |
-| S-07       | `home-page-and-visual-style`        | Replace the starter home page and settle the look      | yes                   | Third, after F-04 and F-05, by the owner's choice   |
-| S-08       | `dashboard-redesign`                | Redesign the dashboard around today's answer           | no                    | Waiting on S-07 and F-04                            |
-| S-09       | `clickable-week-calendar`           | Log, change and remove workouts from the week calendar | no                    | Waiting on S-08 and F-05                            |
-| S-10       | `survey-and-account-pages-redesign` | Bring the survey and account pages into the new look   | no                    | Waiting on S-07 and F-04                            |
+| Roadmap ID | Change ID                           | Suggested issue title                                  | Ready for `/10x-plan` | Notes                                                 |
+| ---------- | ----------------------------------- | ------------------------------------------------------ | --------------------- | ----------------------------------------------------- |
+| F-04       | `browser-test-foundation`           | Check the main path in a real browser before release   | yes                   | Second, after F-05; does not depend on it             |
+| F-05       | `mutation-testing-baseline`         | Find faults in the coaching rules that the tests miss  | yes                   | Start here: `/10x-new-plan mutation-testing-baseline` |
+| S-07       | `home-page-and-visual-style`        | Replace the starter home page and settle the look      | yes                   | Third, after F-05 and F-04, by the owner's choice     |
+| S-08       | `dashboard-redesign`                | Redesign the dashboard around today's answer           | no                    | Waiting on S-07 and F-04                              |
+| S-09       | `clickable-week-calendar`           | Log, change and remove workouts from the week calendar | no                    | Waiting on S-08 and F-05                              |
+| S-10       | `survey-and-account-pages-redesign` | Bring the survey and account pages into the new look   | no                    | Waiting on S-07 and F-04                              |
 
 ## Open Roadmap Questions
 
