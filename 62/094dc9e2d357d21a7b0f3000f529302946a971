@@ -1,0 +1,21 @@
+context/changes/browser-test-foundation/change.md
+  s_8dedfa59e89226::t_dda91808ac07b7 40-43
+tests/e2e/early-typing.spec.ts
+  s_8dedfa59e89226::t_38c86720e5d346 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "62094dc9e2d357d21a7b0f3000f529302946a971",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
