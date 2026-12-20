@@ -1,0 +1,23 @@
+src/lib/services/coaching-week.test.ts
+  s_9380b70b4d163c::t_da90a814eee485 89-125,322-331,419-451,513-521
+src/lib/services/get-today.test.ts
+  s_9380b70b4d163c::t_491824627a0f5e 188-196,292-300,759-760,763,1084-1088
+src/lib/services/todays-pick.test.ts
+  s_9380b70b4d163c::t_26f2ff7ea50ce1 136,140-143,246
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7d7ba0b908a4d53ad47bb536ea82d0d2498137d0",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
