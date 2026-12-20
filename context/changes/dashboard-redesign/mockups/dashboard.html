@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Dashboard mockup (S-08)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400..900&display=swap">
+<style>
+/* Theme values: the same as .theme-homefit in src/styles/global.css. Hex outside this block appears only in the drawings. */
+:root{--background:#ffffff;--foreground:#2a3566;--card:#ffffff;--primary:#c0326b;--primary-foreground:#ffffff;--secondary:#dcf0fd;--accent:#ffd9e6;--muted:#fff4f8;--highlight:#fff1c9;--border:#7f8fbd;--ring:#2a3566;--destructive:#b3261e;--radius:1.25rem}
+*{box-sizing:border-box;min-width:0;margin:0}
+ol,ul{list-style:none;padding:0}
+body{background:var(--background);color:var(--foreground);font:17px/1.55 "Nunito",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.logo,summary{font-family:"Fredoka",ui-rounded,system-ui,sans-serif;line-height:1.15}
+a{color:inherit}
+a:focus-visible,button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.in{width:min(760px,100% - 40px);margin-inline:auto}
+
+/* Mockup only: switch between states. Not part of the page. */
+.switch{background:var(--foreground);color:var(--background);font-size:14px;padding:8px 20px;display:flex;gap:16px;flex-wrap:wrap}
+.switch a{color:var(--background)}
+.state{display:none}.state.on{display:block}
+
+header{background:var(--secondary)}
+header .in{display:flex;justify-content:space-between;align-items:center;height:64px;gap:16px}
+.logo{font-size:24px;font-weight:600;text-decoration:none;border-radius:999px}
+nav{display:flex;align-items:center;gap:18px}
+nav a{font-weight:600;text-decoration:none;border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);font:700 16px "Nunito",sans-serif;border:2px solid var(--primary);text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--foreground);border-color:var(--foreground)}
+.btn.small{min-height:40px;padding:0 16px;font-size:15px}
+
+main{padding-bottom:64px}
+.today{padding-top:28px}
+.today-head{display:flex;align-items:center;gap:16px}
+.today-head svg{width:76px;height:56px;flex:none}
+.today-head h2{font-size:34px;font-weight:600}
+.today-head p{font-size:19px;font-weight:700}
+.note{margin-top:6px;font-size:15px}
+.pick{margin-top:18px;background:var(--accent);border-radius:28px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.badge{display:inline-block;font-size:14px;font-weight:800}
+.pick h3{font-size:26px;font-weight:600}
+.meta{font-size:15px;margin-top:4px}
+.alts h3.label,.label{font-size:15px;font-weight:800;margin:26px 0 10px}
+.card{background:var(--card);border:2px solid var(--secondary);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.card h3,.card h4{font-size:19px;font-weight:600}
+.alts li+li{margin-top:10px}
+.restcard{margin-top:18px;background:var(--muted);border-radius:28px;padding:22px 24px}
+.restcard h3{font-size:24px;font-weight:600}
+.restcard p{margin-top:6px}
+.paths .rec{margin-top:16px;background:var(--accent);border-radius:28px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.paths .rec h3{font-size:22px;font-weight:600}
+.reason{font-size:15px;margin-bottom:10px}
+
+.prev{margin-top:28px;background:var(--secondary);border-radius:24px;padding:18px 20px}
+.prev h2{font-size:20px;font-weight:600}
+.prev p{font-size:15px;margin-top:2px}
+.prev .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+
+.week{margin-top:32px}
+.week h2{font-size:22px;font-weight:600;margin-bottom:12px}
+.week ol{display:grid;gap:8px}
+.week li{display:grid;grid-template-columns:44px 44px 1fr auto;align-items:center;gap:0 8px;border-radius:22px;padding:8px 14px;background:var(--card);border:2px solid var(--secondary)}
+.week li.now{background:var(--accent);border-color:var(--accent);outline:3px solid var(--primary)}
+.week li svg{width:100%;height:30px}
+.week small{font-size:15px}
+.week em{font-style:normal;font-weight:800;font-size:14px;color:var(--primary)}
+.week li.now em{color:var(--foreground)}
+
+details{margin-top:28px;border:2px solid var(--secondary);border-radius:24px;background:var(--card)}
+summary{cursor:pointer;padding:16px 20px;font-size:20px;font-weight:600;border-radius:22px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;line-height:1}
+details[open] summary::after{content:"–"}
+.form{padding:0 20px 20px;display:flex;flex-direction:column;gap:16px}
+.form label.t,.form legend{font-weight:800;font-size:15px}
+select{display:block;margin-top:6px;width:100%;max-width:240px;min-height:44px;border:2px solid var(--border);border-radius:12px;padding:0 12px;font:inherit;background:var(--card);color:var(--foreground)}
+fieldset{border:0;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opt{display:flex;align-items:center;gap:8px;border:2px solid var(--border);border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+.opt:has(input:checked){background:var(--accent);border-color:var(--primary)}
+.opt input{accent-color:var(--primary)}
+.hint{font-size:15px}
+.logged{border-top:2px solid var(--secondary);margin:0 20px;padding:14px 0 20px}
+.logged h3{font-size:17px;font-weight:600}
+.survey{margin-top:28px;font-weight:600}
+.logged li{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px;font-size:15px}
+
+@media (min-width:768px){
+  .pick,.card,.paths .rec{flex-direction:row;align-items:center;justify-content:space-between}
+  .week ol{grid-template-columns:repeat(7,1fr);gap:10px}
+  .week li{display:flex;flex-direction:column;gap:6px;text-align:center;padding:14px 6px}
+  .week li svg{height:44px}
+  .week small{display:block;font-size:14px}
+  .week .dot{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="switch" aria-hidden="true">
+  <b>Mockup state:</b>
+  <a href="#training">Training day</a>
+  <a href="#unplanned">Unplanned day</a>
+  <a href="#done">Done for today</a>
+  <a href="#training-open">Training day, workout form open</a>
+</div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="/">HomeFit</a>
+    <nav>
+      <form><button class="btn small alt" type="button">Sign out</button></form>
+    </nav>
+  </div>
+</header>
+
+<!-- ===== Training day (Wednesday, cardio · moderate) ===== -->
+<main class="state" id="s-training">
+  <div class="in">
+    <section class="today">
+      <div class="today-head">
+        <svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg>
+        <div><h2>Today</h2><p>Cardio · moderate</p></div>
+      </div>
+      <article class="pick">
+        <div>
+          <span class="badge">Today's pick</span>
+          <h3>30-minute cardio, no jumping</h3>
+          <p class="meta">Sample trainer · 30 min</p>
+        </div>
+        <a class="btn" href="#">Start workout</a>
+      </article>
+      <div class="alts">
+        <h3 class="label">Or try one of these</h3>
+        <ul>
+          <li><article class="card"><div><h3>Low-impact cardio flow</h3><p class="meta">Sample trainer · 25 min</p></div><a class="btn small alt" href="#">Start workout</a></article></li>
+          <li><article class="card"><div><h3>Steady cardio intervals</h3><p class="meta">Sample trainer · 35 min</p></div><a class="btn small alt" href="#">Start workout</a></article></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="prev">
+      <h2>Did you do Tuesday's session?</h2>
+      <p>Cardio · intense</p>
+      <div class="acts"><button class="btn small">Yes, I did it</button><button class="btn small alt">No, I didn't</button></div>
+    </section>
+
+    <section class="week">
+      <h2>This week</h2>
+      <ol>
+        <li><b>Mon</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>intense</small></span><em>Done</em></li>
+        <li><b>Tue</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>intense</small></span></li>
+        <li class="now"><b>Wed</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span></li>
+        <li><b>Thu</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>moderate</small></span></li>
+        <li><b>Fri</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span></li>
+        <li><b>Sat</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+        <li><b>Sun</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+      </ol>
+    </section>
+
+    <details class="own">
+      <summary>Log your own workout</summary>
+      <div class="form">
+        <div><label class="t" for="d1">Day</label><select id="d1"><option>Today</option><option>Tuesday</option><option>Monday</option><option>Sunday</option><option>Saturday</option><option>Friday</option><option>Thursday</option></select></div>
+        <fieldset><legend>Type</legend><div class="opts"><label class="opt"><input type="radio" name="t1">Cardio</label><label class="opt"><input type="radio" name="t1" checked>Strength</label></div></fieldset>
+        <fieldset><legend>Intensity</legend><div class="opts"><label class="opt"><input type="radio" name="i1">Light</label><label class="opt"><input type="radio" name="i1" checked>Moderate</label><label class="opt"><input type="radio" name="i1">Intense</label></div></fieldset>
+        <p class="hint">One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session. Already trained today? Log that first, because adding an earlier day can change today's session.</p>
+        <div><button class="btn">Save workout</button></div>
+      </div>
+      <div class="logged">
+        <h3>Your logged workouts</h3>
+        <ul><li><span>Monday: Strength · intense</span><button class="btn small alt" aria-label="Remove Monday's workout">Remove</button></li></ul>
+      </div>
+    </details>
+    <p class="survey"><a href="/survey">Edit your training survey</a></p>
+  </div>
+</main>
+
+<!-- ===== Unplanned day (Saturday) ===== -->
+<main class="state" id="s-unplanned">
+  <div class="in">
+    <section class="today">
+      <div class="today-head">
+        <svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg>
+        <div><h2>Today</h2></div>
+      </div>
+      <div class="restcard">
+        <h3>Rest day</h3>
+        <p>Today isn't one of your training days. Next up: Monday — Strength · intense.</p>
+      </div>
+      <div class="paths">
+        <div class="rec">
+          <div><span class="badge">Recommended</span><h3>Do an extra session</h3><p class="meta">Cardio · light. It doesn't use up a planned day.</p></div>
+          <button class="btn">Choose extra session</button>
+        </div>
+        <h3 class="label">Other options</h3>
+        <p class="reason">There's no later session to move this week.</p>
+        <ul class="alts"><li><div class="card"><div><h4>Rest today</h4><p class="meta">Your plan stays as it is.</p></div></div></li></ul>
+      </div>
+    </section>
+
+    <section class="prev">
+      <h2>Friday's session: done</h2>
+      <div class="acts"><button class="btn small alt">Change to not done</button></div>
+    </section>
+
+    <section class="week">
+      <h2>This week</h2>
+      <ol>
+        <li><b>Mon</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>intense</small></span><em>Done</em></li>
+        <li><b>Tue</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>intense</small></span><em>Done</em></li>
+        <li><b>Wed</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span><em>No session</em></li>
+        <li><b>Thu</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>moderate</small></span><em>Done</em></li>
+        <li><b>Fri</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span><em>Done</em></li>
+        <li class="now"><b>Sat</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+        <li><b>Sun</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+      </ol>
+    </section>
+
+    <details class="own"><summary>Log your own workout</summary></details>
+    <p class="survey"><a href="/survey">Edit your training survey</a></p>
+  </div>
+</main>
+
+<!-- ===== Done for today (Thursday, logged strength · moderate) ===== -->
+<main class="state" id="s-done">
+  <div class="in">
+    <section class="today">
+      <div class="today-head">
+        <svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg>
+        <div><h2>Today</h2></div>
+      </div>
+      <div class="restcard" style="background:var(--highlight)">
+        <h3>Done for today</h3>
+        <p>You logged: Strength · moderate.</p>
+        <p>Next up: Friday — Cardio · moderate.</p>
+      </div>
+    </section>
+
+    <section class="prev">
+      <h2>Wednesday's session: done</h2>
+      <div class="acts"><button class="btn small alt">Change to not done</button></div>
+    </section>
+
+    <section class="week">
+      <h2>This week</h2>
+      <ol>
+        <li><b>Mon</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>intense</small></span><em>Done</em></li>
+        <li><b>Tue</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>intense</small></span><em>Done</em></li>
+        <li><b>Wed</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span><em>Done</em></li>
+        <li class="now"><b>Thu</b><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg><span>Strength<small><span class="dot"> · </span>moderate</small></span><em>Done</em></li>
+        <li><b>Fri</b><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg><span>Cardio<small><span class="dot"> · </span>moderate</small></span></li>
+        <li><b>Sat</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+        <li><b>Sun</b><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg><span>Rest</span></li>
+      </ol>
+    </section>
+
+    <details class="own"><summary>Log your own workout</summary></details>
+    <p class="survey"><a href="/survey">Edit your training survey</a></p>
+  </div>
+</main>
+
+<script>
+  // Mockup only: show the state named in the address.
+  function show() {
+    const h = location.hash.slice(1) || "training";
+    const id = h === "training-open" ? "training" : h;
+    document.querySelectorAll(".state").forEach((m) => m.classList.toggle("on", m.id === "s-" + id));
+    document.querySelectorAll("#s-training details").forEach((d) => (d.open = h === "training-open"));
+  }
+  addEventListener("hashchange", show);
+  show();
+</script>
+</body>
+</html>
