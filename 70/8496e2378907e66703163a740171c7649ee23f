@@ -1,0 +1,25 @@
+AGENTS.md
+  s_9380b70b4d163c::t_8aa3aa94d3d950 34
+context/foundation/test-plan.md
+  s_9380b70b4d163c::t_ed13d91a727598 440,537,557-578
+scripts/smoke.mjs
+  s_9380b70b4d163c::t_f2a688681360a2 3,437-532,775-800
+context/changes/unplanned-day-paths/plan.md
+  s_9380b70b4d163c::t_22a42330d38565 511-512,516-518,526
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "708496e2378907e66703163a740171c7649ee23f",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
