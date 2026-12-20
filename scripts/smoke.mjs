@@ -1,6 +1,6 @@
 // Smoke test: proves the built app, the Cloudflare adapter and the Supabase auth flow still work together, and that
 // survey answers, the answer about the previous session and own workouts are stored as submitted, and that a logged
-// workout reshapes today and can be removed again. Last, it resets the password through a real email.
+// workout reshapes today and can be removed again. On an unplanned day it chooses a path and undoes it. Last, it resets the password through a real email.
 // Zero dependencies on purpose. Run against a live server: BASE_URL=http://localhost:4321 node scripts/smoke.mjs
 //
 // The password reset reads the email from local Supabase's test mailbox: MAILBOX_URL, by default http://localhost:54324.
@@ -434,6 +434,102 @@ async function refuseOldWorkout() {
   return { ...actual, problems };
 }
 
+// Five training days and none of them today, so on any date today is unplanned.
+const surveyD = {
+  ...surveyC,
+  training_days: daysFromToday(1, 2, 3, 4, 5),
+  intense_days: daysFromToday(1, 3),
+};
+const saveSurveyD = () => submitSurvey(surveyForm({ ...surveyD, timezone: "Europe/Warsaw" }), surveyD);
+
+// The approved wording (src/lib/copy.ts).
+const MOVE_UNAVAILABLE = [
+  "There's no later session to move this week.",
+  "None of this week's later sessions is a good fit for today.",
+];
+const OPTIONS_CHANGED = "Your options for today have changed, so nothing was saved. Choose again below.";
+
+// What the dashboard shows on an unplanned day: the fields of every path form by action, and the week strip's lines.
+async function readPaths() {
+  const { status, body, videos, loaded } = await dashboardToday();
+  if (status !== 200 || !loaded) throw new Error(`GET /dashboard answered ${status} or shows the load error`);
+  const forms = Object.fromEntries(
+    [...body.matchAll(/<form[^>]*action="\/api\/day-path"[^>]*>[\s\S]*?<\/form>/g)].map(([form]) => {
+      const fields = Object.fromEntries(
+        [...form.matchAll(/<input[^>]*>/g)].map(([tag]) => [attributeOf(tag, "name"), attributeOf(tag, "value")]),
+      );
+      return [fields.action, fields];
+    }),
+  );
+  const text = unescapeHtml(body);
+  const week = unescapeHtml(body.slice(body.indexOf("This week")).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+  return { forms, text, videos, week, recommended: text.split(/>\s*Recommended\s*</).length - 1 };
+}
+
+// The paths without a choice. Reading them again after a refusal or an undo proves that nothing is stored.
+function pathProblems({ forms, text, videos, recommended }) {
+  const problems = [];
+  if (recommended !== 1) problems.push(`expected one recommended path, got ${recommended}`);
+  if (videos.length !== 0) problems.push(`expected no videos before a choice, got ${videos.length}`);
+  if (!forms.one_off) problems.push("the extra session is not offered");
+  if (forms.undo) problems.push("there is an undo button without a choice");
+  const explanations = MOVE_UNAVAILABLE.filter((line) => text.includes(line)).length;
+  if (explanations !== (forms.move ? 0 : 1)) problems.push(`${explanations} explanations for a missing move`);
+  return problems;
+}
+
+async function dashboardOffersPaths() {
+  return { status: 200, location: "", problems: pathProblems(await readPaths()) };
+}
+
+async function choosePath(action, line) {
+  const { forms } = await readPaths();
+  if (!forms[action]) throw new Error(`the dashboard does not offer "${action}"`);
+  const actual = await request("/api/day-path", { method: "POST", form: forms[action] });
+  const chosen = await readPaths();
+  const reloaded = await readPaths();
+  const problems = [];
+  if (!chosen.text.includes(line)) problems.push(`the dashboard lacks "${line}"`);
+  // The previous day's pick is never repeated, so a type and intensity with only three videos can leave two.
+  if (![2, 3].includes(chosen.videos.length))
+    problems.push(`expected two or three videos, got ${chosen.videos.length}`);
+  if (reloaded.videos.join() !== chosen.videos.join()) problems.push("the videos changed on reload");
+  if (Object.keys(chosen.forms).join() !== "undo") problems.push(`unexpected forms: ${Object.keys(chosen.forms)}`);
+  return { ...actual, week: chosen.week, problems };
+}
+
+async function undoPath() {
+  const { forms } = await readPaths();
+  if (!forms.undo) throw new Error("the dashboard has no undo button");
+  const actual = await request("/api/day-path", { method: "POST", form: forms.undo });
+  const after = await readPaths();
+  return { ...actual, week: after.week, problems: pathProblems(after) };
+}
+
+// Whether a move is offered depends on the weekday: on a Sunday the week has no later session. The step before this
+// one checks the explanation that then replaces the move.
+async function moveAndUndo() {
+  const { forms, week } = await readPaths();
+  if (!forms.move) return { status: 302, location: "/dashboard", problems: [] };
+  const source = weekdayName(forms.move.moved_from);
+  const restOnSource = `${source.slice(0, 3)} Rest`;
+  const moved = await choosePath("move", `Moved from ${source}.`);
+  if (!moved.week.includes(restOnSource)) moved.problems.push(`the week lacks "${restOnSource}": ${moved.week}`);
+  const undone = await undoPath();
+  if (undone.week !== week) undone.problems.push(`the week is not restored: ${undone.week}`);
+  return { ...undone, problems: [...moved.problems, ...undone.problems] };
+}
+
+async function refusePathForTomorrow() {
+  const { forms } = await readPaths();
+  if (!forms.one_off) throw new Error("the dashboard does not offer an extra session");
+  const tomorrow = new Date(`${forms.one_off.local_date}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  const form = { ...forms.one_off, local_date: tomorrow.toISOString().slice(0, 10) };
+  const actual = await expectRefusal(await request("/api/day-path", { method: "POST", form }), OPTIONS_CHANGED);
+  return { ...actual, problems: [...actual.problems, ...pathProblems(await readPaths())] };
+}
+
 // The approved wording (src/lib/copy.ts), because every refusal redirects to the same page.
 const RESET_LINK_REFUSED = "This link is invalid, has expired or was already used. Request a new one below.";
 
@@ -675,6 +771,32 @@ const steps = [
     "a workout for 30 days ago is refused and changes nothing",
     refuseOldWorkout,
     { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
+  ],
+  [
+    "survey without today as a training day is stored",
+    saveSurveyD,
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["an unplanned day shows one recommended path and no videos", dashboardOffersPaths, { status: 200 }],
+  [
+    "a path for tomorrow is refused and changes nothing",
+    refusePathForTomorrow,
+    { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
+  ],
+  [
+    "choosing the extra session shows videos that survive a reload",
+    () => choosePath("one_off", "Extra session."),
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "undoing the choice brings the paths back",
+    undoPath,
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
+  ],
+  [
+    "a move, if offered, frees its source day until it is undone",
+    moveAndUndo,
+    { status: 302, exactLocation: "/dashboard" },
   ],
   [
     "signout clears session",

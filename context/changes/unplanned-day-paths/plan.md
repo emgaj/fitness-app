@@ -508,14 +508,14 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [x] 5.1 `npm run release-build` passes up to the migration record check, which stays red until Phase 6
-- [x] 5.2 `npm run smoke` passes against a production preview and local Supabase
+- [x] 5.1 `npm run release-build` passes up to the migration record check, which stays red until Phase 6 — 1eddec8
+- [x] 5.2 `npm run smoke` passes against a production preview and local Supabase — 1eddec8
 
 #### Manual
 
-- [x] 5.3 Each recommendation and the state after choosing show the approved wording, on desktop and at phone width
-- [x] 5.4 Choosing a move shows `Rest` on its source day, and undoing it brings the session back
-- [x] 5.5 The paths, the choice and the undo work with the keyboard only and without JavaScript
+- [x] 5.3 Each recommendation and the state after choosing show the approved wording, on desktop and at phone width — 1eddec8
+- [x] 5.4 Choosing a move shows `Rest` on its source day, and undoing it brings the session back — 1eddec8
+- [x] 5.5 The paths, the choice and the undo work with the keyboard only and without JavaScript — 1eddec8
 
 ### Phase 6: Release and handover
 
@@ -523,7 +523,7 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 - [ ] 6.1 `npm run migration-check` passes after the production push
 - [ ] 6.2 `npm run release-build` passes, including the migration record check
-- [ ] 6.3 `npm run smoke` passes locally with the new steps
+- [x] 6.3 `npm run smoke` passes locally with the new steps
 - [ ] 6.4 CI jobs `ci` and `smoke` pass for the release commit
 
 #### Manual

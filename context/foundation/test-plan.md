@@ -437,7 +437,7 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     a write without a filter. Adding SELECT makes the check fail.
   - It does not detect an UPDATE policy that has lost its ownership test while the SELECT policy
     still holds. Other people's rows stay protected in that state, because a filtered update also
-    needs the SELECT policy. Review UPDATE policies by reading the migration.
+    needs the SELECT policy. The same is true of DELETE policies. Review both by reading the migration.
   - It tests the migration files on local Supabase, not production.
   - It does not cover `SECURITY DEFINER` functions, storage or realtime. The app exposes none
     today; re-evaluate when one is added.
@@ -534,8 +534,7 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 
 **Week reshaping** (2026-12-20, `week-reshaping`, roadmap S-04 and S-05)
 
-- `coaching-week.test.ts` runs the map and recompute fixtures against the app's own code. It skips
-  fixtures with `moved` or `one_off` sessions by name; S-06 must remove them from that list.
+- `coaching-week.test.ts` runs the map and recompute fixtures against the app's own code.
 - `get-today.test.ts` covers reshaping, advised rest, a logged day, and each past read that fails.
 - `rls-check` covers `own_workouts`, the first table whose owner may delete rows (§6.3).
 - `smoke` logs strength for yesterday, sees today change to cardio, reloads, and removes the entry.
@@ -554,6 +553,28 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     hidden until that date arrives, and then counts as that day's workout.
   - `smoke` does not reach advised rest. Unit tests cover the rule and the stored row. The screen
     was checked by hand on 2026-12-20.
+
+**Unplanned day paths** (2026-12-20, `unplanned-day-paths`, roadmap S-06)
+
+- `coaching-week.test.ts` runs every fixture, including those with `moved` and `one_off` sessions.
+- `get-today.test.ts` covers each recommendation, a chosen and a released day, and each failed read.
+  `_day-path.test.ts` covers every accepted and refused choice, the undo, and unconfirmed writes.
+- `rls-check` proves that only the owner can delete a chosen path, that a planned row cannot be
+  deleted, and that the database refuses an impossible source day.
+- `smoke` chooses and undoes the extra session on any weekday, and the move when one is offered. On a
+  Sunday none is, so it checks the explanation instead.
+- Known gaps:
+  - A planned row left on a day that later became unplanned can still be asked about.
+  - The app, not the database, checks that a choice matches the offer. Through direct requests, owners
+    can store another path, or turn a recent planned row into a chosen one and delete it, but only
+    their own.
+  - Deleting a chosen path also deletes the answer for that day. The app offers the undo only on the
+    same day, before the question is asked.
+  - After a move to an earlier time zone, today can already have an answer. After a "no", the source
+    day is planned again while today still shows the chosen session.
+  - An undo pressed after midnight is refused with the text for a late choice.
+  - The recommendation for six sessions in a week is covered only by the engine's tests, because
+    `getToday` always finds the run of training days first.
 
 ### 6.7 Adding a check that must block a release
 
