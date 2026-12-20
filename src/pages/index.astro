@@ -1,8 +1,126 @@
 ---
-import Welcome from "@/components/Welcome.astro";
+import ExampleWeek from "@/components/home/ExampleWeek.astro";
+import HeroScene from "@/components/illustrations/HeroScene.astro";
+import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
+import { cn } from "@/lib/utils";
+
+// A signed-in person has nothing to do here. When the sign-in check fails, `user` is null and the page still shows.
+if (Astro.locals.user) return Astro.redirect("/dashboard");
+
+const focusRing =
+  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
+const mainButton = cn(buttonVariants(), focusRing, "h-12 px-6 text-base font-bold");
+const otherButton = cn(
+  buttonVariants({ variant: "outline" }),
+  focusRing,
+  "h-12 border-2 border-foreground bg-transparent px-6 text-base font-bold shadow-none hover:bg-background/60",
+);
+const container = "mx-auto w-full max-w-[1160px] px-5";
+const section = "py-[clamp(44px,6vw,84px)]";
+const sectionHeading = "font-display text-[clamp(26px,3vw,36px)] leading-[1.08] font-semibold text-balance";
 ---
 
-<Layout>
-  <Welcome />
+<Layout
+  homefit
+  title="HomeFit: know what to train today"
+  description="HomeFit picks a workout video for each training day, based on what you've already done this week."
+>
+  <div class="overflow-x-clip text-[17px] leading-[1.55]">
+    <header class="bg-secondary text-secondary-foreground">
+      <div class:list={cn(container, "flex h-16 items-center justify-between md:h-18")}>
+        <a href="/" class:list={cn(focusRing, "font-display text-2xl font-semibold no-underline")}>
+          HomeFit
+        </a>
+        <nav class="flex items-center gap-5">
+          <a href="/auth/signin" class:list={cn(focusRing, "font-semibold no-underline")}>
+            Sign in
+          </a>
+          <a href="/auth/signup" class:list={cn(buttonVariants(), focusRing, "h-11 px-[18px] text-base font-bold")}>
+            Sign up
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="bg-secondary text-secondary-foreground">
+        <div class:list={cn(container, "grid items-center gap-6 pt-2 pb-7 md:grid-cols-[1fr_1.15fr]")}>
+          <div>
+            <h1 class="font-display text-[clamp(38px,5.2vw,62px)] leading-[1.08] font-semibold tracking-[-0.01em] text-balance">
+              Know what to train today
+            </h1>
+            <p class="mt-5 mb-7 max-w-[34ch] text-xl">
+              HomeFit picks a workout video for each training day, based on what you've already done this week.
+            </p>
+            <p class="flex flex-wrap gap-3">
+              <a href="/auth/signup" class:list={mainButton}>
+                Sign up
+              </a>
+              <a href="/auth/signin" class:list={otherButton}>
+                Sign in
+              </a>
+            </p>
+          </div>
+          <HeroScene />
+        </div>
+      </div>
+
+      <ExampleWeek />
+
+      <section class="bg-background" aria-labelledby="how-it-works">
+        <div class:list={cn(container, section)}>
+          <h2 id="how-it-works" class:list={sectionHeading}>
+            How it works
+          </h2>
+          <ol class="mt-8 grid gap-6 md:grid-cols-3 md:gap-9">
+            <li class="rounded-[28px] bg-muted p-6 text-muted-foreground">
+              <h3 class="font-display text-[22px] leading-tight font-semibold">Answer nine questions</h3>
+              <p class="mt-2.5 max-w-[46ch]">
+                Say which five days you train, how long you have, and whether you can jump.
+              </p>
+            </li>
+            <li class="rounded-[28px] bg-muted p-6 text-muted-foreground">
+              <h3 class="font-display text-[22px] leading-tight font-semibold">Open today's pick</h3>
+              <p class="mt-2.5 max-w-[46ch]">
+                On a training day you get three workout videos, with one picked for you.
+              </p>
+            </li>
+            <li class="rounded-[28px] bg-muted p-6 text-muted-foreground">
+              <h3 class="font-display text-[22px] leading-tight font-semibold">Log what you did</h3>
+              <p class="mt-2.5 max-w-[46ch]">Did something else? Add it, and the rest of your week adjusts.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="bg-highlight" aria-labelledby="not-a-training-day">
+        <div class:list={cn(container, section)}>
+          <h2 id="not-a-training-day" class:list={sectionHeading}>
+            Not a training day?
+          </h2>
+          <p class="mt-2.5 max-w-[46ch]">
+            HomeFit tells you whether to move a session, do an extra one or rest, and why.
+          </p>
+        </div>
+      </section>
+
+      <section class="bg-secondary text-secondary-foreground" aria-labelledby="find-out">
+        <div class:list={cn(container, section)}>
+          <h2 id="find-out" class:list={sectionHeading}>
+            Find out what to train today
+          </h2>
+          <p class="mt-2.5 max-w-[46ch]">HomeFit plans five training days a week, for weight loss.</p>
+          <p class="mt-6 flex flex-wrap gap-3">
+            <a href="/auth/signup" class:list={mainButton}>
+              Sign up
+            </a>
+            <a href="/auth/signin" class:list={otherButton}>
+              Sign in
+            </a>
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
 </Layout>

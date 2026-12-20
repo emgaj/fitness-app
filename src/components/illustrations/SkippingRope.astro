@@ -1,0 +1,20 @@
+---
+// Means cardio, here and on later pages. Decoration only: the word stands beside it. Size it with `class`.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg viewBox="-115 -105 230 200" aria-hidden="true" focusable="false" class:list={className}>
+  <path
+    d="M-70 40C-110-70-10-80 0-10S90 60 70-50"
+    fill="none"
+    stroke="#5f9fd6"
+    stroke-width="9"
+    stroke-linecap="round"
+  ></path>
+  <rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"></rect>
+  <rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"></rect>
+</svg>

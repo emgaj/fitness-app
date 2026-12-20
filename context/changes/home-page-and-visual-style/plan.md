@@ -308,31 +308,31 @@ No data changes and no migration. To undo it, revert the commits.
 
 #### Automated
 
-- [x] 1.1 The release build passes
-- [x] 1.2 No starter name or Polish text is left in the layout and lib
+- [x] 1.1 The release build passes — 19b04b1
+- [x] 1.2 No starter name or Polish text is left in the layout and lib — 19b04b1
 
 #### Manual
 
-- [x] 1.3 Sign-in, survey and dashboard look the same as before, apart from the favicon and tab titles
-- [x] 1.4 The favicon is recognisable in a light and a dark browser tab bar
-- [x] 1.5 With SUPABASE_URL unset, the banner shows the approved English message
+- [x] 1.3 Sign-in, survey and dashboard look the same as before, apart from the favicon and tab titles — 19b04b1
+- [x] 1.4 The favicon is recognisable in a light and a dark browser tab bar — 19b04b1
+- [x] 1.5 With SUPABASE_URL unset, the banner shows the approved English message — 19b04b1
 
 ### Phase 2: The home page
 
 #### Automated
 
-- [ ] 2.1 The release build passes
-- [ ] 2.2 The existing browser walks pass
-- [ ] 2.3 Nothing refers to Welcome or Topbar
+- [x] 2.1 The release build passes
+- [x] 2.2 The existing browser walks pass
+- [x] 2.3 Nothing refers to Welcome or Topbar
 
 #### Manual
 
-- [ ] 2.4 Every visible line matches the approved copy
-- [ ] 2.5 The page reads well at 360, 768 and 1280 px, with no sideways scroll
-- [ ] 2.6 The kettlebell hops twice and rests, hops again on pointing and on tapping, and stays still with reduced motion
-- [ ] 2.7 A keyboard reaches every link in order with a visible focus ring, and the accessibility tree has no drawing in it
-- [ ] 2.8 Signed in, / opens the dashboard; signed out again, it shows the home page
-- [ ] 2.9 The owner likes the finished page on a desktop and a phone
+- [x] 2.4 Every visible line matches the approved copy
+- [x] 2.5 The page reads well at 360, 768 and 1280 px, with no sideways scroll
+- [x] 2.6 The kettlebell hops twice and rests, hops again on pointing and on tapping, and stays still with reduced motion
+- [x] 2.7 A keyboard reaches every link in order with a visible focus ring, and the accessibility tree has no drawing in it
+- [x] 2.8 Signed in, / opens the dashboard; signed out again, it shows the home page
+- [x] 2.9 The owner likes the finished page on a desktop and a phone
 
 ### Phase 3: Release checks and rules
 

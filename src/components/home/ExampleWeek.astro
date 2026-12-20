@@ -1,0 +1,72 @@
+---
+// A made-up week, so that a visitor sees what HomeFit gives them: today's pick and the seven days, with Wednesday as
+// today. It is a valid week (WE-1 in context/foundation/coaching-week-spec.md). Fixed content: nothing is read from
+// the database, and no real video or trainer is named.
+import Dumbbell from "@/components/illustrations/Dumbbell.astro";
+import Moon from "@/components/illustrations/Moon.astro";
+import SkippingRope from "@/components/illustrations/SkippingRope.astro";
+import { TYPE_LABELS, WEEKDAY_LABELS } from "@/lib/copy";
+import { slotToCatalogue, type Slot } from "@/lib/services/coaching-week";
+import { cn } from "@/lib/utils";
+import { WEEKDAY_ORDER, type Weekday } from "@/types";
+
+const TODAY: Weekday = "wed";
+const WEEK: Record<Weekday, { slot: Slot | null; done?: boolean }> = {
+  mon: { slot: "S-I", done: true },
+  tue: { slot: "C-I", done: true },
+  wed: { slot: "C-M" },
+  thu: { slot: "S-M" },
+  fri: { slot: "C-M" },
+  sat: { slot: null },
+  sun: { slot: null },
+};
+
+const days = WEEKDAY_ORDER.map((day) => ({
+  day,
+  isToday: day === TODAY,
+  done: WEEK[day].done ?? false,
+  session: WEEK[day].slot ? slotToCatalogue(WEEK[day].slot) : null,
+}));
+
+const drawing = "h-[34px] w-full md:h-[50px]";
+---
+
+<section class="bg-secondary text-secondary-foreground" aria-labelledby="example-week">
+  <div class="mx-auto grid w-full max-w-[1160px] gap-4 px-5 pb-16">
+    <h2 id="example-week" class="font-display text-xl font-semibold">
+      An example week
+    </h2>
+    <div class="rounded-[28px] bg-accent px-7 py-6 text-accent-foreground">
+      <p class="text-sm font-bold">Today's pick</p>
+      <h3 class="font-display text-[26px] leading-tight font-semibold">30-minute cardio, no jumping</h3>
+      <p class="mt-1.5 text-[15px]">Cardio · moderate · 30 min</p>
+    </div>
+    {/* One day per row on a phone: seven columns there are narrower than the words in them. */}
+    <ol class="grid grid-cols-1 gap-2 md:grid-cols-7 md:gap-3">
+      {days.map(({ day, isToday, done, session }) => (
+        <li
+          aria-current={isToday ? "date" : undefined}
+          class:list={cn(
+            "grid grid-cols-[44px_52px_1fr_auto] items-center gap-x-2 rounded-3xl px-4 py-2 text-base md:flex md:flex-col md:gap-2 md:px-2 md:py-4 md:text-center",
+            isToday ? "bg-accent text-accent-foreground outline-3 outline-primary" : "bg-card text-card-foreground",
+          )}
+        >
+          <b>{WEEKDAY_LABELS[day]}</b>
+          {session?.type === "strength" && <Dumbbell class:list={drawing} />}
+          {session?.type === "cardio" && <SkippingRope class:list={drawing} />}
+          {!session && <Moon class:list={drawing} />}
+          <span>
+            {session ? TYPE_LABELS[session.type] : "Rest"}
+            {session && (
+              <small class="text-base md:block md:text-sm">
+                <span class="md:hidden"> · </span>
+                {session.intensity}
+              </small>
+            )}
+          </span>
+          {done && <em class="text-sm font-bold text-primary not-italic">Done</em>}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>

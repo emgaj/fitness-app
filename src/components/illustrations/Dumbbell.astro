@@ -1,0 +1,21 @@
+---
+// Means strength, here and on later pages. Decoration only: the word stands beside it. Size it with `class`.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg viewBox="-110 -50 220 100" aria-hidden="true" focusable="false" class:list={className}>
+  <rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"></rect>
+  <rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"></rect>
+  <rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"></rect>
+  <rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"></rect>
+  <rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"></rect>
+  <g transform="translate(-59 0) scale(.34)">
+    <circle cx="-24" r="10" fill="#2a3566"></circle>
+    <circle cx="24" r="10" fill="#2a3566"></circle>
+    <path d="M-12 16q12 14 24 0" fill="none" stroke="#2a3566" stroke-width="8" stroke-linecap="round"></path>
+  </g>
+</svg>

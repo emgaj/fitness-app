@@ -1,0 +1,12 @@
+---
+// Means rest, here and on later pages. Decoration only: the word stands beside it. Size it with `class`.
+interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<svg viewBox="-60 -40 120 80" aria-hidden="true" focusable="false" class:list={className}>
+  <path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"></path>
+</svg>
