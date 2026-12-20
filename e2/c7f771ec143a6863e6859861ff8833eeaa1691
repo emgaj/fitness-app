@@ -1,0 +1,33 @@
+context/changes/browser-test-foundation/change.md
+  s_8dedfa59e89226::t_8b44b46a7cf065 4,39,43
+context/changes/browser-test-foundation/plan.md
+  s_8dedfa59e89226::t_7307b9f8647ef2 275-278
+context/foundation/test-plan.md
+  s_8dedfa59e89226::t_1ef94ca32b9c45 95,600,625-626
+playwright.config.ts
+  s_8dedfa59e89226::t_95808e5039a43d 32-33
+tests/e2e/password-reset.spec.ts
+  s_8dedfa59e89226::t_fcf7b93fd3296c 11,23,38,42
+tests/e2e/support/local-supabase.ts
+  s_8dedfa59e89226::t_5f6404b9e0e044 12-13
+tests/e2e/support/test.ts
+  s_8dedfa59e89226::t_2015b637dbb3cd 2,13,25-35,38
+context/changes/browser-test-foundation/reviews/impl-review.md
+  s_8dedfa59e89226::t_83f2c392ad4a0e 1-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e2c7f771ec143a6863e6859861ff8833eeaa1691",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
