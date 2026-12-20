@@ -1,0 +1,19 @@
+src/components/auth/FormField.tsx
+  s_07663a4d801378::t_315c9692943491 1,35-47,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "64259b03225e6a2cc9cce0d75ce704aea09013dd",
+  "prompts": {},
+  "sessions": {
+    "s_07663a4d801378": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f1813265-ad3a-49da-8500-ac6d8a4bd52c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
