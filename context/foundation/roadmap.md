@@ -46,14 +46,14 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status      |
-| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | ----------- |
-| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | ready       |
-| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | in-progress |
-| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | ready       |
-| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed    |
-| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed    |
-| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed    |
+| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status   |
+| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | -------- |
+| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | ready    |
+| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done     |
+| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | ready    |
+| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed |
+| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed |
+| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed |
 
 ## Streams
 
@@ -106,7 +106,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Should a low result block a release, or only inform? — Owner: user. Block: no.
 - **Risk:** First of all, by the owner's choice: it is the next step in the owner's course. Limited to the rules that decide a session, because running it on everything is slow and reports many harmless changes. A score is not the goal; a missed fault that would give a person the wrong session is.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -208,3 +208,5 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Done
 
 (Empty on first generation. `/10x-archive` appends an entry here when a change whose `Change ID` matches an item is archived.)
+
+- **F-05: (foundation) deliberate faults are put into the rules that decide and record a session, the ones no test notices are listed, and the important gaps are closed** — Archived 2026-12-20 → `context/archive/2026-12-20-mutation-testing-baseline/`. Lesson: —.

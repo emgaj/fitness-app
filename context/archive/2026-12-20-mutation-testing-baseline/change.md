@@ -1,10 +1,10 @@
 ---
 change_id: mutation-testing-baseline
 title: Find faults in the coaching rules that the tests miss
-status: implemented
+status: archived
 created: 2026-12-20
 updated: 2026-12-20
-archived_at: null
+archived_at: 2026-12-20T15:36:11Z
 ---
 
 ## Notes
