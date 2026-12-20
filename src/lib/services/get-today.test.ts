@@ -77,6 +77,8 @@ const dayRow = (
   local_date,
   ...slotToCatalogue(slot),
   rest_reason,
+  origin: "planned",
+  moved_from: null,
   pick_video_id: pick,
   alt_1_video_id: alt1,
   alt_2_video_id: alt2,
@@ -210,6 +212,13 @@ describe("days without a proposal", () => {
       kind: "rest_day",
       date: "2026-12-19",
       next: { weekday: "mon", slot: "S-I" },
+      // U5: no training day is left this week, and nothing was done yesterday.
+      paths: {
+        highlight: { path: "one_off" },
+        move: { kind: "unavailable", reason: "none_left" },
+        oneOffSlot: "C-M",
+      },
+      movedTo: null,
       week: WEEK,
       // Nothing was opened this week, and the survey is older than the week.
       past: {
@@ -237,6 +246,7 @@ describe("risk #4: create, keep and rebuild", () => {
     expect(trainingDay(result)).toMatchObject({
       date: TODAY,
       slot: "C-M",
+      choice: null,
       week: WEEK,
       ids: ["C-M-1", "C-M-2", "C-M-3"],
     });
@@ -255,6 +265,8 @@ describe("risk #4: create, keep and rebuild", () => {
       type: "cardio",
       intensity: "moderate",
       rest_reason: null,
+      origin: "planned",
+      moved_from: null,
       pick_video_id: "C-M-1",
       alt_1_video_id: "C-M-2",
       alt_2_video_id: "C-M-3",
@@ -292,6 +304,8 @@ describe("risk #4: create, keep and rebuild", () => {
       type: "cardio",
       intensity: "moderate",
       rest_reason: null,
+      origin: "planned",
+      moved_from: null,
       pick_video_id: "C-M-1",
       alt_1_video_id: "C-M-2",
       alt_2_video_id: "C-M-3",
@@ -774,7 +788,383 @@ describe("D8: past sessions that cannot be read", () => {
   describe.each(REST_READS.slice(1))("%s fails on a rest day", (route) => {
     it.each(failedReads)("%s: still a rest day, without the week and the next session", async (_, answer) => {
       const { result, sent } = await open({ ...REST, [route]: [answer] }, SATURDAY);
-      expect(result).toEqual({ kind: "rest_day", date: "2026-12-19", next: null, ...unavailable });
+      expect(result).toEqual({
+        kind: "rest_day",
+        date: "2026-12-19",
+        next: null,
+        paths: null,
+        movedTo: null,
+        ...unavailable,
+      });
+      expect(sent).toEqual(REST_READS);
+    });
+  });
+});
+
+// D1-D10 and "What the dashboard shows today" in context/changes/unplanned-day-paths/plan.md; U1-U6 and P6 in the spec.
+describe("an unplanned day", () => {
+  const THURSDAY = "2026-12-17";
+  const FRIDAY = "2026-12-18";
+
+  // Wednesday is not a training day. T1-T4 give S-I, C-I, -, S-M, C-M, C-M.
+  const wednesdayOff = { ...profile, training_days: ["mon", "tue", "thu", "fri", "sat"] } as typeof profile;
+  const session = (slot: Slot) => ({ kind: "session", slot });
+  const BASE_WEEK = {
+    mon: session("S-I"),
+    tue: session("C-I"),
+    wed: null,
+    thu: session("S-M"),
+    fri: session("C-M"),
+    sat: session("C-M"),
+    sun: null,
+  };
+
+  const OPEN: FakeRoutes = { ...REST, "GET profiles": [singleRow(wednesdayOff)] };
+  const CHOSEN: FakeRoutes = { ...OPEN, "GET videos": [rows(CATALOGUE)] };
+  const CHOSEN_READS = [...REST_READS, "GET videos"];
+
+  const movedRow = (date: string, slot: Slot, from: string): DayProposalRow => ({
+    ...dayRow(date, slot, [`${slot}-4`, `${slot}-2`]),
+    origin: "moved",
+    moved_from: from,
+  });
+  const oneOffRow = (date: string, slot: Slot): DayProposalRow => ({
+    ...dayRow(date, slot, [`${slot}-4`, `${slot}-2`]),
+    origin: "one_off",
+  });
+  const proposals = (...stored: DayProposalRow[]): FakeRoutes => ({ "GET day_proposals": [rows(stored)] });
+  const answers = (...stored: ReturnType<typeof answered>[]): FakeRoutes => ({
+    "GET session_confirmations": [rows(stored)],
+  });
+
+  describe("without a choice", () => {
+    const occasional = {
+      ...profile,
+      activity_last_month: "1_2",
+      cardio_experience: "occasional",
+      strength_experience: "occasional",
+    };
+
+    it.each<{ name: string; routes: FakeRoutes; now: Date; expected: object }>([
+      {
+        // Strength is missing this week, so Thursday's session is the corrective one.
+        name: "U4: a move",
+        routes: OPEN,
+        now: NOW,
+        expected: {
+          highlight: { path: "move" },
+          move: { kind: "available", from: THURSDAY, weekday: "thu", slot: "S-M" },
+          oneOffSlot: "C-M",
+        },
+      },
+      {
+        name: "U2: rest after yesterday's intense session, with the move still offered",
+        routes: { ...OPEN, ...proposals(dayRow(YESTERDAY, "C-I", ["C-I-1"])) },
+        now: NOW,
+        expected: {
+          highlight: { path: "rest", reason: "after_intense" },
+          move: { kind: "available", from: THURSDAY, weekday: "thu", slot: "S-M" },
+          oneOffSlot: "C-L",
+        },
+      },
+      {
+        name: "U2: rest after three days in a row",
+        routes: {
+          ...REST,
+          ...proposals(
+            dayRow(TODAY, "C-M", ["C-M-1"]),
+            dayRow(THURSDAY, "S-M", ["S-M-1"]),
+            dayRow(FRIDAY, "C-M", ["C-M-2"]),
+          ),
+          ...answers(answered(TODAY, true), answered(THURSDAY, true)),
+        },
+        now: SATURDAY,
+        expected: {
+          highlight: { path: "rest", reason: "run_before_today" },
+          move: { kind: "unavailable", reason: "none_left" },
+          oneOffSlot: "C-L",
+        },
+      },
+      {
+        name: "U2: rest in a gate week",
+        routes: {
+          ...REST,
+          "GET profiles": [singleRow(occasional)],
+          ...proposals(dayRow(FRIDAY, "C-M", ["C-M-1"])),
+        },
+        now: SATURDAY,
+        expected: {
+          highlight: { path: "rest", reason: "gate_week_recovery" },
+          move: { kind: "unavailable", reason: "none_left" },
+          oneOffSlot: "C-L",
+        },
+      },
+    ])("$name", async ({ routes, now, expected }) => {
+      const { result, sent } = await open(routes, now);
+      expect(result).toMatchObject({ kind: "rest_day", movedTo: null });
+      expect(result).toHaveProperty("paths", expected);
+      // D7: no videos before a choice.
+      expect(sent).toEqual(REST_READS);
+    });
+  });
+
+  describe("with a choice", () => {
+    const move = movedRow(TODAY, "S-M", THURSDAY);
+    // Monday and Tuesday are not recorded, so with one strength session M6 makes Saturday the second.
+    const MOVED_WEEK = { ...BASE_WEEK, wed: session("S-M"), thu: null, sat: session("S-M") };
+
+    it("D1: a reload keeps the moved session, frees its source day and writes nothing", async () => {
+      const { result, sent } = await open({ ...CHOSEN, ...proposals(move) });
+      expect(trainingDay(result)).toMatchObject({
+        date: TODAY,
+        slot: "S-M",
+        adjusted: false,
+        choice: { path: "move", weekday: "thu" },
+        ids: ["S-M-4", "S-M-2"],
+        past: { kind: "loaded", previous: null },
+      });
+      expect(trainingDay(result).week).toEqual(MOVED_WEEK);
+      expect(trainingDay(result).past).not.toHaveProperty("marks.wed");
+      expect(sent).toEqual(CHOSEN_READS);
+    });
+
+    it("D1: a reload keeps the extra session, frees no day and writes nothing", async () => {
+      const { result, sent } = await open({ ...CHOSEN, ...proposals(oneOffRow(TODAY, "C-M")) });
+      expect(trainingDay(result)).toMatchObject({
+        slot: "C-M",
+        adjusted: false,
+        choice: { path: "one_off" },
+        ids: ["C-M-4", "C-M-2"],
+      });
+      // Thursday is the first strength session of the week, and M6 makes Saturday the second.
+      expect(trainingDay(result).week).toEqual({ ...BASE_WEEK, wed: session("C-M"), sat: session("S-M") });
+      expect(sent).toEqual(CHOSEN_READS);
+    });
+
+    it.each<{ name: string; routes: FakeRoutes }>([
+      {
+        name: "a survey edit",
+        routes: {
+          ...proposals(move),
+          "GET profiles": [singleRow({ ...wednesdayOff, survey_completed_at: `${TODAY}T07:00:00+00:00` })],
+        },
+      },
+      { name: "a retired video", routes: proposals({ ...move, alt_1_video_id: "a-retired" }) },
+    ])("$name rebuilds the videos and keeps the choice", async ({ routes }) => {
+      const { result, writes } = await open({
+        ...CHOSEN,
+        ...routes,
+        "GET day_proposals": [...(routes["GET day_proposals"] ?? []), writtenRow],
+        "PATCH day_proposals": [updated],
+      });
+      expect(trainingDay(result)).toMatchObject({
+        slot: "S-M",
+        choice: { path: "move", weekday: "thu" },
+        ids: ["S-M-1", "S-M-2", "S-M-3"],
+        week: MOVED_WEEK,
+      });
+      expect(writes.map(({ body }) => body)).toEqual([
+        {
+          ...slotToCatalogue("S-M"),
+          rest_reason: null,
+          origin: "moved",
+          moved_from: THURSDAY,
+          pick_video_id: "S-M-1",
+          alt_1_video_id: "S-M-2",
+          alt_2_video_id: "S-M-3",
+          generated_at: NOW.toISOString(),
+        },
+      ]);
+    });
+
+    it.each<[string, Partial<DayProposalRow>]>([
+      ["origin", { origin: "one_off", moved_from: THURSDAY }],
+      ["moved_from", { moved_from: FRIDAY }],
+    ])("is an error when another tab stored a different %s", async (column, changes) => {
+      const { result, requests } = await open({
+        ...CHOSEN,
+        "GET day_proposals": [rows([{ ...move, pick_video_id: "a-retired" }]), singleRow({ ...move, ...changes })],
+        "PATCH day_proposals": [updated],
+      });
+      expect(result).toEqual({ kind: "error" });
+      expect(requests.at(-1)?.url.searchParams.get("select")?.split(",")).toContain(column);
+    });
+
+    it("is an error when the catalogue fails", async () => {
+      const { result, sent } = await open({ ...CHOSEN, ...proposals(move), "GET videos": [failure()] });
+      expect(result).toEqual({ kind: "error" });
+      expect(sent).toEqual(CHOSEN_READS);
+    });
+
+    it("D6: a workout logged today cancels the move", async () => {
+      const { result, sent } = await open({
+        ...OPEN,
+        ...proposals(move),
+        "GET own_workouts": [rows([own(TODAY, "C-M")])],
+      });
+      expect(result).toMatchObject({ kind: "logged", slot: "C-M", next: { weekday: "thu", slot: "S-M" } });
+      expect(result).toHaveProperty("week", { ...BASE_WEEK, sat: session("S-M") });
+      expect(sent).toEqual(REST_READS);
+    });
+  });
+
+  // Today is planned, so nothing of the choice may remain: neither in the row nor in the week.
+  describe("a choice on a day that is planned again is rebuilt as planned", () => {
+    it("after a survey edit that makes today a training day", async () => {
+      // The planned slot is the chosen one, so only the origin makes the row outdated.
+      const { result, writes } = await open({
+        ...CREATE,
+        "GET day_proposals": [rows([movedRow(TODAY, "C-M", THURSDAY)]), writtenRow],
+        "PATCH day_proposals": [updated],
+      });
+      expect(trainingDay(result)).toMatchObject({ slot: "C-M", adjusted: false, choice: null });
+      expect(trainingDay(result).week).toEqual(WEEK);
+      expect(writes).toHaveLength(1);
+      expect(writes[0].body).toMatchObject({ ...slotToCatalogue("C-M"), origin: "planned", moved_from: null });
+    });
+
+    it("after a no to the move that had released today", async () => {
+      const { result, writes } = await open(
+        {
+          ...CHOSEN,
+          "GET day_proposals": [rows([movedRow(TODAY, "S-M", THURSDAY), oneOffRow(THURSDAY, "C-L")]), writtenRow],
+          ...answers(answered(TODAY, false)),
+          "PATCH day_proposals": [updated],
+        },
+        at(THURSDAY),
+      );
+      expect(trainingDay(result)).toMatchObject({ slot: "S-M", adjusted: false, choice: null });
+      expect(trainingDay(result).week).toEqual(BASE_WEEK);
+      expect(writes).toHaveLength(1);
+      expect(writes[0].body).toMatchObject({ ...slotToCatalogue("S-M"), origin: "planned", moved_from: null });
+    });
+  });
+
+  describe("the source day of a move", () => {
+    const FROM_THURSDAY: FakeRoutes = { ...CHOSEN, ...proposals(movedRow(TODAY, "S-M", THURSDAY)) };
+
+    it.each([
+      ["not answered yet", []],
+      ["yes", [answered(TODAY, true)]],
+    ])("D9: offers the paths when it becomes today (%s)", async (_, stored) => {
+      const { result, sent } = await open({ ...FROM_THURSDAY, ...answers(...stored) }, at(THURSDAY));
+      expect(result).toMatchObject({
+        kind: "rest_day",
+        movedTo: "wed",
+        next: { weekday: "fri", slot: "C-M" },
+        // H1 rules out Saturday's strength the day after strength, so the nearest other session is offered.
+        paths: {
+          highlight: { path: "move" },
+          move: { kind: "available", from: FRIDAY, weekday: "fri", slot: "C-M" },
+          oneOffSlot: "C-L",
+        },
+        week: { thu: null, fri: { slot: "C-M" }, sat: { slot: "S-M" } },
+      });
+      expect(sent).toEqual(READS);
+    });
+
+    it("still offers them when the catalogue fails", async () => {
+      const { result } = await open({ ...FROM_THURSDAY, "GET videos": [failure()] }, at(THURSDAY));
+      expect(result).toMatchObject({ kind: "rest_day", movedTo: "wed", paths: { highlight: { path: "move" } } });
+    });
+
+    it("ignores a planned row left from before the move, and writes nothing", async () => {
+      const leftover = dayRow(THURSDAY, "S-M", ["S-M-1"]);
+      const { result, writes } = await open(
+        { ...FROM_THURSDAY, ...proposals(movedRow(TODAY, "S-M", THURSDAY), leftover) },
+        at(THURSDAY),
+      );
+      expect(result).toMatchObject({ kind: "rest_day", movedTo: "wed" });
+      expect(writes).toEqual([]);
+    });
+
+    it("D2: is planned again after a no", async () => {
+      const { result } = await open(
+        {
+          ...FROM_THURSDAY,
+          ...answers(answered(TODAY, false)),
+          "GET day_proposals": [rows([movedRow(TODAY, "S-M", THURSDAY)]), writtenRow],
+          "POST day_proposals": [inserted],
+        },
+        at(THURSDAY),
+      );
+      expect(trainingDay(result)).toMatchObject({ slot: "S-M", adjusted: false, choice: null });
+      expect(trainingDay(result).week).toEqual(BASE_WEEK);
+    });
+
+    const fridayMove = movedRow(TODAY, "C-M", FRIDAY);
+    const openFriday = (stored: DayProposalRow[], routes: FakeRoutes = {}) =>
+      open(
+        {
+          ...CHOSEN,
+          "GET day_proposals": [rows(stored), writtenRow],
+          "POST day_proposals": [inserted],
+          ...routes,
+        },
+        at(FRIDAY),
+      );
+
+    it("D5: is planned again once a newer day is asked about", async () => {
+      const { result } = await openFriday([fridayMove, dayRow(THURSDAY, "S-M", ["S-M-1"])]);
+      expect(trainingDay(result)).toMatchObject({
+        slot: "C-M",
+        choice: null,
+        past: { previous: { date: THURSDAY }, marks: { wed: { slot: "C-M", mark: "no_session" } } },
+      });
+    });
+
+    it("D6: is planned again after an own workout, and released again once that is removed", async () => {
+      const logged = await openFriday([fridayMove], { "GET own_workouts": [rows([own(TODAY, "C-L")])] });
+      expect(trainingDay(logged.result)).toMatchObject({ slot: "C-M", choice: null, week: { fri: { slot: "C-M" } } });
+
+      const removed = await openFriday([fridayMove]);
+      expect(removed.result).toMatchObject({ kind: "rest_day", movedTo: "wed", week: { fri: null } });
+      expect(removed.writes).toEqual([]);
+    });
+  });
+
+  describe.each(["GET session_confirmations", "GET own_workouts"])("D8: %s fails", (route) => {
+    const unavailable = { week: null, past: { kind: "unavailable" } };
+
+    it("shows a chosen path on a day outside training_days", async () => {
+      const { result, sent } = await open({
+        ...CHOSEN,
+        ...proposals(movedRow(TODAY, "S-M", THURSDAY)),
+        [route]: [failure()],
+      });
+      expect(trainingDay(result)).toMatchObject({
+        slot: "S-M",
+        adjusted: false,
+        choice: { path: "move", weekday: "thu" },
+        ids: ["S-M-4", "S-M-2"],
+        ...unavailable,
+      });
+      expect(sent).toEqual(CHOSEN_READS);
+    });
+
+    it("shows a chosen path on a released training day", async () => {
+      const stored = [movedRow(TODAY, "S-M", THURSDAY), oneOffRow(THURSDAY, "C-L")];
+      const { result, sent } = await open({ ...CHOSEN, ...proposals(...stored), [route]: [failure()] }, at(THURSDAY));
+      expect(trainingDay(result)).toMatchObject({ slot: "C-L", choice: { path: "one_off" }, ...unavailable });
+      expect(sent).toEqual(READS);
+    });
+
+    it.each<[string, FakeRoutes]>([
+      ["a stored video was retired", proposals({ ...oneOffRow(TODAY, "C-M"), pick_video_id: "a-retired" })],
+      ["the catalogue fails", { ...proposals(oneOffRow(TODAY, "C-M")), "GET videos": [failure()] }],
+    ])("is an error for a chosen path when %s", async (_, routes) => {
+      const { result, sent } = await open({ ...CHOSEN, ...routes, [route]: [failure()] });
+      expect(result).toEqual({ kind: "error" });
+      expect(sent).toEqual(CHOSEN_READS);
+    });
+
+    it("shows the rest card for a planned row left on a day outside training_days", async () => {
+      const { result, sent } = await open({
+        ...OPEN,
+        ...proposals(dayRow(TODAY, "C-M", ["C-M-1"])),
+        [route]: [failure()],
+      });
+      expect(result).toEqual({ kind: "rest_day", date: TODAY, next: null, paths: null, movedTo: null, ...unavailable });
       expect(sent).toEqual(REST_READS);
     });
   });

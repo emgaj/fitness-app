@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import {
   catalogueToSlot,
+  dayPaths,
   isRestReason,
   progressionWeek,
   slotToCatalogue,
@@ -9,13 +10,19 @@ import {
   weekTemplate,
   type CatalogueSlot,
   type DayAnswer,
+  type DayPaths,
   type RestReason,
   type Slot,
 } from "@/lib/services/coaching-week";
 import { localDate, previousDate, shiftDate, weekdayOf, weekStart } from "@/lib/services/local-date";
 import type { OwnWorkout } from "@/lib/services/own-workout";
 import { readAnswers, readOwnWorkouts, recordedHistory } from "@/lib/services/recorded-sessions";
-import { pastSessions, type StoredAnswer } from "@/lib/services/session-confirmation";
+import {
+  pastSessions,
+  proposalOrigin,
+  type ProposalOrigin,
+  type StoredAnswer,
+} from "@/lib/services/session-confirmation";
 import {
   WEEKDAY_ORDER,
   NO_PREFERENCE,
@@ -25,6 +32,8 @@ import {
   type PastSessions,
   type SurveyAnswers,
   type SurveySessionMinutes,
+  type TodayChoice,
+  type TodayPaths,
   type TodayProposal,
   type TodayResult,
   type TodayWeek,
@@ -50,6 +59,8 @@ export type DayProposalRow = Pick<
   | "type"
   | "intensity"
   | "rest_reason"
+  | "origin"
+  | "moved_from"
   | "pick_video_id"
   | "alt_1_video_id"
   | "alt_2_video_id"
@@ -142,18 +153,23 @@ export function rankVideos({
     });
 }
 
+const movedFromOf = (origin: ProposalOrigin) => (origin.origin === "moved" ? origin.movedFrom : null);
+
+const sameOrigin = (a: ProposalOrigin, b: ProposalOrigin) => a.origin === b.origin && movedFromOf(a) === movedFromOf(b);
+
 export interface TodayRowActionInput {
   todayRow: DayProposalRow | undefined;
   surveyCompletedAt: string;
   todaySlot: CatalogueSlot;
   // Set when the rules advise rest today; the row then holds the light videos on offer.
   restReason: RestReason | null;
+  origin: ProposalOrigin;
   // The whole catalogue, retired videos included.
   videosById: ReadonlyMap<string, CatalogueSlot & { is_active: boolean }>;
 }
 
 // Q1: the first open of the day creates the row. Q10: a survey saved later than the row was generated rebuilds
-// it. So does a stored slot or rest reason that no longer matches today's answer (review F1: once the progression
+// it. So does a stored slot, rest reason or origin that no longer matches today's answer (review F1: once the progression
 // week or the recorded history changes, the text and the videos must not disagree), or a stored video that has since been
 // retired or removed (review F6) or re-tagged to another type or intensity. Anything else keeps the row, so
 // the plan survives a reload. An empty alternative is valid (Q6). Earlier rows are never touched.
@@ -162,6 +178,7 @@ export function todayRowAction({
   surveyCompletedAt,
   todaySlot,
   restReason,
+  origin,
   videosById,
 }: TodayRowActionInput): "create" | "rebuild" | "keep" {
   if (!todayRow) return "create";
@@ -177,6 +194,7 @@ export function todayRowAction({
     Date.parse(surveyCompletedAt) > Date.parse(todayRow.generated_at) ||
     !matchesSlot(todayRow) ||
     todayRow.rest_reason !== restReason ||
+    !sameOrigin(proposalOrigin(todayRow), origin) ||
     [todayRow.pick_video_id, todayRow.alt_1_video_id, todayRow.alt_2_video_id].some(
       (id) => id !== null && !isUsable(id),
     );
@@ -274,28 +292,33 @@ function toWeek(answers: WeekAnswers): TodayWeek {
   return week;
 }
 
-// This week as the recorded history reshapes it, and everything the dashboard derives from it.
-function deriveWeek(profile: CompleteProfile, rows: PastRows, today: string) {
-  const { sessions, declined, sessionDates } = recordedHistory({ ...rows, today });
+// This week as the recorded history reshapes it, and everything the dashboard derives from it. `chosenToday` is
+// today's row once it is known to be a chosen path that stands.
+function deriveWeek(profile: CompleteProfile, rows: PastRows, today: string, chosenToday: DayProposalRow | null) {
+  const { sessions, declined, sessionDates } = recordedHistory({ ...rows, today, chosenToday });
+  const w = progressionWeek(sessionDates, today);
   const planFor = (weekOf: string) =>
     weekPlan({ answers: profile, w: progressionWeek(sessionDates, weekOf), sessions, declined, weekOf });
 
+  const weekday = weekdayOf(today);
   const answers = planFor(today);
   const week = toWeek(answers);
+  // The plan has nothing for an unplanned day, but the week strip shows what today holds.
+  if (chosenToday) week[weekday] = { kind: "session", slot: catalogueToSlot(chosenToday) };
 
   // The first coming day with a session. Next week is planned only when this week has none left, so there is no
   // later session of this week to assume done.
   const next = (): NextSession | null => {
     const nextMonday = shiftDate(weekStart(today), 7);
-    const comingDays = WEEKDAY_ORDER.slice(WEEKDAY_ORDER.indexOf(weekdayOf(today)) + 1);
+    const comingDays = WEEKDAY_ORDER.slice(WEEKDAY_ORDER.indexOf(weekday) + 1);
     for (const [plan, days] of [
       [() => week, comingDays],
       [() => toWeek(planFor(nextMonday)), WEEKDAY_ORDER],
     ] as const) {
       const planned = plan();
-      for (const weekday of days) {
-        const session = planned[weekday];
-        if (session) return { weekday, slot: session.slot };
+      for (const day of days) {
+        const session = planned[day];
+        if (session) return { weekday: day, slot: session.slot };
       }
     }
     return null;
@@ -303,8 +326,88 @@ function deriveWeek(profile: CompleteProfile, rows: PastRows, today: string) {
 
   const surveyDate = localDate(new Date(profile.survey_completed_at), profile.timezone);
   const past: PastSessions = { kind: "loaded", ...pastSessions({ ...rows, week, today, surveyDate }) };
-  const usual = weekTemplate(profile, progressionWeek(sessionDates, today));
-  return { todayAnswer: answers[weekdayOf(today)], usualToday: usual[weekdayOf(today)], week, past, next };
+  const release = sessions.find((session) => session.origin === "moved" && session.movedFrom === today);
+  return {
+    todayAnswer: answers[weekday],
+    usualToday: weekTemplate(profile, w)[weekday],
+    paths: () => dayPaths({ answers: profile, w, sessions, declined, today }),
+    movedTo: release ? weekdayOf(release.date) : null,
+    week,
+    past,
+    next,
+  };
+}
+
+// What today's row must hold.
+interface TodaySession {
+  slot: Slot;
+  restReason: RestReason | null;
+  origin: ProposalOrigin;
+  adjusted: boolean;
+}
+
+function storedSession(row: DayProposalRow): TodaySession {
+  const origin = proposalOrigin(row);
+  // The rules never advise rest for a chosen path.
+  const restReason = origin.origin === "planned" && isRestReason(row.rest_reason) ? row.rest_reason : null;
+  return { slot: catalogueToSlot(row), restReason, origin, adjusted: false };
+}
+
+function plannedSession(answer: DayAnswer, usualSlot: Slot | undefined): TodaySession {
+  const slot = answer.kind === "rest" ? answer.offer : answer.slot;
+  return {
+    slot,
+    restReason: answer.kind === "rest" ? answer.reason : null,
+    origin: { origin: "planned" },
+    adjusted: slot !== usualSlot,
+  };
+}
+
+const isChosen = (row: DayProposalRow | undefined): row is DayProposalRow =>
+  row !== undefined && proposalOrigin(row).origin !== "planned";
+
+type DayState =
+  | { kind: "planned"; session: TodaySession }
+  | { kind: "chosen"; session: TodaySession }
+  // An unplanned day without a choice, and what it offers.
+  | { kind: "open"; paths: DayPaths; movedTo: Weekday | null };
+
+type DerivedDay = Pick<ReturnType<typeof deriveWeek>, "week" | "past" | "next"> & { day: DayState };
+
+// "What the dashboard shows today" in context/changes/unplanned-day-paths/plan.md, when the past can be read. A
+// workout logged today comes before all of it; the caller shows that. Whether today is planned is decided without
+// today's own choice, so a choice that no longer stands cannot keep itself valid.
+function deriveDay(profile: CompleteProfile, rows: PastRows, today: string): DerivedDay {
+  const { todayAnswer, usualToday, paths, movedTo, ...rest } = deriveWeek(profile, rows, today, null);
+  if (todayAnswer) {
+    return { ...rest, day: { kind: "planned", session: plannedSession(todayAnswer, usualToday?.slot) } };
+  }
+
+  const todayRow = rows.proposals.find((row) => row.local_date === today);
+  const loggedToday = rows.ownWorkouts.some((workout) => workout.local_date === today);
+  if (isChosen(todayRow) && !loggedToday) {
+    const { week, past, next } = deriveWeek(profile, rows, today, todayRow);
+    return { week, past, next, day: { kind: "chosen", session: storedSession(todayRow) } };
+  }
+  return { ...rest, day: { kind: "open", paths: paths(), movedTo } };
+}
+
+function toTodayPaths({ move, ...paths }: DayPaths): TodayPaths {
+  return { ...paths, move: move.kind === "available" ? { ...move, weekday: weekdayOf(move.from) } : move };
+}
+
+function toChoice(origin: ProposalOrigin): TodayChoice | null {
+  if (origin.origin === "moved") return { path: "move", weekday: weekdayOf(origin.movedFrom) };
+  return origin.origin === "one_off" ? { path: "one_off" } : null;
+}
+
+function readCatalogue(supabase: SupabaseClient<Database>) {
+  return supabase
+    .from("videos")
+    .select(
+      "id, trainer_id, title, url, duration_minutes, type, intensity, high_impact, is_active, trainers(display_name)",
+    )
+    .order("id");
 }
 
 // One call for the dashboard. Never throws: every failure, including an unexpected exception, is { kind: "error" }.
@@ -332,19 +435,14 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   const date = localDate(now, profile.timezone);
   const isTrainingDay = profile.training_days.includes(weekdayOf(date));
 
-  // A rest day never reads the catalogue.
+  // Any other day needs the catalogue only for a chosen path, and reads it below.
   const [videosResult, rowsResult, answersResult, ownWorkoutsResult] = await Promise.all([
-    isTrainingDay
-      ? supabase
-          .from("videos")
-          .select(
-            "id, trainer_id, title, url, duration_minutes, type, intensity, high_impact, is_active, trainers(display_name)",
-          )
-          .order("id")
-      : null,
+    isTrainingDay ? readCatalogue(supabase) : null,
     supabase
       .from("day_proposals")
-      .select("local_date, type, intensity, rest_reason, pick_video_id, alt_1_video_id, alt_2_video_id, generated_at")
+      .select(
+        "local_date, type, intensity, rest_reason, origin, moved_from, pick_video_id, alt_1_video_id, alt_2_video_id, generated_at",
+      )
       .eq("user_id", userId)
       .gte("local_date", shiftDate(date, -HISTORY_DAYS))
       .lte("local_date", date),
@@ -359,7 +457,7 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
 
   // D8: with any of the three missing, the week cannot be derived.
   const derived =
-    rows && answers && ownWorkouts ? deriveWeek(profile, { proposals: rows, answers, ownWorkouts }, date) : null;
+    rows && answers && ownWorkouts ? deriveDay(profile, { proposals: rows, answers, ownWorkouts }, date) : null;
   const base = { date, week: derived?.week ?? null, past: derived?.past ?? ({ kind: "unavailable" } as const) };
 
   // D5. It needs no videos, so nothing below can take it away.
@@ -368,117 +466,135 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
     return { kind: "logged", ...base, slot: catalogueToSlot(loggedToday), next: derived?.next() ?? null };
   }
 
-  if (!isTrainingDay) return { kind: "rest_day", ...base, next: derived?.next() ?? null };
-
-  const videos: VideoWithTrainer[] | null | undefined = videosResult?.data;
-  if (!videos || !rows) return { kind: "error" };
-  const todayRow = rows.find((row) => row.local_date === date);
-  const byId = new Map(videos.map((video) => [video.id, video]));
-
-  if (!derived) {
-    // D8: today's row stays only if nothing else that is known has made it outdated. Nothing is written.
-    if (!todayRow) return { kind: "error" };
-    const restReason = isRestReason(todayRow.rest_reason) ? todayRow.rest_reason : null;
-    const action = todayRowAction({
-      todayRow,
-      surveyCompletedAt: profile.survey_completed_at,
-      todaySlot: todayRow,
-      restReason,
-      videosById: byId,
-    });
-    if (action !== "keep") return { kind: "error" };
-    return showDay(storedVideos(todayRow, byId), base, catalogueToSlot(todayRow), restReason, false);
+  // The paths need no videos either.
+  if (derived?.day.kind === "open") {
+    const { paths, movedTo } = derived.day;
+    return { kind: "rest_day", ...base, next: derived.next(), paths: toTodayPaths(paths), movedTo };
+  }
+  const todayRow = rows?.find((row) => row.local_date === date);
+  if (!derived && !isTrainingDay && !isChosen(todayRow)) {
+    return { kind: "rest_day", ...base, next: null, paths: null, movedTo: null };
   }
 
-  const { todayAnswer, usualToday } = derived;
-  if (!todayAnswer) return { kind: "error" };
-  const restReason = todayAnswer.kind === "rest" ? todayAnswer.reason : null;
-  const slot = todayAnswer.kind === "rest" ? todayAnswer.offer : todayAnswer.slot;
-  const catalogueSlot = slotToCatalogue(slot);
+  const videos: VideoWithTrainer[] | null = (videosResult ?? (await readCatalogue(supabase))).data;
+  if (!videos || !rows) return { kind: "error" };
+  const byId = new Map(videos.map((video) => [video.id, video]));
+
+  // D8: without the past, today's row stays only if nothing else that is known has made it outdated.
+  const session = derived ? derived.day.session : todayRow && storedSession(todayRow);
+  if (!session) return { kind: "error" };
   const action = todayRowAction({
     todayRow,
     surveyCompletedAt: profile.survey_completed_at,
-    todaySlot: catalogueSlot,
-    restReason,
+    todaySlot: slotToCatalogue(session.slot),
+    restReason: session.restReason,
+    origin: session.origin,
     videosById: byId,
   });
 
   // A fresh row is rendered as read; only a write needs the read-back (review F2).
-  let storedRow: StoredVideos | undefined = action === "keep" ? todayRow : undefined;
-
-  if (!storedRow) {
-    const { excludeVideoId, lastProposedOn } = proposalHistory(rows, date);
-    const ranked = rankVideos({
-      slot,
-      videos: videos.filter((video) => video.is_active),
-      impactAllowed: profile.impact_allowed,
-      sessionMinutes: profile.session_minutes,
-      preferredTrainers: profile.preferred_trainers,
-      excludeVideoId,
-      lastProposedOn,
-    });
-    // The catalogue coverage bar guarantees at least one candidate; fewer than three leaves alternatives empty.
-    if (ranked.length === 0) return { kind: "error" };
-    const [pick, ...alternatives] = ranked.slice(0, MAX_PROPOSALS).map((video) => video.id);
-
-    const proposal = {
-      ...catalogueSlot,
-      rest_reason: restReason,
-      pick_video_id: pick,
-      alt_1_video_id: alternatives.at(0) ?? null,
-      alt_2_video_id: alternatives.at(1) ?? null,
-      generated_at: now.toISOString(),
-    };
-
-    // Two tabs may race: the insert ignores a duplicate and the guarded update is idempotent, so both
-    // requests read back whichever row was stored.
-    const { error: writeError } = todayRow
-      ? await supabase
-          .from("day_proposals")
-          .update(proposal)
-          .eq("user_id", userId)
-          .eq("local_date", date)
-          // Only the row this request read: a racing tab that rebuilt first leaves this update a no-op.
-          .eq("generated_at", todayRow.generated_at)
-      : await supabase
-          .from("day_proposals")
-          .upsert(
-            { user_id: userId, local_date: date, ...proposal },
-            { onConflict: "user_id,local_date", ignoreDuplicates: true },
-          );
-    if (writeError) return { kind: "error" };
-
-    const { data: rereadRow, error: readError } = await supabase
-      .from("day_proposals")
-      .select("type, intensity, rest_reason, pick_video_id, alt_1_video_id, alt_2_video_id")
-      .eq("user_id", userId)
-      .eq("local_date", date)
-      .single();
-    if (readError) return { kind: "error" };
-    // Another tab may have stored a row for a different answer, around a survey edit or a logged workout. Its videos must not
-    // appear under this request's label; the next load repairs the row.
-    if (
-      rereadRow.type !== catalogueSlot.type ||
-      rereadRow.intensity !== catalogueSlot.intensity ||
-      rereadRow.rest_reason !== restReason
-    ) {
-      return { kind: "error" };
-    }
-    storedRow = rereadRow;
+  let storedRow: StoredVideos | null | undefined = todayRow;
+  if (action !== "keep") {
+    // D8: nothing is written.
+    if (!derived) return { kind: "error" };
+    const proposal = buildProposal({ profile, session, videos, rows, date, now });
+    storedRow = proposal && (await storeProposal(supabase, userId, date, todayRow, proposal));
   }
+  if (!storedRow) return { kind: "error" };
 
-  return showDay(storedVideos(storedRow, byId), base, slot, restReason, slot !== usualToday?.slot);
+  return showDay(storedVideos(storedRow, byId), base, session);
+}
+
+type NewProposal = Omit<DayProposalRow, "local_date">;
+
+interface BuildProposalInput {
+  profile: CompleteProfile;
+  session: TodaySession;
+  // The whole catalogue, retired videos included.
+  videos: readonly VideoWithTrainer[];
+  rows: readonly DayProposalRow[];
+  date: string;
+  now: Date;
+}
+
+// Everything today's row holds for a session, or `null` when no video fits it.
+function buildProposal({ profile, session, videos, rows, date, now }: BuildProposalInput): NewProposal | null {
+  const { slot, restReason, origin } = session;
+  const { excludeVideoId, lastProposedOn } = proposalHistory(rows, date);
+  const ranked = rankVideos({
+    slot,
+    videos: videos.filter((video) => video.is_active),
+    impactAllowed: profile.impact_allowed,
+    sessionMinutes: profile.session_minutes,
+    preferredTrainers: profile.preferred_trainers,
+    excludeVideoId,
+    lastProposedOn,
+  });
+  // The catalogue coverage bar guarantees at least one candidate; fewer than three leaves alternatives empty.
+  if (ranked.length === 0) return null;
+  const [pick, ...alternatives] = ranked.slice(0, MAX_PROPOSALS).map((video) => video.id);
+
+  return {
+    ...slotToCatalogue(slot),
+    rest_reason: restReason,
+    origin: origin.origin,
+    moved_from: movedFromOf(origin),
+    pick_video_id: pick,
+    alt_1_video_id: alternatives.at(0) ?? null,
+    alt_2_video_id: alternatives.at(1) ?? null,
+    generated_at: now.toISOString(),
+  };
+}
+
+// Creates today's row or updates the one that was read. Gives the videos that are stored now, or `null` when the
+// write failed or the stored row is for another session.
+async function storeProposal(
+  supabase: SupabaseClient<Database>,
+  userId: string,
+  date: string,
+  todayRow: DayProposalRow | undefined,
+  proposal: NewProposal,
+): Promise<StoredVideos | null> {
+  // Two tabs may race: the insert ignores a duplicate and the guarded update is idempotent, so both
+  // requests read back whichever row was stored.
+  const { error: writeError } = todayRow
+    ? await supabase
+        .from("day_proposals")
+        .update(proposal)
+        .eq("user_id", userId)
+        .eq("local_date", date)
+        // Only the row this request read: a racing tab that rebuilt first leaves this update a no-op.
+        .eq("generated_at", todayRow.generated_at)
+    : await supabase
+        .from("day_proposals")
+        .upsert(
+          { user_id: userId, local_date: date, ...proposal },
+          { onConflict: "user_id,local_date", ignoreDuplicates: true },
+        );
+  if (writeError) return null;
+
+  const { data: rereadRow, error: readError } = await supabase
+    .from("day_proposals")
+    .select("type, intensity, rest_reason, origin, moved_from, pick_video_id, alt_1_video_id, alt_2_video_id")
+    .eq("user_id", userId)
+    .eq("local_date", date)
+    .single();
+  if (readError) return null;
+  // Another tab may have stored a row for a different answer, around a survey edit, a logged workout or a chosen
+  // path. Its videos must not appear under this request's label; the next load repairs the row.
+  const isSameSession = (["type", "intensity", "rest_reason", "origin", "moved_from"] as const).every(
+    (column) => rereadRow[column] === proposal[column],
+  );
+  return isSameSession ? rereadRow : null;
 }
 
 function showDay(
   videos: TodayProposal[] | null,
   base: Pick<Extract<TodayResult, { kind: "training_day" }>, "date" | "week" | "past">,
-  slot: Slot,
-  restReason: RestReason | null,
-  adjusted: boolean,
+  { slot, restReason, origin, adjusted }: TodaySession,
 ): TodayResult {
   if (!videos) return { kind: "error" };
   if (restReason) return { kind: "advised_rest", ...base, reason: restReason, videos };
   const [pick, ...alternatives] = videos;
-  return { kind: "training_day", ...base, slot, adjusted, pick, alternatives };
+  return { kind: "training_day", ...base, slot, adjusted, choice: toChoice(origin), pick, alternatives };
 }

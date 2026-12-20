@@ -1,5 +1,5 @@
 import { Constants, type Enums, type Tables } from "@/db/database.types";
-import type { RestReason, Slot, WeekSlot } from "@/lib/services/coaching-week";
+import type { DayPaths, MoveOffer, RestReason, Slot, WeekSlot } from "@/lib/services/coaching-week";
 
 type Profile = Tables<"profiles">;
 
@@ -107,8 +107,17 @@ export interface NextSession {
   slot: Slot;
 }
 
+// What an unplanned day offers. A move that is available also names its source day for display.
+export type TodayPaths = Omit<DayPaths, "move"> & {
+  move:
+    (Extract<MoveOffer, { kind: "available" }> & { weekday: Weekday }) | Extract<MoveOffer, { kind: "unavailable" }>;
+};
+
+// The path the person chose for an unplanned day. `weekday` is the day the moved session was taken from.
+export type TodayChoice = { path: "one_off" } | { path: "move"; weekday: Weekday };
+
 // When `past` is unavailable, the app cannot know what the week looks like now: `week` and `next` are then `null`,
-// and a training day shows its stored row.
+// and a training day, or a day with a chosen path, shows its stored row.
 interface TodayBase {
   date: string;
   week: TodayWeek | null;
@@ -121,8 +130,11 @@ export type TodayResult =
   | (TodayBase & {
       kind: "training_day";
       slot: Slot;
-      // Today's slot differs from the usual plan, because of what was recorded. False when `past` is unavailable.
+      // Today's slot differs from the usual plan, because of what was recorded. False when `past` is unavailable, and
+      // for a chosen path.
       adjusted: boolean;
+      // `null` for a planned session.
+      choice: TodayChoice | null;
       pick: TodayProposal;
       alternatives: TodayProposal[];
     })
@@ -130,4 +142,12 @@ export type TodayResult =
   | (TodayBase & { kind: "advised_rest"; reason: RestReason; videos: TodayProposal[] })
   // The person logged a workout for today, on any day.
   | (TodayBase & { kind: "logged"; slot: Slot; next: NextSession | null })
-  | (TodayBase & { kind: "rest_day"; next: NextSession | null });
+  // A day without a planned session on which no path is chosen.
+  | (TodayBase & {
+      kind: "rest_day";
+      next: NextSession | null;
+      // `null` when `past` is unavailable.
+      paths: TodayPaths | null;
+      // The day to which the person moved today's session, if they did.
+      movedTo: Weekday | null;
+    });

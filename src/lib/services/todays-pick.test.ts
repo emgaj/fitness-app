@@ -40,6 +40,8 @@ const row = (local_date: string, pick: string, alt1: string | null, alt2: string
   type: "cardio",
   intensity: "moderate",
   rest_reason: null,
+  origin: "planned",
+  moved_from: null,
   pick_video_id: pick,
   alt_1_video_id: alt1,
   alt_2_video_id: alt2,
@@ -180,6 +182,7 @@ describe("today's row: create, rebuild or keep", () => {
       surveyCompletedAt: "2026-12-10T08:00:00+00:00",
       todaySlot: { type: "cardio", intensity: "moderate" },
       restReason: null,
+      origin: { origin: "planned" },
       videosById: catalogue(stored("v1"), stored("v2"), stored("v3")),
       ...overrides,
     });
@@ -227,6 +230,19 @@ describe("today's row: create, rebuild or keep", () => {
     ["the reason is another one", "off_plan_run_long", "off_plan_run_intense"],
   ])("rebuilds when %s", (_, rest_reason, restReason) => {
     expect(action({ todayRow: { ...freshRow, rest_reason }, restReason })).toBe("rebuild");
+  });
+
+  const movedRow: DayProposalRow = { ...freshRow, origin: "moved", moved_from: "2026-12-19" };
+
+  it("keeps a row stored for the same chosen path", () => {
+    expect(action({ todayRow: movedRow, origin: { origin: "moved", movedFrom: "2026-12-19" } })).toBe("keep");
+  });
+
+  it.each<[string, DayProposalRow, TodayRowActionInput["origin"]]>([
+    ["a chosen path no longer stands", movedRow, { origin: "planned" }],
+    ["the source day is another one", movedRow, { origin: "moved", movedFrom: "2026-12-18" }],
+  ])("rebuilds when %s, although the slot is the same", (_, todayRow, origin) => {
+    expect(action({ todayRow, origin })).toBe("rebuild");
   });
 
   describe.each([

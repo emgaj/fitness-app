@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
-import { catalogueToSlot } from "@/lib/services/coaching-week";
+import { catalogueToSlot, type RecordedSession } from "@/lib/services/coaching-week";
 import type { OwnWorkout } from "@/lib/services/own-workout";
 import { isIsoDate, localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
 import {
@@ -18,8 +18,23 @@ import {
 // D4: a session can be answered from the next local day until this many days later.
 export const SESSION_LOOKBACK_DAYS = 6;
 
-export type ProposedDay = Pick<Tables<"day_proposals">, "local_date" | "type" | "intensity" | "rest_reason">;
+export type ProposedDay = Pick<
+  Tables<"day_proposals">,
+  "local_date" | "type" | "intensity" | "rest_reason" | "origin" | "moved_from"
+>;
 export type StoredAnswer = Pick<Tables<"session_confirmations">, "local_date" | "happened">;
+
+// How a stored day's session came about, in the form the coaching rules use. A logged workout has its own table.
+export type ProposalOrigin =
+  { origin: Exclude<RecordedSession["origin"], "own" | "moved"> } | { origin: "moved"; movedFrom: string };
+
+// The column is text, so any other value reads as its default. The database refuses a move without a source day; if
+// there were one, it would be an extra session that frees no day.
+export function proposalOrigin({ origin, moved_from }: Pick<ProposedDay, "origin" | "moved_from">): ProposalOrigin {
+  if (origin === "moved" && moved_from !== null) return { origin, movedFrom: moved_from };
+  if (origin === "moved" || origin === "one_off") return { origin: "one_off" };
+  return { origin: "planned" };
+}
 
 // D2 of week-reshaping: a workout can be logged or removed for today and for the days that can still be answered.
 export function isLoggable(date: string, today: string): boolean {

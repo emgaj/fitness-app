@@ -473,25 +473,25 @@ The migration only adds columns, constraints and one policy, so it is applied be
 
 #### Automated
 
-- [x] 2.1 `npm run db:reset` applies every migration
-- [x] 2.2 `npm run rls-check` passes
-- [x] 2.3 `npm run catalogue-check` passes
-- [x] 2.4 `npx astro check` and `npm test` pass with the regenerated types
+- [x] 2.1 `npm run db:reset` applies every migration — 0310d0d
+- [x] 2.2 `npm run rls-check` passes — 0310d0d
+- [x] 2.3 `npm run catalogue-check` passes — 0310d0d
+- [x] 2.4 `npx astro check` and `npm test` pass with the regenerated types — 0310d0d
 
 #### Manual
 
-- [x] 2.5 Removing the owner condition and then the origin condition from the delete policy in local Studio makes `rls-check` fail each time; `npm run db:reset` restores it
+- [x] 2.5 Removing the owner condition and then the origin condition from the delete policy in local Studio makes `rls-check` fail each time; `npm run db:reset` restores it — 0310d0d
 
 ### Phase 3: Dashboard data
 
 #### Automated
 
-- [ ] 3.1 `npm test` passes
-- [ ] 3.2 `npx astro check` and `npm run lint` pass
+- [x] 3.1 `npm test` passes
+- [x] 3.2 `npx astro check` and `npm run lint` pass
 
 #### Manual
 
-- [ ] 3.3 Adding today's chosen session before deciding whether today is planned makes a test fail; the order is restored
+- [x] 3.3 Adding today's chosen session before deciding whether today is planned makes a test fail; the order is restored
 
 ### Phase 4: Choice endpoint
 

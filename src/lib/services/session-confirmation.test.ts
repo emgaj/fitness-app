@@ -4,6 +4,7 @@ import {
   askableDate,
   parseSessionAnswer,
   pastSessions,
+  proposalOrigin,
   type PastSessionsInput,
   type ProposedDay,
 } from "@/lib/services/session-confirmation";
@@ -31,6 +32,8 @@ const proposed = (local_date: string, slot: Slot, rest_reason: string | null = n
   local_date,
   ...slotToCatalogue(slot),
   rest_reason,
+  origin: "planned",
+  moved_from: null,
 });
 const own = (local_date: string, slot: Slot) => ({ local_date, ...slotToCatalogue(slot) });
 
@@ -102,6 +105,19 @@ describe("the previous session", () => {
 
   it("D3: is empty when only today is stored", () => {
     expect(past({ proposals: [proposed(WEDNESDAY, "C-M")] }).previous).toBeNull();
+  });
+});
+
+describe("proposalOrigin", () => {
+  it.each([
+    ["planned", null, { origin: "planned" }],
+    ["one_off", null, { origin: "one_off" }],
+    ["moved", "2026-12-18", { origin: "moved", movedFrom: "2026-12-18" }],
+    // The database refuses both of these.
+    ["moved", null, { origin: "one_off" }],
+    ["unknown", null, { origin: "planned" }],
+  ])("reads %s with source day %s", (origin, moved_from, expected) => {
+    expect(proposalOrigin({ origin, moved_from })).toEqual(expected);
   });
 });
 
@@ -182,6 +198,30 @@ describe("marks in the week strip", () => {
   it("advised rest, but the light session was done: Done", () => {
     const { marks } = past({ proposals: [rest], answers: [{ local_date: MONDAY, happened: true }] });
     expect(marks.mon).toEqual({ slot: "C-L", mark: "done" });
+  });
+
+  // Wednesday was unplanned and Friday's session was moved to it, so the plan has no session on Friday.
+  describe("a chosen path on a past day", () => {
+    const chosen: ProposedDay = { ...proposed(WEDNESDAY, "S-M"), origin: "moved", moved_from: "2026-12-18" };
+    const marksWith = (changes: Partial<PastSessionsInput>) =>
+      past({ proposals: [chosen], week: { ...WEEK, wed: null, fri: null }, today: "2026-12-19", ...changes }).marks;
+
+    it.each([
+      ["answered yes", [{ local_date: WEDNESDAY, happened: true }], "done"],
+      ["answered no", [{ local_date: WEDNESDAY, happened: false }], "no_session"],
+      ["still asked about", [], null],
+    ])("%s: its own slot with the usual mark", (_, answers, mark) => {
+      expect(marksWith({ answers }).wed).toEqual({ slot: "S-M", mark });
+    });
+
+    it("unanswered and replaced by a newer day: No session", () => {
+      const thursday = proposed("2026-12-17", "C-M");
+      expect(marksWith({ proposals: [chosen, thursday] }).wed).toEqual({ slot: "S-M", mark: "no_session" });
+    });
+
+    it("D9: the released day shows Rest without a mark", () => {
+      expect(marksWith({}).fri).toEqual({ slot: null, mark: null });
+    });
   });
 
   it("covers only the days before today, back to Monday", () => {
