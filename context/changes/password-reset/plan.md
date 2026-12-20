@@ -28,6 +28,10 @@ Measured against local Supabase Auth v2.196.0 on 2026-12-20:
 
 Hosted Supabase ([template change](https://supabase.com/changelog/46599-changes-to-email-template-customisation-on-free-tier), [SMTP](https://supabase.com/docs/guides/auth/auth-smtp)): free projects created on or after 2026-06-03 cannot edit templates with the built-in sender, and that sender emails only members of the project's team, 2 messages an hour.
 
+## Change after the release (2026-12-20)
+
+The hosted project cannot change its email templates, as the owner confirmed, so the link planned below could not be sent. The app now also accepts Supabase's default link: the request passes `redirectTo`, and `/auth/reset-link` takes the finished session from behind the `#`, shows the same Continue button and posts it to the same endpoint. The wording is unchanged. Local Supabase keeps the default template so that `smoke` follows production's link. Of the hosted changes in Phase 3, only the Site URL is still needed; SMTP is needed before people outside the Supabase team can reset a password.
+
 ## What We're NOT Doing
 
 - Supporting Supabase's default link. Until the hosted template is changed, the flow does not work in production.

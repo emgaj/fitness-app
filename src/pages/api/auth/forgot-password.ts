@@ -21,7 +21,10 @@ export const POST: APIRoute = async (context) => {
 
   const outcome: { error: AuthError | null } = { error: null };
   const request = supabase.auth
-    .resetPasswordForEmail(email)
+    .resetPasswordForEmail(email, {
+      // Supabase accepts any path on the host of its Site URL, so this needs no entry in Redirect URLs.
+      redirectTo: new URL("/auth/reset-link", context.url.origin).href,
+    })
     .then(
       ({ error }) => error,
       (error: unknown) => new AuthUnknownError("the reset request threw", error),

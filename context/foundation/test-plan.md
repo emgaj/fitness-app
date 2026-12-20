@@ -482,12 +482,16 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - Fixed on the way: a password change (`PUT /user`) used the time limit of the sign-in check, which
   has ended by then, so it could have waited forever.
 - Known gaps:
+  - Supabase's default link is used up when it is first opened, so an email scanner can spend it. The
+    person then sees that the link was already used and asks for another.
+  - The script that reads the session from the address was checked by hand in a browser. `smoke`
+    sends the same form without it.
   - Nothing tests the hosted template, SMTP or Site URL. After changing one, reset a password in
     production by hand.
   - An email that cannot be sent to an existing account is only logged. Telling the person would
     reveal the account.
   - Link expiry after one hour is Supabase's rule. It answers like a used link, which `smoke` covers.
-  - The unused token is in the page's address, so Workers Logs can contain it until it expires.
+  - With a custom template, the unused token is in the page's address, so Workers Logs can contain it.
 
 **Phase 4 — Quality-gates wiring** (2026-12-19, `testing-quality-gates-wiring`)
 

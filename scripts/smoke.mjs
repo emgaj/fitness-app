@@ -467,7 +467,7 @@ async function mailbox(path) {
   return response.json();
 }
 
-// The path of the link in the email. It must lead to this app, so that a wrong Site URL or template is noticed.
+// Supabase's own link, as in production, where the email template cannot be changed.
 async function readResetLink() {
   const query = encodeURIComponent(`to:"${email}"`);
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -475,11 +475,8 @@ async function readResetLink() {
     if (messages.length > 0) {
       const { HTML } = await mailbox(`/api/v1/message/${messages[0].ID}`);
       const href = unescapeHtml(HTML.match(/href="([^"]+)"/)?.[1] ?? "");
-      if (!/^https?:\/\/[^/]+\/auth\/reset-link\?token_hash=[^&]+$/.test(href)) {
-        throw new Error(`the reset email has an unexpected link: "${href.replace(/=.*/, "=...")}"`);
-      }
-      const { pathname, search } = new URL(href);
-      return pathname + search;
+      if (!/\/auth\/v1\/verify\?token=/.test(href)) throw new Error("the reset email has no Supabase link");
+      return href;
     }
     await sleep(500);
   }
@@ -488,24 +485,42 @@ async function readResetLink() {
 
 let resetLink = null;
 
-function requireResetLink() {
+// Follows the link as a browser does. Supabase must lead to the app's page, with the result behind the #.
+async function followResetLink() {
   if (resetLink === null) throw new Error("no reset link: the email was not read");
-  return resetLink;
+  const response = await fetch(resetLink, { redirect: "manual" });
+  const target = new URL(response.headers.get("location") ?? "", resetLink);
+  if (target.origin !== new URL(BASE_URL).origin || target.pathname !== "/auth/reset-link") {
+    throw new Error(`the reset link leads to ${target.origin}${target.pathname}; check site_url in config.toml`);
+  }
+  return new URLSearchParams(target.hash.slice(1));
 }
 
-// Email scanners open links as well, so opening it any number of times must not use it. The next step proves that.
 async function openResetLink() {
   resetLink = await readResetLink();
-  await request(resetLink);
-  const actual = await request(resetLink);
+  resetSession = await followResetLink();
+  const actual = await request("/auth/reset-link");
   const problems = actual.body.includes('action="/api/auth/reset-link"') ? [] : ["the page has no Continue form"];
-  if (authCookieFingerprint() !== "") problems.push("opening the link signed the person in");
+  if (!resetSession.get("access_token")) problems.push("the link brought no session");
   return { ...actual, problems };
 }
 
+let resetSession = null;
+
+// Sends what the page's script puts into the form.
 function pressContinue() {
-  const token = new URL(requireResetLink(), BASE_URL).searchParams.get("token_hash");
-  return request("/api/auth/reset-link", { method: "POST", form: { token_hash: token } });
+  if (resetSession === null) throw new Error("no reset session: the link was not opened");
+  const form = Object.fromEntries(
+    ["access_token", "refresh_token"].map((name) => [name, resetSession.get(name) ?? ""]),
+  );
+  return request("/api/auth/reset-link", { method: "POST", form });
+}
+
+async function reopenUsedLink() {
+  resetSession = await followResetLink();
+  const actual = await expectRefusal(await pressContinue(), RESET_LINK_REFUSED);
+  if (resetSession.get("access_token")) actual.problems.push("the used link brought a session again");
+  return actual;
 }
 
 async function newPasswordPage() {
@@ -682,7 +697,7 @@ const steps = [
     requestResets,
     { status: 302, exactLocation: "/auth/reset-sent", cacheControl: "no-store" },
   ],
-  ["the emailed link opens without being used", openResetLink, { status: 200, cacheControl: "no-store" }],
+  ["the emailed link leads to the app", openResetLink, { status: 200, cacheControl: "no-store" }],
   [
     "Continue accepts the link",
     pressContinue,
@@ -703,7 +718,7 @@ const steps = [
   ["signout after the reset", signOut, { status: 302, location: "/" }],
   [
     "a used link is refused",
-    async () => expectRefusal(await pressContinue(), RESET_LINK_REFUSED),
+    reopenUsedLink,
     { status: 302, location: "/auth/forgot-password?error=", cacheControl: "no-store" },
   ],
   ["the old password no longer works", () => signIn(password), { status: 302, location: "/auth/signin?error=" }],

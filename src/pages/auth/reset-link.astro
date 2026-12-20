@@ -4,19 +4,18 @@ import { ServerError } from "@/components/auth/ServerError";
 import { Button } from "@/components/ui/button";
 import { RESET_LINK_REJECTED } from "@/lib/copy";
 
-// Opened from the email. It must not use the link by itself: email scanners open links too, and it works only once.
+// Opened from the email. Supabase's default link has been used by now and puts a finished session behind the #, which
+// only the browser can see, so the script below reads it. A link from a custom email template has a `token_hash` instead:
+// the page must not use that one by itself, because email scanners open links too and it works only once.
 const tokenHash = Astro.url.searchParams.get("token_hash");
 const error = Astro.url.searchParams.get("error");
-
-if (!tokenHash) {
-  return Astro.redirect(`/auth/forgot-password?error=${encodeURIComponent(RESET_LINK_REJECTED)}`);
-}
+const rejected = `/auth/forgot-password?error=${encodeURIComponent(RESET_LINK_REJECTED)}`;
 ---
 
 <AuthCard title="Set a new password">
   <p class="mb-6 text-center text-sm text-blue-100/80">Press Continue to choose a new password.</p>
-  <form method="POST" action="/api/auth/reset-link" class="space-y-4">
-    <input type="hidden" name="token_hash" value={tokenHash} />
+  <form method="POST" action="/api/auth/reset-link" class="space-y-4" data-rejected={rejected}>
+    {tokenHash && <input type="hidden" name="token_hash" value={tokenHash} />}
     <ServerError message={error} />
     <Button
       type="submit"
@@ -31,6 +30,25 @@ if (!tokenHash) {
   // A double click would send the link twice, and the second answer would say that it was already used.
   const form = document.querySelector("form");
   const button = form?.querySelector("button");
+
+  if (form && !form.querySelector("[name=token_hash]")) {
+    const session = new URLSearchParams(location.hash.slice(1));
+    if (session.get("access_token")) {
+      for (const name of ["access_token", "refresh_token"]) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = session.get(name) ?? "";
+        form.append(input);
+      }
+      // The session gives access to the account, so it must not stay in the address bar or the history.
+      history.replaceState(null, "", location.pathname);
+    } else {
+      // An expired or used link: Supabase sends the person here with an error behind the # instead.
+      location.replace(form.dataset.rejected ?? "/auth/forgot-password");
+    }
+  }
+
   form?.addEventListener("submit", () => {
     if (button) button.disabled = true;
   });

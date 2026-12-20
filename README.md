@@ -296,14 +296,13 @@ After the first deploy, and after any change to the deployed hostname, set **Aut
 
 ### Password reset email
 
-The reset works in production only after these settings are made by hand in the hosted Supabase dashboard:
+The reset uses the email that Supabase sends by default, because a free hosted project created on or after 3 June 2026 cannot change its templates. It needs only a correct **Authentication → URL Configuration → Site URL**: the deployed URL. Supabase then accepts any path on that host, so Redirect URLs needs no entry.
 
-1. **Authentication → Emails → SMTP Settings**: enable custom SMTP with your email provider's details and a sender address it has verified. Without it, Supabase emails only members of the project's team, 2 messages an hour, and a free project created on or after 3 June 2026 cannot change its templates.
-2. **Authentication → Emails → Reset password**: set the subject to `Reset your HomeFit password` and paste the content of `supabase/templates/recovery.html`. Supabase's default link does not work with this app.
-3. **Authentication → URL Configuration → Site URL**: exactly the deployed URL, without a slash at the end. The link in the email starts with it. The reset needs no entry in Redirect URLs.
-4. Keep the email link expiry at 3600 seconds, because the app and the email promise one hour. Keep the minimum password length at 6, as in the forms.
+Keep the email link expiry at 3600 seconds, because the app promises one hour, and the minimum password length at 6, as in the forms.
 
-A person is never told that an email could not be sent to their address, because that would reveal that the address has an account. Look for `[password-reset] request failed` in Workers Logs. `over_email_send_rate_limit` means that the address asked again too soon or the project's hourly limit was reached; `status 500` usually means that SMTP is set up wrongly.
+Limits of the built-in sender: it emails **only members of the project's Supabase team**, 2 messages an hour. Before other people use the app, enable custom SMTP under **Authentication → Emails → SMTP Settings**. That also unlocks the templates. The content of `supabase/templates/recovery.html` is then the better choice for **Reset password**: an email scanner that opens its link does not use it up. The app accepts both links.
+
+A person is never told that an email could not be sent to their address, because that would reveal that the address has an account. Look for `[password-reset] request failed` in Workers Logs. `over_email_send_rate_limit` means that the address asked again too soon or the project's hourly limit was reached; `email_address_not_authorized` means that the address is not in the Supabase team; `status 500` usually means that SMTP is set up wrongly.
 
 ### Rollback
 
@@ -353,7 +352,7 @@ npm run dev            # or: npm run build && npm run preview
 BASE_URL=http://localhost:4321 npm run smoke
 ```
 
-It needs a reachable Supabase instance with email confirmation disabled, and its test mailbox, because it resets the password through a real email. Local Supabase has one at `http://localhost:54324`; set `MAILBOX_URL` if yours is elsewhere. After changing `supabase/config.toml` or the email template, restart local Supabase with `npx supabase stop` and `npx supabase start`.
+It needs a reachable Supabase instance with email confirmation disabled, and its test mailbox, because it resets the password through a real email. Local Supabase has one at `http://localhost:54324`; set `MAILBOX_URL` if yours is elsewhere. After changing `supabase/config.toml`, restart local Supabase with `npx supabase stop` and `npx supabase start`.
 
 > **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
 

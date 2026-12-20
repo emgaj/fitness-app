@@ -127,7 +127,8 @@ afterEach(() => {
 });
 
 describe("asking for a reset email", () => {
-  const ROUTE = "POST /recover";
+  // The email must lead back to this page of the app.
+  const ROUTE = `POST /recover?redirect_to=${encodeURIComponent("http://localhost:4321/auth/reset-link")}`;
   const ask = (email = EMAIL, cookie?: string) => submit("/api/auth/forgot-password", requestReset, { email }, cookie);
 
   // Supabase gives the first answer for every address. The others happen only when the address has an account.
@@ -252,6 +253,60 @@ describe("using the emailed link", () => {
   });
 });
 
+describe("using Supabase's default link, which brings a finished session", () => {
+  const ROUTE = "GET /user";
+  const fromLink = () => ({ access_token: accessToken("otp", 60), refresh_token: "fake-refresh-token" });
+  const press = (form: Record<string, string> = fromLink()) => submit("/api/auth/reset-link", useLink, form);
+  const rejected = redirect("/auth/forgot-password", { error: LINK_REJECTED });
+  const retry = redirect("/auth/reset-link", { error: LINK_UNCHECKED });
+
+  it("has Supabase check the session, stores it and opens the new-password page", async () => {
+    const sent = stubAuth({ [ROUTE]: answer(200, FAKE_USER) });
+    const form = fromLink();
+    const submission = press(form);
+    expect(await resultOf(submission)).toEqual(redirect("/auth/new-password"));
+    expect(sent).toEqual([{ route: ROUTE, body: null, authorization: `Bearer ${form.access_token}` }]);
+    expect(submission.setCookie).toHaveBeenCalledWith(
+      "sb-supabase-auth-token",
+      expect.stringMatching(/^base64-/),
+      expect.anything(),
+    );
+  });
+
+  it.each<[string, Answer, Result]>([
+    ["a session that has ended or is forged", refusal(403, "bad_jwt"), rejected],
+    ["a 503", answer(503), retry],
+    ["no response", unreachable, retry],
+  ])("explains %s and stores no session", async (_, response, expected) => {
+    stubAuth({ [ROUTE]: response });
+    const submission = press();
+    expect(await resultOf(submission)).toEqual(expected);
+    expect(submission.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("gives up after 5 seconds", async () => {
+    stubAuth({ [ROUTE]: hangs });
+    expect(await expectAnswerAt(5000, press())).toEqual(retry);
+  });
+
+  it("refuses a malformed session", async () => {
+    stubAuth({});
+    const malformed = `header.${accessToken("otp", 60).split(".")[1]}.signature`;
+    expect(await resultOf(press({ ...fromLink(), access_token: malformed }))).toEqual(rejected);
+  });
+
+  it.each<[string, () => Record<string, string>]>([
+    ["signed in with a password", () => ({ ...fromLink(), access_token: accessToken("password", 60) })],
+    ["opened over an hour ago", () => ({ ...fromLink(), access_token: accessToken("otp", 3700) })],
+    ["without a refresh token", () => ({ ...fromLink(), refresh_token: "" })],
+    ["unreadable", () => ({ ...fromLink(), access_token: "nonsense" })],
+  ])("refuses a session without asking Supabase: %s", async (_, form) => {
+    const sent = stubAuth({});
+    expect(await resultOf(press(form()))).toEqual(rejected);
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("saving the new password", () => {
   const CHECK = "GET /user";
   const SAVE = "PUT /user";
@@ -265,10 +320,11 @@ describe("saving the new password", () => {
 
   it("sends the password as the person from the link, then confirms", async () => {
     const sent = stubAuth({ ...signedIn, [SAVE]: answer(200, FAKE_USER) });
-    expect(await resultOf(save())).toEqual(redirect("/auth/password-changed"));
+    const token = accessToken("otp", 60);
+    expect(await resultOf(save(sessionCookie(3600, token)))).toEqual(redirect("/auth/password-changed"));
     expect(sent.map(({ route }) => route)).toEqual([CHECK, SAVE]);
     expect(sent[1].body).toMatchObject({ password: PASSWORD });
-    expect(sent[1].authorization).toBe(`Bearer ${accessToken("otp", 60)}`);
+    expect(sent[1].authorization).toBe(`Bearer ${token}`);
   });
 
   it.each<[string, Answer, Result]>([

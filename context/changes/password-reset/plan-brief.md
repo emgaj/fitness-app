@@ -2,6 +2,8 @@
 
 > Full plan: `context/changes/password-reset/plan.md`
 
+> **Changed after the release:** the hosted email template is locked, so the app also accepts Supabase's default link. See "Change after the release" in the plan.
+
 ## What & Why
 
 A person who forgets their password is locked out of HomeFit, as happened to the owner on 2026-12-20. This change adds a reset by email.

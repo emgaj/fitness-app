@@ -18,6 +18,8 @@ export function sessionCookie(expiresIn: number, accessToken = "fake-access-toke
 
 // An access token that says how and when the person signed in, as Supabase writes it. The signature is not real.
 export function accessToken(method: "otp" | "password", secondsAgo: number): string {
-  const claims = { sub: FAKE_USER.id, amr: [{ method, timestamp: Math.floor(Date.now() / 1000) - secondsAgo }] };
-  return `header.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.signature`;
+  const now = Math.floor(Date.now() / 1000);
+  const claims = { sub: FAKE_USER.id, exp: now + 3600, amr: [{ method, timestamp: now - secondsAgo }] };
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  return `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}.${Buffer.from("not real").toString("base64url")}`;
 }

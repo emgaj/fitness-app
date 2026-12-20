@@ -1,22 +1,49 @@
-import { isAuthApiError } from "@supabase/supabase-js";
+import { AuthRetryableFetchError, type AuthResponse } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { RESET_LINK_REJECTED, RESET_LINK_UNCHECKED } from "@/lib/copy";
+import { isRecoverySession } from "@/lib/services/password-reset";
+import { AUTH_TIMEOUT_MS, withTimeout } from "@/lib/supabase";
 
+// Takes either what Supabase's default email link leads to, a finished session (`access_token` and `refresh_token`), or
+// an unused `token_hash` from a custom email template.
 export const POST: APIRoute = async (context) => {
   const rejected = () => context.redirect(`/auth/forgot-password?error=${encodeURIComponent(RESET_LINK_REJECTED)}`);
 
   const form = await context.request.formData();
-  const tokenHash = form.get("token_hash");
-  if (typeof tokenHash !== "string" || !tokenHash) return rejected();
+  const text = (name: string) => {
+    const value = form.get(name);
+    return typeof value === "string" ? value : "";
+  };
+  const tokenHash = text("token_hash");
+  const session = { access_token: text("access_token"), refresh_token: text("refresh_token") };
 
+  // Only a session from a reset link, so that this cannot be used to sign a browser in with any other session.
+  const hasSession = session.refresh_token !== "" && isRecoverySession(session.access_token, new Date());
+  if (!tokenHash && !hasSession) return rejected();
+
+  // The session goes back behind the #, which browsers never send to a server, so it cannot end up in a log.
   const back = (message: string) =>
-    context.redirect(`/auth/reset-link?${new URLSearchParams({ token_hash: tokenHash, error: message }).toString()}`);
+    context.redirect(
+      tokenHash
+        ? `/auth/reset-link?${new URLSearchParams({ token_hash: tokenHash, error: message }).toString()}`
+        : `/auth/reset-link?error=${encodeURIComponent(message)}#${new URLSearchParams(session).toString()}`,
+    );
 
   const supabase = context.locals.supabase;
   if (!supabase) return back("Supabase is not configured");
 
-  const { data, error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash });
-  if (error && isAuthApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 429) {
+  // setSession reads the user to check the token. That request belongs to the middleware's sign-in check, whose time
+  // limit has ended by now, so it needs this one.
+  const { data, error } = await withTimeout<AuthResponse>(
+    tokenHash
+      ? supabase.auth.verifyOtp({ type: "recovery", token_hash: tokenHash })
+      : supabase.auth.setSession(session),
+    AUTH_TIMEOUT_MS,
+    () => ({ data: { user: null, session: null }, error: new AuthRetryableFetchError("the link check timed out", 0) }),
+  );
+  // A 4xx is a refusal, also when the client itself finds the token malformed. A 429 says nothing about the link.
+  const status = error?.status ?? 0;
+  if (status >= 400 && status < 500 && status !== 429) {
     return rejected();
   }
   if (error || !data.session) return back(RESET_LINK_UNCHECKED);
