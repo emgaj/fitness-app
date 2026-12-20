@@ -1,0 +1,43 @@
+scripts/smoke.mjs
+  s_6a564d35461b6e::t_8cea2cffaf3325 2-3,316-432,534-573
+src/components/today/OwnWorkout.astro
+  s_6a564d35461b6e::t_092b198c476161 1-112
+src/components/today/TodayPlan.astro
+  s_6a564d35461b6e::t_61229a486f4100 2,6,11,15,21,24,41-66,70,74
+src/components/today/WeekStrip.astro
+  s_6a564d35461b6e::t_4f024e67f918d3 16
+src/lib/copy.ts
+  s_6a564d35461b6e::t_a442774221fb0a 1-2,63-79
+src/lib/services/get-today.test.ts
+  s_6a564d35461b6e::t_f88dac0c97bb3e 225,390,429,558-562
+src/lib/services/own-workout.test.ts
+  s_6a564d35461b6e::t_4feaca074d5e68 2-3
+src/lib/services/own-workout.ts
+  s_6a564d35461b6e::t_b0c3e1a533405d 3-4
+src/lib/services/session-confirmation.test.ts
+  s_6a564d35461b6e::t_639cb718f1860f 94,193-203
+src/lib/services/session-confirmation.ts
+  s_6a564d35461b6e::t_29c72936e55e51 6-13,24-28,60,105-110
+src/pages/dashboard.astro
+  s_6a564d35461b6e::t_925479f9e6fe0a 48
+src/types.ts
+  s_6a564d35461b6e::t_558e1559f5fbf9 86-92,96-102
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_d0c687a6761bc5 563-566,570,576-581,585-591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c2583fbcad87065ff822f529d8a86ed61a57b57b",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
