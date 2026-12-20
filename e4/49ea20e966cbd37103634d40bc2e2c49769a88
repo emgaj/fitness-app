@@ -1,0 +1,25 @@
+AGENTS.md
+  s_6a564d35461b6e::t_51bde4f635e7bd 34
+context/changes/week-reshaping/plan.md
+  s_6a564d35461b6e::t_9007dc7d6e8b74 576-581,585-591
+context/foundation/roadmap.md
+  s_6a564d35461b6e::t_2a6bc3e879bf75 6,51,183,195,209,249
+context/foundation/test-plan.md
+  s_6a564d35461b6e::t_be18925249680a 89,515-531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e449ea20e966cbd37103634d40bc2e2c49769a88",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
