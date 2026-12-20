@@ -1,0 +1,21 @@
+context/changes/browser-test-foundation/change.md
+  s_8dedfa59e89226::t_9f99117711c808 4
+context/changes/browser-test-foundation/plan.md
+  s_8dedfa59e89226::t_cf873d155a2f06 365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "5dcf5692b76c3dea24148f53b4468350dd25aac7",
+  "prompts": {},
+  "sessions": {
+    "s_8dedfa59e89226": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "561d6b6d-5063-43d2-948f-dafce891e1d0",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
