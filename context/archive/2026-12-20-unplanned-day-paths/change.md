@@ -1,10 +1,10 @@
 ---
 change_id: unplanned-day-paths
 title: Unplanned day paths
-status: impl_reviewed
+status: archived
 created: 2026-12-20
 updated: 2026-12-20
-archived_at: null
+archived_at: 2026-12-20T13:15:25Z
 ---
 
 ## Notes
