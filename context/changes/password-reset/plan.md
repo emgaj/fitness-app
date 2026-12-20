@@ -251,30 +251,30 @@ No database migration. Hosted changes can be made before the release: nothing us
 
 #### Automated
 
-- [ ] 1.1 `npm test` passes with the new tests
-- [ ] 1.2 `npx astro check` and `npm run lint` pass
-- [ ] 1.3 Breaking each of these makes a test fail: the separate client, the recovery-session check, the time limit on the password change
+- [x] 1.1 `npm test` passes with the new tests — 63c7bf2
+- [x] 1.2 `npx astro check` and `npm run lint` pass — 63c7bf2
+- [x] 1.3 Breaking each of these makes a test fail: the separate client, the recovery-session check, the time limit on the password change — 63c7bf2
 
 ### Phase 2: Pages and forms
 
 #### Automated
 
-- [ ] 2.1 `npx astro check` and `npm run lint` pass
-- [ ] 2.2 `npm run build` passes
+- [x] 2.1 `npx astro check` and `npm run lint` pass — e834a1a
+- [x] 2.2 `npm run build` passes — e834a1a
 
 #### Manual
 
-- [ ] 2.3 Every page and message shows the approved wording, on desktop and at phone width
+- [x] 2.3 Every page and message shows the approved wording, on desktop and at phone width — e834a1a
 
 ### Phase 3: Email, end-to-end check and documentation
 
 #### Automated
 
-- [ ] 3.1 `npm run release-build` passes
-- [ ] 3.2 `npm run smoke` passes against a production preview and local Supabase with its mailbox
-- [ ] 3.3 `npm run rls-check` and `npm run catalogue-check` still pass
+- [x] 3.1 `npm run release-build` passes — 70530e3
+- [x] 3.2 `npm run smoke` passes against a production preview and local Supabase with its mailbox — 70530e3
+- [x] 3.3 `npm run rls-check` and `npm run catalogue-check` still pass — 70530e3
 
 #### Manual
 
-- [ ] 3.4 The whole flow works in a browser, opening the link in a browser without the first one's cookies
+- [x] 3.4 The whole flow works in a browser, opening the link in a browser without the first one's cookies — 70530e3
 - [ ] 3.5 The owner has made the hosted changes and reset a password in production after the release
