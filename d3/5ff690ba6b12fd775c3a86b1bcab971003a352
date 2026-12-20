@@ -1,0 +1,27 @@
+context/changes/unplanned-day-paths/change.md
+  s_9380b70b4d163c::t_2770f860a63223 4,12-14
+context/changes/unplanned-day-paths/plan.md
+  s_9380b70b4d163c::t_522c666b0fbcf1 526
+context/changes/unplanned-day-paths/reviews/impl-review.md
+  s_9380b70b4d163c::t_3b8d684ae15077 1-64
+context/foundation/test-plan.md
+  s_9380b70b4d163c::t_2153502f25600d 576-578
+scripts/smoke.mjs
+  s_9380b70b4d163c::t_17a84bb314abbd 510-511
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d35ff690ba6b12fd775c3a86b1bcab971003a352",
+  "prompts": {},
+  "sessions": {
+    "s_9380b70b4d163c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "818c45d9-8e12-4325-9262-157ced8606b2",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
