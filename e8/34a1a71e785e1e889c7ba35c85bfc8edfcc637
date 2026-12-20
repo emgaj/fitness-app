@@ -1,0 +1,37 @@
+eslint.config.js
+  s_86ba7c59e7a917::t_6d2e867e7f67a9 68-69
+src/components/auth/AuthCard.astro
+  s_86ba7c59e7a917::t_32e2a78593be8f 1-20
+src/components/auth/ForgotPasswordForm.tsx
+  s_86ba7c59e7a917::t_fb66e6434f1bfc 1-45
+src/components/auth/NewPasswordForm.tsx
+  s_86ba7c59e7a917::t_be95b4c2dae4ca 1-88
+src/pages/auth/forgot-password.astro
+  s_86ba7c59e7a917::t_c7c617fcdc71a8 1-18
+src/pages/auth/new-password.astro
+  s_86ba7c59e7a917::t_37409a35f9bebf 1-24
+src/pages/auth/password-changed.astro
+  s_86ba7c59e7a917::t_02e2564d6477f1 1-12
+src/pages/auth/reset-link.astro
+  s_86ba7c59e7a917::t_5e96966b7201eb 1-41
+src/pages/auth/reset-sent.astro
+  s_86ba7c59e7a917::t_0ea3f576120bb9 1-20
+src/pages/auth/signin.astro
+  s_86ba7c59e7a917::t_48eb928dea32dc 15-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "e834a1a71e785e1e889c7ba35c85bfc8edfcc637",
+  "prompts": {},
+  "sessions": {
+    "s_86ba7c59e7a917": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d1399c6-00e5-44ae-9482-b5b00f450591",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
