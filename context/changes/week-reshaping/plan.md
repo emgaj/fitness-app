@@ -573,22 +573,22 @@ Both schema changes only add, so the migration is applied before the code is rel
 
 #### Automated
 
-- [x] 5.1 `npm run lint` passes with the dashboard changes
-- [x] 5.2 `npx astro check` reports no errors in the dashboard components
-- [x] 5.3 `npm test` passes after the dashboard changes
-- [x] 5.4 `npm run build` succeeds
-- [x] 5.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps
-- [x] 5.6 `npm run rls-check` still passes
+- [x] 5.1 `npm run lint` passes with the dashboard changes — c2583fb
+- [x] 5.2 `npx astro check` reports no errors in the dashboard components — c2583fb
+- [x] 5.3 `npm test` passes after the dashboard changes — c2583fb
+- [x] 5.4 `npm run build` succeeds — c2583fb
+- [x] 5.5 `BASE_URL=http://localhost:4321 npm run smoke` passes against a local preview with the new steps — c2583fb
+- [x] 5.6 `npm run rls-check` still passes — c2583fb
 
 #### Manual
 
-- [x] 5.7 Logging, replacing and removing a workout work with the keyboard only, and the result survives a reload
-- [x] 5.8 The strip shows the reshaped days, and past days do not change except the one that was logged
-- [x] 5.9 Advised rest shows its reason and light videos, reached by logging Saturday and Sunday or an equivalent run
-- [x] 5.10 With `own_workouts` made unreadable locally, the dashboard shows the stored videos, the approved line and no week strip
-- [x] 5.11 At 375 px width, the form, the entries and the strip stay readable with no horizontal scrolling
-- [x] 5.12 The dashboard appears within 2 seconds on `npm run preview`
-- [x] 5.13 Only approved copy appears
+- [x] 5.7 Logging, replacing and removing a workout work with the keyboard only, and the result survives a reload — c2583fb
+- [x] 5.8 The strip shows the reshaped days, and past days do not change except the one that was logged — c2583fb
+- [x] 5.9 Advised rest shows its reason and light videos, reached by logging Saturday and Sunday or an equivalent run — c2583fb
+- [x] 5.10 With `own_workouts` made unreadable locally, the dashboard shows the stored videos, the approved line and no week strip — c2583fb
+- [x] 5.11 At 375 px width, the form, the entries and the strip stay readable with no horizontal scrolling — c2583fb
+- [x] 5.12 The dashboard appears within 2 seconds on `npm run preview` — c2583fb
+- [x] 5.13 Only approved copy appears — c2583fb
 
 ### Phase 6: Release and handover
 

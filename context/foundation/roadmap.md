@@ -3,7 +3,7 @@ project: HomeFit
 version: 1
 status: draft
 created: 2026-09-27
-updated: 2026-12-19
+updated: 2026-12-20
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -48,7 +48,7 @@ A person who trains at home starts every session with an unstructured decision �
 | S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done        |
 | S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | done        |
 | S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | in-progress |
-| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | proposed    |
+| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | done        |
 | S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | proposed    |
 
 ## Streams
@@ -180,7 +180,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Depends on `S-04` rather than `S-03` because the requirement is that the entry _counts into the balance_ — recording it without reshaping would be a half-delivered slice. Small by design: duration was dropped during shaping because nothing consumes it, so this is a two-field entry plus the existing balance computation, not a new mechanic. Runs parallel with `S-06`, which is the useful fan-out under a `time` risk.
-- **Status:** proposed
+- **Status:** done
 
 ### S-06: A day the person did not plan to train still gets an answer
 
@@ -192,7 +192,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:**
   - Which of the three off-plan paths should the week's balance argue for — move, one-off, or rest? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
-- **Risk:** The largest remaining slice and the last of the must-have set, so it is the first place the deadline will bite; see Open Roadmap Question 5 for the trim decision. It is kept whole rather than split because the three paths are one decision on one surface — shipping the highlight without the actions would hand the person a recommendation they cannot take, which is the dead end the §NFRs rule out ("a person never sees a day without an answer"). If detailed planning shows it is still too broad, `/10x-plan` can spawn more than one change from this item. Two consequences are easy to drop: a moved session releases the day it came from (the week stays at five), and a one-off does not (the week becomes six), and the app declines to highlight the one-off when the balance argues against it but never blocks it.
+- **Risk:** The largest remaining slice and the last of the must-have set, so it is the first place the deadline will bite; see Open Roadmap Question 5 for the trim decision. It is kept whole rather than split because the three paths are one decision on one surface — shipping the highlight without the actions would hand the person a recommendation they cannot take, which is the dead end the §NFRs rule out ("a person never sees a day without an answer"). If detailed planning shows it is still too broad, `/10x-plan` can spawn more than one change from this item. Two consequences are easy to drop: a moved session releases the day it came from (the week stays at five), and a one-off does not (the week becomes six), and the app declines to highlight the one-off when the balance argues against it but never blocks it. Notes from S-04: own workouts on unplanned days are already recorded and reshape the week, as sessions of origin `own`. `weekPlan` and its off-plan test (`src/lib/services/coaching-week.ts`) still need the `moved` and `one_off` origins and released days (spec P6); the fixtures for them exist and are skipped by name in `coaching-week.test.ts`.
 - **Status:** proposed
 
 ## Backlog Handoff
@@ -206,7 +206,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-02       | `todays-pick`             | Person sees today's pick among three proposals                  | no                    | Waiting on F-03 (template answered by F-02) |
 | S-03       | `session-confirmation`    | Person confirms whether the previous session happened           | no                    | Waiting on S-02                             |
 | S-04       | `week-reshaping`          | Remaining days reshape after a session is recorded              | no                    | Waiting on S-03 (map answered by F-02)      |
-| S-05       | `custom-workout-log`      | Person logs a workout from outside the catalogue                | no                    | Waiting on S-04                             |
+| S-05       | `custom-workout-log`      | Person logs a workout from outside the catalogue                | no                    | Done; delivered by `week-reshaping`         |
 | S-06       | `unplanned-day-paths`     | Unplanned day offers move / one-off / rest with one highlighted | no                    | Waiting on S-04 (paths answered by F-02)    |
 
 ## Open Roadmap Questions
@@ -246,3 +246,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **F-03: (foundation) roughly twenty videos from a small set of trainers are curated and tagged with type (cardio / strength), intensity (three levels) and trainer, and are readable by the app.** — Archived 2026-12-17 → `context/archive/2026-12-17-curated-video-catalogue/`. Lesson: —.
 - **S-02: user can open the app on one of their chosen training days and see three proposed videos with one highlighted as the day's pick, and open it to start — without searching, filtering or browsing.** — Archived 2026-12-18 → `context/archive/2026-12-17-todays-pick/`. Lesson: —.
 - **S-03: user can confirm, when they next open the app, whether the previous session took place — and a planned day that passed without one is shown as a day without a session.** — Archived 2026-12-19 → `context/archive/2026-12-19-session-confirmation/`. Lesson: —.
+- **S-05: user can add their own workout from outside the catalogue, stating its type and intensity, and it counts into the week's balance exactly like a proposed session.** — Delivered 2026-12-20 by change `week-reshaping`, together with S-04; `custom-workout-log` never had a change folder of its own. Lesson: —.

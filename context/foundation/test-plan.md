@@ -86,7 +86,7 @@ and the coaching-week fixtures.
 | unit          | Vitest                                                      | 5.1.2                | Runs in Node, not workerd. Pure modules, plus request-boundary tests: the real middleware and Supabase client with a fake `fetch`                                                                          |
 | integration   | `npm run rls-check`, `npm run smoke` against local Supabase | Supabase CLI 2.117.0 | Extend these before adding a new tool; already run in CI                                                                                                                                                   |
 | release check | `npm run migration-check`, `npm run migration-record-check` | Supabase CLI 2.117.0 | The first reads production before a push to `main` and a manual deploy; it needs a linked, logged-in CLI. The second compares with the tracked record in CI and the deploy build, without network or login |
-| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey`, `POST /api/session-confirmation` and the auth endpoints                                             |
+| endpoint      | Vitest                                                      | 5.1.2                | The real handler, alone or behind the real middleware, with a fake `fetch` (§6.5). `POST /api/survey`, `POST /api/session-confirmation`, `POST /api/own-workout` and the auth endpoints                    |
 | component     | none                                                        | —                    | No current risk needs a component test                                                                                                                                                                     |
 | API mocking   | none                                                        | —                    | No mocking tool. A hand-written fake `fetch` (`src/lib/services/testing/fake-supabase.ts`) answers the real Supabase client                                                                                |
 | e2e           | none                                                        | —                    | No current risk needs a browser test                                                                                                                                                                       |
@@ -511,6 +511,23 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     2026-12-19. Review it by reading the migration.
   - `smoke` does not check the marks in the week strip or a rest day. Unit tests cover the rules for
     both, not the markup.
+
+**Week reshaping** (2026-12-20, `week-reshaping`, roadmap S-04 and S-05)
+
+- `coaching-week.test.ts` runs the map and recompute fixtures against the app's own code. It skips
+  fixtures with `moved` or `one_off` sessions by name; S-06 must remove them from that list.
+- `get-today.test.ts` covers reshaping, advised rest, a logged day, and each past read that fails.
+- `rls-check` covers `own_workouts`, the first table whose owner may delete rows (§6.3).
+- `smoke` logs strength for yesterday, sees today change to cardio, reloads, and removes the entry.
+  Its survey makes today the intense strength day, so the result does not depend on the weekday.
+- Known gaps:
+  - The app, not the database, enforces the log window of today and the previous 6 days. A direct
+    write can log any day, but only the person's own.
+  - A double training day cannot be recorded: an own workout replaces that day's proposed session.
+  - Runs of training days are judged on the 28 days of proposals that the dashboard reads. A
+    confirmed session older than that counts only towards the week number.
+  - `smoke` does not reach advised rest. Unit tests cover the rule and the stored row. The screen
+    was checked by hand on 2026-12-20.
 
 ### 6.7 Adding a check that must block a release
 
