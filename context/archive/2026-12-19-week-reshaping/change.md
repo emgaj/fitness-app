@@ -1,10 +1,10 @@
 ---
 change_id: week-reshaping
 title: Reshape the rest of the week after a session is recorded
-status: impl_reviewed
+status: archived
 created: 2026-12-19
 updated: 2026-12-20
-archived_at: null
+archived_at: 2026-12-20T09:35:06Z
 ---
 
 ## Notes
