@@ -1,0 +1,21 @@
+context/archive/2026-12-19-week-reshaping/change.md
+  s_6a564d35461b6e::t_af7d203f623044 4,7
+context/foundation/roadmap.md
+  s_6a564d35461b6e::t_50b8ded8759a17 42-52,171,250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d942ce7b4e02c46ad37f3afcf2e9ff744752820",
+  "prompts": {},
+  "sessions": {
+    "s_6a564d35461b6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f709ef66-df0f-4d5d-9acc-2838c003bc56",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
