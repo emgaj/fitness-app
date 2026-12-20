@@ -25,7 +25,8 @@
     "db:push": "supabase db push",
     "predeploy": "node scripts/assert-secrets.mjs && node scripts/assert-migrations.mjs",
     "release-build": "astro sync && npm run lint && astro check && npm run week-check && npm test && npm run build && npm run migration-record-check",
-    "deploy": "npm run release-build && wrangler deploy"
+    "deploy": "npm run release-build && wrangler deploy",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -56,6 +57,7 @@
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
     "eslint": "^10.10.0",

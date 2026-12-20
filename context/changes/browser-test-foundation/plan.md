@@ -319,23 +319,23 @@ None. To undo the gate, remove the two CI steps; the ruleset needs no change.
 
 #### Manual
 
-- [x] 1.4 The differences between the skills and this plan are recorded in `change.md`
+- [x] 1.4 The differences between the skills and this plan are recorded in `change.md` — 9d75db7
 
 ### Phase 2: Setup and main walk
 
 #### Automated
 
-- [ ] 2.1 The main walk passes twice in a row
-- [ ] 2.2 The guard refuses a hosted address
-- [ ] 2.3 Lint and types pass
-- [ ] 2.4 Unit tests pass and do not collect the walks
+- [x] 2.1 The main walk passes twice in a row
+- [x] 2.2 The guard refuses a hosted address
+- [x] 2.3 Lint and types pass
+- [x] 2.4 Unit tests pass and do not collect the walks
 
 #### Manual
 
-- [ ] 2.5 The walk fails when the hidden time zone field is left empty, and the code is restored
-- [ ] 2.6 The walk fails when one chosen answer is left out of the save, and the code is restored
-- [ ] 2.7 The walk contains none of the five anti-patterns from the lesson
-- [ ] 2.8 Typing before hydration was tried once, and any lost text is reported to the owner
+- [x] 2.5 The walk fails when the hidden time zone field is left empty, and the code is restored
+- [x] 2.6 The walk fails when one chosen answer is left out of the save, and the code is restored
+- [x] 2.7 The walk contains none of the five anti-patterns from the lesson
+- [x] 2.8 Typing before hydration was tried once, and any lost text is reported to the owner
 
 ### Phase 3: Password reset walk
 

@@ -33,3 +33,7 @@ Things the skills add that the plan did not know:
 - `/10x-e2e-setup` writes `context/foundation/test-stack.md`, and `/10x-e2e` reads it. Phase 2 therefore adds that file. `/10x-e2e` needs no other file that this plan leaves out.
 - The lesson states as a fact that a form loses text typed before it is ready. The check in Phase 2 (2.8) stays, to see what a person would notice here.
 - `CLAUDE.md` now contains two of the overridden rules (cleanup and the saved session). It is synced and must not be edited, so Phase 4 states the project's rules in `AGENTS.md`.
+
+### Found in Phase 2: text typed before a form is ready is lost
+
+Confirmed in Chromium on 2026-12-20, on the sign-in page with its scripts delayed by 1.5 seconds. The typed email stays visible, but "Sign in" answers "Email is required", and the person has to type it again. On a fast connection the same thing happens in the first moment after the page opens. The sign-up and password forms are built the same way and were not tried. Not fixed here, because this change leaves the app as it is. The walks wait until a form is ready, so they do not show this defect.

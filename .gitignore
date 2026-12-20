@@ -35,3 +35,10 @@ pnpm-debug.log*
 # mutation testing (npm run mutation)
 .stryker-tmp/
 reports/
+
+# browser tests (npm run e2e). Traces contain working local sessions.
+test-results/
+playwright-report/
+blob-report/
+playwright/.auth/
+.playwright-cli/
