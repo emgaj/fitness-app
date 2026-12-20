@@ -1,224 +1,189 @@
 ---
 project: HomeFit
-version: 1
+version: 2
 status: draft
-created: 2026-09-27
+created: 2026-12-20
 updated: 2026-12-20
-prd_version: 1
-main_goal: speed
-top_blocker: time
-milestone_id: first-adaptive-week
-milestone_seq: 1
-milestone_status: done
+prd_version: —
+main_goal: quality
+top_blocker: decisions
+milestone_id: homefits-own-look
+milestone_seq: 2
+milestone_status: open
 ---
 
 # Roadmap: HomeFit
 
-> Derived from `context/foundation/prd.md` (v1) + `context/foundation/tech-stack.md` + an auto-researched codebase baseline.
-> Edit-in-place; archive when superseded.
-> Slices below are listed in dependency order. The "At a glance" table is the index.
+> Derived from the owner's description of 2026-12-20 (quoted below) and an auto-researched codebase baseline.
+> Edit-in-place; the next milestone continues this file. Archive only when an independent roadmap replaces it.
+> Items below are listed in dependency order, tests first. The "At a glance" table is the index.
+> Numbering continues from M-1 (`F-01` to `F-03`, `S-01` to `S-06`), because other documents refer to those items. M-1's full roadmap is in git, commit `bdf3bd4`.
 
 ## Milestone
 
-**M-1: First adaptive training week** — Status: done
+**M-2: HomeFit looks and feels like its own product** — Status: open
 
-- **Intent:** A signed-in person completes the survey once, opens the app on any day, and is told what to train — and what they log changes what the remaining days propose. This milestone delivers the whole MVP loop end to end, not a slice of it.
-- **Source materials:** `context/foundation/prd.md` (v1)
+- **Intent:** A person meets HomeFit, not the starter it was built from, and keeps their week up to date by clicking the day. Tests protect what already works while its look changes.
+- **Source materials:** user description (anchors below)
 - **Done when:** every `F-NN` and `S-NN` below is `done`.
-- **Scope anchors:** FR-001 – FR-011 and FR-013 – FR-015 (every requirement the PRD labels _must-have_ — its own priority label for what the MVP cannot ship without); US-01, US-02, US-03. FR-012 is `nice-to-have` and is parked.
+- **The owner's words:** "i want to improve a bit what we have […] I want to add mutation tests, e2e tests, I dont like UI, the fact tjat home page is astro starter not ours and I'd like to have calendar clickable to change the training not from this dropdown only"
+- **Scope anchors:**
+  - MS-01: Add mutation tests: faults put into the code on purpose, to see whether the tests notice.
+  - MS-02: Add end-to-end tests: a real browser uses the app the way a person does.
+  - MS-03: Replace the whole visual style, on every page. The owner chooses from a few mockups before anything is built.
+  - MS-04: Replace the starter's home page with HomeFit's own.
+  - MS-05: Make the week calendar clickable: log, change or remove a workout on today or a recent day. Future days show details only. This replaces choosing the day from the dropdown.
 
 ## Vision recap
 
-A person who trains at home starts every session with an unstructured decision — which workout, which trainer, what intensity — and that decision costs time and motivation before a minute of training happens. HomeFit answers it: a hand-curated video catalogue plus a memory of what the person already did this week turns a search box into a plan. The app leads every day — with a workout matched to goal, level and the week's balance, or with a stated reason to rest.
+HomeFit tells a person who trains at home what to do today, so that no session starts with searching for a video. The first milestone made that work from the survey to a week that responds to what was done. The app still looks like the template it was built from, and logging a workout means finding the day in a list. This milestone changes how the app looks and how the week is updated, not what it recommends.
 
 ## North star
 
-**S-02: A person opens the app on a training day and sees today's pick** — this is the first point at which the product's promise ("start now, without searching") is true end to end, and everything after it only matters if this works.
+**S-07: A person opens the home page and sees HomeFit** — the first page in the new look settles the style that every other page then follows.
 
-> "North star" here means the smallest end-to-end slice whose delivery would prove the product actually works. It is placed as early as its Prerequisites allow, rather than wherever a tidy ordering would put it.
+> "North star" here means the smallest end-to-end slice whose delivery would prove that the milestone works. The owner chose to do the tests (`F-04`, `F-05`) before it, so that they protect the redesign.
 
 ## At a glance
 
-| ID   | Change ID                 | Outcome (user can …)                                                                                 | Prerequisites    | PRD refs                                     | Status |
-| ---- | ------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------- | -------------------------------------------- | ------ |
-| F-01 | `per-person-data-safety`  | (foundation) per-person rows exist and are unreachable by anyone else                                | —                | FR-002, §Access Control                      | done   |
-| F-02 | `coaching-week-spec`      | (foundation) the five-day template and counterbalancing map are written                              | —                | §Business Logic, §Open Questions 1, 2        | done   |
-| F-03 | `curated-video-catalogue` | (foundation) ~20 videos are curated and tagged by type/intensity/trainer                             | —                | FR-004, FR-006, §Business Logic, §Non-Goals  | done   |
-| S-01 | `training-survey`         | state their goal, cardio/strength experience, five training days and provisional trainer preferences | F-01             | US-01, FR-001, FR-002, FR-003, FR-004        | done   |
-| S-02 | `todays-pick`             | open the app on a training day and get today's pick, ready to start                                  | S-01, F-02, F-03 | US-01, FR-002, FR-005, FR-006, FR-007, §NFRs | done   |
-| S-03 | `session-confirmation`    | confirm on their next visit whether the previous session happened                                    | S-02             | US-02, FR-008, FR-011                        | done   |
-| S-04 | `week-reshaping`          | see the remaining days change after a session is recorded                                            | S-03, F-02       | US-02, FR-002, FR-010                        | done   |
-| S-05 | `custom-workout-log`      | add their own workout from outside the catalogue and have it count                                   | S-04             | US-02, FR-009, FR-010                        | done   |
-| S-06 | `unplanned-day-paths`     | get one highlighted path on a day they did not plan to train                                         | S-04, F-02       | US-03, FR-013, FR-014, FR-015, §NFRs         | done   |
+| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status   |
+| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | -------- |
+| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | ready    |
+| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | ready    |
+| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | ready    |
+| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed |
+| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed |
+| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed |
 
 ## Streams
 
 Navigation aid — groups items that share a Prerequisites chain. Canonical ordering still lives in the dependency graph below; this table is the proposed reading order across parallel tracks.
 
-| Stream | Theme                | Chain                    | Note                                                                                                        |
-| ------ | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| A      | Plan spine           | `F-01` → `S-01` → `S-02` | The critical path to the north star; start it immediately and keep it uninterrupted.                        |
-| B      | Coaching methodology | `F-02`                   | Research track, runs fully parallel to A. Joins Stream A at `S-02`; also gates `S-04` and `S-06`.           |
-| C      | Catalogue curation   | `F-03`                   | Hand-curation track, runs fully parallel to A and B. Joins Stream A at `S-02`.                              |
-| D      | Logging & adaptation | `S-03` → `S-04` → `S-05` | Continues from `S-02`. This is where the plan starts responding to reality.                                 |
-| E      | Off-plan days        | `S-06`                   | Branches from Stream D at `S-04`; parallel with `S-05`. Last in the must-have set, first candidate to trim. |
+| Stream | Theme             | Chain                    | Note                                                                           |
+| ------ | ----------------- | ------------------------ | ------------------------------------------------------------------------------ |
+| A      | Browser tests     | `F-04` → `S-10`          | Start here. Joins Stream C at `S-08`. `S-10` also needs the style from `S-07`. |
+| B      | Mutation tests    | `F-05`                   | Second. Independent until it joins Stream C at `S-09`.                         |
+| C      | Look and calendar | `S-07` → `S-08` → `S-09` | Third. The style is settled first, and the calendar is built in it.            |
 
 ## Baseline
 
-What's already in place in the codebase as of `2026-09-27` (auto-researched + user-confirmed).
+What's already in place in the codebase as of `2026-12-20` (auto-researched).
 Foundations below assume these are present and do NOT re-scaffold them.
 
-- **Frontend:** present — Astro SSR with React islands, Tailwind and a generated component library (`src/layouts/Layout.astro`, `src/components/ui/button.tsx`). Auth screens and a dashboard shell only; no product UI yet.
-- **Backend / API:** present — the SSR endpoint pattern is established (`src/pages/api/auth/signin.ts`) with request-level middleware (`src/middleware.ts`). No product endpoints yet.
-- **Data:** absent — the database CLI and `supabase/config.toml` exist, but there are no migrations and no tables. The app uses the auth provider's built-in user table only.
-- **Auth:** present — sign-up, sign-in and sign-out work end to end, protected routes are gated in `src/middleware.ts`, and the signed-in person is available on every request. FR-001 is effectively already satisfied by the starter.
-- **Deploy / infra:** present — Cloudflare Workers with static assets (`wrangler.jsonc`), auto-deploy on merge to `main`, and a CI workflow running lint, type-check, build and a smoke test (`.github/workflows/ci.yml`).
-- **Observability:** partial — platform-level request observability is enabled (`wrangler.jsonc:12`), but there is no application error tracking, metrics or structured logging. Given the `speed` goal and a small user base, this is treated as sufficient for the milestone and is not promoted to a Foundation.
+- **Frontend:** partial — every page works, but the look is the starter's: the home page is its demo (`src/components/Welcome.astro`), colours are typed into each component, and the theme settings in `src/styles/global.css` are mostly unused.
+- **Backend / API:** present — endpoints for the survey, answers about past sessions, own workouts and unplanned days (`src/pages/api/`). Logging, changing and removing a workout already work; the calendar needs a new way to reach them.
+- **Data:** present — personal tables with row-level access, checked by `scripts/rls-check.mjs`.
+- **Auth:** present — sign-up, sign-in, sign-out and password reset.
+- **Deploy / infra:** present — a push to `main` deploys, and only commits that passed CI can get there (`.github/workflows/ci.yml`).
+- **Observability:** partial — request logs from the platform only (`wrangler.jsonc`). Enough for this milestone.
+- **Tests:** partial — 1118 unit and integration tests, `smoke` over HTTP and the data isolation check. No test uses a browser, and nothing measures what the tests miss.
 
 ## Foundations
 
-### F-01: Per-person data is safe by default
+### F-04: A real browser can walk through the app
 
-- **Outcome:** (foundation) the migration workflow is wired and the first per-person table ships with row-level access policies, so one signed-in person's rows are unreachable by another.
-- **Change ID:** `per-person-data-safety`
-- **PRD refs:** FR-002, §Access Control
-- **Unlocks:** `S-01` (the survey is the first thing written per person), and transitively every slice that persists a plan or a session — `S-02`, `S-03`, `S-04`, `S-05`, `S-06`. Also establishes the verification path "person A cannot read person B's week", which `S-01` onward reuse rather than re-prove.
+- **Outcome:** (foundation) one browser walk through sign-in, the survey and today's answer runs locally and before every release, and a new walk can be added by following it.
+- **Change ID:** `browser-test-foundation`
+- **PRD refs:** MS-02
+- **Unlocks:** `S-08`, `S-09` and `S-10` — each changes pages that people already rely on, and this shows whether they still work.
 - **Prerequisites:** —
-- **Parallel with:** F-02, F-03
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Sequenced first because the product is multi-user from day one and `tech-stack.md` flags row-level security as a week-one dependency; retrofitting per-row access policies after several tables exist is the expensive order. Scoped to the access contract plus the first table only — every later slice adds its own tables following the pattern, so this does not become a build-the-whole-schema item.
-- **Status:** done
-
-### F-02: The coaching week is written down
-
-- **Outcome:** (foundation) the five-day weight-loss template (how many cardio days, how many strength days, how intensity is sequenced, what recovery spacing is required) and the counterbalancing map (what a run of one type is answered with, and which of the three off-plan paths the week's balance argues for) exist as an explicit, checkable specification.
-- **Change ID:** `coaching-week-spec`
-- **PRD refs:** §Business Logic, §Open Questions 1, 2
-- **Unlocks:** resolves the two blocking unknowns that currently hold `S-02`, `S-04` and `S-06` in `blocked`. Also defines the expected-output table those three slices are verified against — without it there is nothing to check a proposal's correctness by. The spec is `context/foundation/coaching-week-spec.md`; the fixtures those slices verify against are `context/foundation/coaching-week-fixtures.json`.
-- **Prerequisites:** —
-- **Parallel with:** F-01, F-03
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** This is research, not code, and it is the single highest-fan-out item in the milestone — it is the only reason three slices are blocked. Because the main risk is `time`, it should be started in parallel with `F-01` on day one rather than picked up when `S-02` stalls against it. The scope cap that keeps it honest: it specifies one week shape for one goal (PRD non-goal: no other goals in v1, and FR-012's three- and four-day weeks are parked), so it cannot expand into general programming methodology.
-- **Status:** done
-
-### F-03: A curated, tagged catalogue exists
-
-- **Outcome:** (foundation) roughly twenty videos from a small set of trainers are curated and tagged with type (cardio / strength), intensity (three levels) and trainer, and are readable by the app.
-- **Change ID:** `curated-video-catalogue`
-- **PRD refs:** FR-004, FR-006, §Business Logic, §Non-Goals
-- **Unlocks:** `S-02` — no proposal can be made without material to propose. Reduces the coverage unknown below before `S-02` is planned, rather than discovering mid-slice that the week cannot be filled.
-- **Prerequisites:** —
-- **Parallel with:** F-01, F-02
+- **Parallel with:** S-07, F-05
 - **Blockers:** —
 - **Unknowns:**
-  - Does ~20 videos give enough coverage across two types × three intensities × the trainers a person might prefer to fill a five-day week without repeating a video on consecutive days? — Owner: user. Block: no.
-    - **Answered 2026-12-17:** yes for the coverage bar. `npm run catalogue-check` reports 25 active, all non-high-impact videos (Caroline Girvan 11, Codziennie Fit 14): cardio · light 6, cardio · moderate 5, cardio · intense 4, strength · light 3, strength · moderate 4, strength · intense 3 — every slot ≥ 3. Thin for S-02: no video is 20 minutes or less, and the intense slots have nothing at 30 minutes or less. Tags were set from titles and the trainers' own labels, not by watching; watch-check them before S-02 relies on them.
-- **Risk:** Hand-curation is slow but not hard, and it parallelises perfectly against `F-01` and `F-02`, which is why it is placed at the front under a `time` risk. The tag vocabulary is already fixed by the PRD (two types, three intensities), so curation can start before `F-02` lands; only the final coverage check — are there enough of each kind — depends on the template `F-02` produces.
-- **Status:** done
+  - The test plan says that no current risk needs a browser test. Which risks justify one now? — Owner: user. Block: no; settle it while planning this item, and update the test plan with it.
+- **Risk:** First of all, by the owner's choice, so that the whole redesign is protected. Kept to one walk; every slice after it adds a walk for what it changes. Tests tied to colours or layout would break during the redesign, so they must follow what a person reads and presses. They also make each release slower.
+- **Status:** ready
+
+### F-05: The tests of the coaching rules are themselves tested
+
+- **Outcome:** (foundation) deliberate faults are put into the rules that decide and record a session, the ones no test notices are listed, and the important gaps are closed.
+- **Change ID:** `mutation-testing-baseline`
+- **PRD refs:** MS-01
+- **Unlocks:** the verification path for `S-09`: proof that the tests would notice a fault in how a logged workout is stored, replaced, removed and counted.
+- **Prerequisites:** —
+- **Parallel with:** F-04, S-07, S-08, S-10
+- **Blockers:** —
+- **Unknowns:**
+  - Should a low result block a release, or only inform? — Owner: user. Block: no.
+- **Risk:** Limited to the rules that decide a session, because running it on everything is slow and reports many harmless changes. A score is not the goal; a missed fault that would give a person the wrong session is.
+- **Status:** ready
 
 ## Slices
 
-### S-01: A person tells the app how they train
+### S-07: The home page is HomeFit's own
 
-- **Outcome:** user can sign in, state their goal, cardio and strength experience, which five days of the week they train and which trainers they prefer from a provisional list, and find those answers still there on their next visit.
-- **Change ID:** `training-survey`
-- **PRD refs:** US-01, FR-001, FR-002, FR-003, FR-004
-- **Prerequisites:** F-01
-- **Parallel with:** F-02, F-03
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Sequenced first among user-facing work because every later slice reads its output — goal, per-type experience, training days and trainer preference are rule inputs. Sign-in itself is already working in the baseline, so the exposure here is the survey shape, not authentication. Trainer identifiers are hardcoded in `src/types.ts` until F-03 lands; F-03 owns replacing the provisional list and reconciling stored values. The known tension the PRD already accepted: a survey sits in front of first value, which is friction exactly where the product promises "start right now" — keeping it short is the mitigation, not removing it.
-- **Status:** done
-
-### S-02: A person is told what to train today
-
-- **Outcome:** user can open the app on one of their chosen training days and see three proposed videos with one highlighted as the day's pick, and open it to start — without searching, filtering or browsing.
-- **Change ID:** `todays-pick`
-- **PRD refs:** US-01, FR-002, FR-005, FR-006, FR-007, §NFRs
-- **Prerequisites:** S-01, F-02, F-03
-- **Parallel with:** —
+- **Outcome:** user can open the home page, understand what HomeFit does for them, and sign up or sign in, in a look that belongs to HomeFit.
+- **Change ID:** `home-page-and-visual-style`
+- **PRD refs:** MS-03, MS-04
+- **Prerequisites:** —
+- **Parallel with:** F-04, F-05
 - **Blockers:** —
 - **Unknowns:**
-  - What does the five-day weight-loss template actually look like — how many cardio days, how many strength days, how intensity is sequenced, what recovery spacing is required? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
-- **Risk:** This is the north star, so it is placed as early as its Prerequisites allow — but it genuinely cannot be planned in detail until `F-02` says what kind of day each day is. Marking it `blocked` rather than guessing the template is the point: a proposal produced by an invented rule would look finished and prove nothing. Two guardrails belong here and are easy to lose — the same video is never proposed two days running, and the plan survives a reload unchanged. The §NFRs reference covers both non-functional requirements: the proposal is on screen within 2 seconds, and the person never sees a day without an answer.
-- **Status:** done
+  - Which look? Chosen from a few mockups before anything is built. — Owner: user. Block: no.
+  - What does the home page say? Every line needs approval. — Owner: user. Block: no.
+  - What does a signed-in person see when they open the home page? — Owner: user. Block: no.
+- **Risk:** The first visible change, after the tests. Every later slice reuses the colours, type and components settled here; a style changed after `S-08` would be paid for twice. It sets up only what the home page needs. Also removes the starter's name from tab titles and the Polish configuration message from an English app.
+- **Status:** ready
 
-### S-03: A person says whether the last session happened
+### S-08: Today's answer is clear at a glance
 
-- **Outcome:** user can confirm, when they next open the app, whether the previous session took place — and a planned day that passed without one is shown as a day without a session.
-- **Change ID:** `session-confirmation`
-- **PRD refs:** US-02, FR-008, FR-011
-- **Prerequisites:** S-02
-- **Parallel with:** —
+- **Outcome:** user can open the dashboard, on a phone or a computer, and see today's answer first, with the week and everything else clearly secondary.
+- **Change ID:** `dashboard-redesign`
+- **PRD refs:** MS-02, MS-03
+- **Prerequisites:** S-07, F-04
+- **Parallel with:** F-05, S-10
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** Separated from `S-04` deliberately: this slice only captures the fact, it does not yet react to it, so it can ship and be verified while the counterbalancing map is still being written. It is the input the whole adaptation story starves without — the PRD notes nobody returns to the app right after training, which is why the question is asked on the next visit rather than after the workout. The MVP records a day without a session but does not react to it; that restraint is a PRD non-goal, not an oversight. Note from the S-02 review (F10): owners could UPDATE every column of their own `day_proposals` rows for any date through the API. This slice freezes rows dated outside UTC yesterday to tomorrow; rows inside that window stay editable by their owner.
-- **Status:** done
+- **Risk:** The dashboard has the most states: training day, unplanned day, rest, logged, moved, no data. A redesign that looks right in one can break another, so each is checked. What the app proposes must not change.
+- **Status:** proposed
 
-### S-04: The rest of the week responds to what was done
+### S-09: A person logs a workout by clicking the day
 
-- **Outcome:** user can see the proposals for the remaining days of the week change after a session is recorded — in type, intensity or both — with days already past never recomputed, and the reshaped plan is what they find after a reload.
-- **Change ID:** `week-reshaping`
-- **PRD refs:** US-02, FR-002, FR-010
-- **Prerequisites:** S-03, F-02
-- **Parallel with:** —
+- **Outcome:** user can click today or a recent day in the calendar to log, change or remove their own workout there, and click a future day to see what is planned.
+- **Change ID:** `clickable-week-calendar`
+- **PRD refs:** MS-02, MS-05
+- **Prerequisites:** S-08, F-05
+- **Parallel with:** S-10
 - **Blockers:** —
 - **Unknowns:**
-  - What is the counterbalancing map, concretely — what counts as a run of one type, and what should each pattern be answered with? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
-- **Risk:** The PRD's own test of whether the product works ("a plan that never changes in response to what actually happened has not proven the product"), so getting it wrong is not a cosmetic failure. Two properties are easy to violate and worth stating up front: the change follows from the running balance across the week, not only from yesterday's session; and replanning runs forward only. Notes from S-03: the progression week (spec D7) is still fixed at 1, and this slice computes it from all stored answers, not only those from the last 28 days that the dashboard's proposal history covers. An answer can change from yes to no while its day is the latest proposed one, so the plan must recompute from today onward. `day_proposals` is frozen outside UTC yesterday to tomorrow, which settles the S-02 review note (F10) for older rows; owners can still UPDATE rows inside that window through the API, so do not treat those as trustworthy evidence.
-- **Status:** done
+  - Logging reaches six days back, but the calendar shows Monday to Sunday, so on a Monday yesterday is not in it. How does a person reach last week's days? — Owner: user. Block: no.
+  - Does the answer about whether a proposed session happened also move into the calendar? — Owner: user. Block: no.
+- **Risk:** After `S-08`, so that the calendar is not styled twice. It replaces the day list, so it must also work with a keyboard, a screen reader and on a narrow phone. The coaching rules stay as they are: future days are read-only.
+- **Status:** proposed
 
-### S-05: A person logs a workout the app did not propose
+### S-10: The survey and account pages match
 
-- **Outcome:** user can add their own workout from outside the catalogue, stating its type and intensity, and it counts into the week's balance exactly like a proposed session.
-- **Change ID:** `custom-workout-log`
-- **PRD refs:** US-02, FR-009, FR-010
-- **Prerequisites:** S-04
-- **Parallel with:** S-06
+- **Outcome:** user can sign up, sign in, reset their password and fill in the survey in the same look as the rest of the app.
+- **Change ID:** `survey-and-account-pages-redesign`
+- **PRD refs:** MS-02, MS-03
+- **Prerequisites:** S-07, F-04
+- **Parallel with:** F-05, S-08, S-09
 - **Blockers:** —
 - **Unknowns:** —
-- **Risk:** Depends on `S-04` rather than `S-03` because the requirement is that the entry _counts into the balance_ — recording it without reshaping would be a half-delivered slice. Small by design: duration was dropped during shaping because nothing consumes it, so this is a two-field entry plus the existing balance computation, not a new mechanic. Runs parallel with `S-06`, which is the useful fan-out under a `time` risk.
-- **Status:** done
-
-### S-06: A day the person did not plan to train still gets an answer
-
-- **Outcome:** user can open the app on a day they did not mark as a training day and see one path highlighted — moving a later planned session onto today, taking a one-off that consumes no planned day, or resting with the reason stated — with the other paths still open to them.
-- **Change ID:** `unplanned-day-paths`
-- **PRD refs:** US-03, FR-013, FR-014, FR-015, §NFRs
-- **Prerequisites:** S-04, F-02
-- **Parallel with:** S-05
-- **Blockers:** —
-- **Unknowns:**
-  - Which of the three off-plan paths should the week's balance argue for — move, one-off, or rest? — Owner: user, via `F-02`. Answered: `context/foundation/coaching-week-spec.md`. Block: no.
-- **Risk:** The largest remaining slice and the last of the must-have set, so it is the first place the deadline will bite; see Open Roadmap Question 5 for the trim decision. It is kept whole rather than split because the three paths are one decision on one surface — shipping the highlight without the actions would hand the person a recommendation they cannot take, which is the dead end the §NFRs rule out ("a person never sees a day without an answer"). If detailed planning shows it is still too broad, `/10x-plan` can spawn more than one change from this item. Two consequences are easy to drop: a moved session releases the day it came from (the week stays at five), and a one-off does not (the week becomes six), and the app declines to highlight the one-off when the balance argues against it but never blocks it. Notes from S-04: own workouts on unplanned days are already recorded and reshape the week, as sessions of origin `own`. `weekPlan` and its off-plan test (`src/lib/services/coaching-week.ts`) still need the `moved` and `one_off` origins and released days (spec P6); the fixtures for them exist and are skipped by name in `coaching-week.test.ts`.
-- **Status:** done
+- **Risk:** Last, because these pages are visited least often; until then the app has two looks. The questions, the wording and what the survey saves must not change.
+- **Status:** proposed
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                 | Suggested issue title                                           | Ready for `/10x-plan` | Notes                                       |
-| ---------- | ------------------------- | --------------------------------------------------------------- | --------------------- | ------------------------------------------- |
-| F-01       | `per-person-data-safety`  | Establish per-person data access contract                       | yes                   | Run `/10x-plan per-person-data-safety`      |
-| F-02       | `coaching-week-spec`      | Specify the five-day template and counterbalancing map          | yes                   | Done; unblocked S-02, S-04, S-06            |
-| F-03       | `curated-video-catalogue` | Curate and tag the ~20-video catalogue                          | yes                   | Parallel with F-01 and F-02                 |
-| S-01       | `training-survey`         | Person completes the training survey                            | yes                   | F-01 done; run `/10x-plan training-survey`  |
-| S-02       | `todays-pick`             | Person sees today's pick among three proposals                  | no                    | Waiting on F-03 (template answered by F-02) |
-| S-03       | `session-confirmation`    | Person confirms whether the previous session happened           | no                    | Waiting on S-02                             |
-| S-04       | `week-reshaping`          | Remaining days reshape after a session is recorded              | no                    | Waiting on S-03 (map answered by F-02)      |
-| S-05       | `custom-workout-log`      | Person logs a workout from outside the catalogue                | no                    | Done; delivered by `week-reshaping`         |
-| S-06       | `unplanned-day-paths`     | Unplanned day offers move / one-off / rest with one highlighted | no                    | Waiting on S-04 (paths answered by F-02)    |
+| Roadmap ID | Change ID                           | Suggested issue title                                  | Ready for `/10x-plan` | Notes                                               |
+| ---------- | ----------------------------------- | ------------------------------------------------------ | --------------------- | --------------------------------------------------- |
+| F-04       | `browser-test-foundation`           | Check the main path in a real browser before release   | yes                   | Start here: `/10x-new-plan browser-test-foundation` |
+| F-05       | `mutation-testing-baseline`         | Find faults in the coaching rules that the tests miss  | yes                   | Second, after F-04; does not depend on it           |
+| S-07       | `home-page-and-visual-style`        | Replace the starter home page and settle the look      | yes                   | Third, after F-04 and F-05, by the owner's choice   |
+| S-08       | `dashboard-redesign`                | Redesign the dashboard around today's answer           | no                    | Waiting on S-07 and F-04                            |
+| S-09       | `clickable-week-calendar`           | Log, change and remove workouts from the week calendar | no                    | Waiting on S-08 and F-05                            |
+| S-10       | `survey-and-account-pages-redesign` | Bring the survey and account pages into the new look   | no                    | Waiting on S-07 and F-04                            |
 
 ## Open Roadmap Questions
 
-1. **What does the five-day weight-loss template actually look like?** — how many cardio days, how many strength days, how intensity is sequenced across the week, and what recovery spacing the methodology requires. Owner: user, through AI-assisted research into training methodology. Block: `S-02`. Delivered by `F-02`. **Answered 2026-10-04:** `context/foundation/coaching-week-spec.md`; no longer blocks.
-2. **What is the counterbalancing map, concretely?** — what counts as a run of one type, what each pattern should be answered with, and which of the three unplanned-day paths the week's balance argues for. Bounded by the v1 tag vocabulary to two types and three intensities, so the map stays small. Owner: user; same research as question 1, but a separate output from it. Block: `S-04`, `S-06`. Delivered by `F-02`. **Answered 2026-10-04:** `context/foundation/coaching-week-spec.md`; no longer blocks.
-3. **What is the expected request rate?** — not captured during shaping. Owner: user. Block: no (the small-user-base assumption holds until contradicted).
-4. **What is the expected data volume?** — not captured during shaping. Owner: user. Block: no (a hand-curated ~20-video catalogue plus per-person weekly records implies a small volume, but this was never stated).
-5. **If the deadline bites, is `S-06` trimmable to the rest path alone?** — surfaced while sequencing, not from the PRD. With a hard deadline of 2026-11-04 against a three-week budget, `S-06` is the last must-have item and the one most exposed. A reduced version (the day is visibly distinct and rest is offered with its reason) would still satisfy "no day is ever a dead end", at the cost of FR-014 and FR-015. Owner: user. Block: no — decide only if the calendar forces it.
+1. **When will people other than the owner use the app?** — they need sign-up and reset emails that arrive, which takes an email service of our own. Owner: user. Block: none of the items here.
+2. **What is the expected request rate?** — carried over from the PRD. Owner: user. Block: no (the small-user-base assumption holds until contradicted).
+3. **What is the expected data volume?** — carried over from the PRD. Owner: user. Block: no.
 
 ## Parked
 
+- **Moving a planned session to another day from the calendar** — Why parked: the owner chose the smaller calendar on 2026-12-20; it needs new coaching rules.
+- **Choosing the type and intensity of a future day** — Why parked: same decision; it would let a person override the coach.
 - **Three-day and four-day training weeks (FR-012)** — Why parked: `nice-to-have` in the PRD; each template needs its own methodology work, and the MVP deliberately ships one five-day shape to keep `F-02` bounded.
 - **Rating a video to bias future proposals** — Why parked: PRD §Success Criteria lists it as Secondary and explicitly out of MVP scope.
 - **History beyond the current week** — Why parked: FR-002 was narrowed during shaping because the rule only looks at the current week, so longer history has no consumer; deferred to v2.
@@ -231,7 +196,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Plan reaction to a planned day that passed without a session** — Why parked: PRD §Non-Goals. The day is recorded (FR-011) but does not rebuild the week.
 - **App-initiated sixth session** — Why parked: PRD §Non-Goals. A six-session week exists only because the person chose the one-off path.
 - **Offline operation and a native mobile app** — Why parked: PRD §Non-Goals. The browser is the only surface and a connection is required.
-- **Application-level error tracking, metrics and structured logging** — Why parked: the baseline already has platform request observability, the user base is small, and the sequencing goal is speed. Revisit if an incident makes it necessary.
+- **Application-level error tracking, metrics and structured logging** — Why parked: the baseline already has platform request observability and the user base is small. Revisit if an incident makes it necessary.
 - **An admin surface for the catalogue** — Why parked: PRD §Access Control states the catalogue is curated outside the application, so no in-app admin is needed in the MVP.
 
 ## Milestone History
@@ -242,12 +207,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ## Done
 
-- **F-01: (foundation) the migration workflow is wired and the first per-person table ships with row-level access policies, so one signed-in person's rows are unreachable by another.** — Archived 2026-09-27 → `context/archive/2026-09-27-per-person-data-safety/`. Lesson: —.
-- **S-01: user can sign in, state their goal, cardio and strength experience, which five days of the week they train and which trainers they prefer from a provisional list, and find those answers still there on their next visit.** — Archived 2026-10-04 → `context/archive/2026-09-28-training-survey/`. Lesson: —.
-- **F-02: (foundation) the five-day weight-loss template and the counterbalancing map exist as an explicit, checkable specification.** — Archived 2026-10-05 → `context/archive/2026-10-04-coaching-week-spec/`. Lesson: —.
-- **F-03: (foundation) roughly twenty videos from a small set of trainers are curated and tagged with type (cardio / strength), intensity (three levels) and trainer, and are readable by the app.** — Archived 2026-12-17 → `context/archive/2026-12-17-curated-video-catalogue/`. Lesson: —.
-- **S-02: user can open the app on one of their chosen training days and see three proposed videos with one highlighted as the day's pick, and open it to start — without searching, filtering or browsing.** — Archived 2026-12-18 → `context/archive/2026-12-17-todays-pick/`. Lesson: —.
-- **S-03: user can confirm, when they next open the app, whether the previous session took place — and a planned day that passed without one is shown as a day without a session.** — Archived 2026-12-19 → `context/archive/2026-12-19-session-confirmation/`. Lesson: —.
-- **S-05: user can add their own workout from outside the catalogue, stating its type and intensity, and it counts into the week's balance exactly like a proposed session.** — Delivered 2026-12-20 by change `week-reshaping`, together with S-04; `custom-workout-log` never had a change folder of its own. Lesson: —.
-- **S-04: user can see the proposals for the remaining days of the week change after a session is recorded — in type, intensity or both — with days already past never recomputed, and the reshaped plan is what they find after a reload.** — Archived 2026-12-20 → `context/archive/2026-12-19-week-reshaping/`. Lesson: —.
-- **S-06: user can open the app on a day they did not mark as a training day and see one path highlighted — moving a later planned session onto today, taking a one-off that consumes no planned day, or resting with the reason stated — with the other paths still open to them.** — Archived 2026-12-20 → `context/archive/2026-12-20-unplanned-day-paths/`. Lesson: —.
+(Empty on first generation. `/10x-archive` appends an entry here when a change whose `Change ID` matches an item is archived.)
