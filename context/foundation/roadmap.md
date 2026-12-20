@@ -46,14 +46,14 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status      |
-| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | ----------- |
-| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | done        |
-| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done        |
-| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | in-progress |
-| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed    |
-| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed    |
-| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed    |
+| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status   |
+| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | -------- |
+| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | done     |
+| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done     |
+| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | done     |
+| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | proposed |
+| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | proposed |
+| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | proposed |
 
 ## Streams
 
@@ -123,7 +123,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - What does the home page say? Every line needs approval. — Owner: user. Block: no.
   - What does a signed-in person see when they open the home page? — Owner: user. Block: no.
 - **Risk:** The first visible change, after the tests. Every later slice reuses the colours, type and components settled here; a style changed after `S-08` would be paid for twice. It sets up only what the home page needs. Also removes the starter's name from tab titles and the Polish configuration message from an English app.
-- **Status:** in-progress
+- **Status:** done
 
 ### S-08: Today's answer is clear at a glance
 
@@ -211,3 +211,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 - **F-05: (foundation) deliberate faults are put into the rules that decide and record a session, the ones no test notices are listed, and the important gaps are closed** — Archived 2026-12-20 → `context/archive/2026-12-20-mutation-testing-baseline/`. Lesson: —.
 - **F-04: (foundation) one browser walk through sign-in, the survey and today's answer runs locally and before every release, and a new walk can be added by following it** — Archived 2026-12-20 → `context/archive/2026-12-20-browser-test-foundation/`. Lesson: —.
+- **S-07: user can open the home page, understand what HomeFit does for them, and sign up or sign in, in a look that belongs to HomeFit.** — Archived 2026-12-20 → `context/archive/2026-12-20-home-page-and-visual-style/`. Lesson: —.
