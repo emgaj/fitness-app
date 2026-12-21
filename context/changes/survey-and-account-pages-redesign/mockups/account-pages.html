@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Survey and account pages mockup (S-10)</title>
+<style>
+/* Theme values: the same as .theme-homefit in src/styles/global.css. Hex outside this block appears only in the drawing.
+   No font is loaded from the web: the app bundles Fredoka and Nunito, and this file falls back to system fonts. */
+:root{--radius:1.25rem;--background:#ffffff;--foreground:#2a3566;--card:#ffffff;--card-foreground:#2a3566;--popover:#ffffff;--popover-foreground:#2a3566;--primary:#c0326b;--primary-foreground:#ffffff;--secondary:#dcf0fd;--secondary-foreground:#2a3566;--accent:#ffd9e6;--accent-foreground:#2a3566;--muted:#fff4f8;--muted-foreground:#2a3566;--highlight:#fff1c9;--border:#7f8fbd;--input:#7f8fbd;--ring:#2a3566;--destructive:#b3261e}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--muted);color:var(--foreground);font:17px/1.55 "Nunito Variable",Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.logo{font-family:"Fredoka Variable",Fredoka,ui-rounded,system-ui,sans-serif;line-height:1.15}
+a{color:inherit}
+button,input{font:inherit;color:inherit}
+.ico{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* The navy focus outline (src/lib/styles.ts focusOutline). `.focus` forces it for the #focus state. */
+a:focus-visible,button:focus-visible,input:focus-visible,.focus{outline:3px solid var(--ring) !important;outline-offset:3px !important}
+.in{width:min(800px,100% - 40px);margin-inline:auto}
+
+/* Mockup only: switch between states. Not part of the page. */
+.switch{background:var(--foreground);color:var(--background);font-size:14px;padding:8px 20px;display:flex;gap:6px 16px;flex-wrap:wrap}
+.switch a{color:var(--background)}
+.mocknote{font-size:14px;font-style:italic;margin-top:20px;padding:10px 14px;border:2px dashed var(--border);border-radius:14px;background:var(--background)}
+[data-state][hidden]{display:none}
+
+/* ---- Shared header: the light-blue band with the brand. Account pages pass nothing; the survey passes Sign out. ---- */
+header{background:var(--secondary);color:var(--secondary-foreground)}
+header .in{display:flex;justify-content:space-between;align-items:center;height:64px;gap:16px}
+.logo{font-size:24px;font-weight:600;text-decoration:none;border-radius:999px}
+
+/* ---- Buttons (buttonVariants + mainButton / otherButton) ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);font-weight:700;font-size:16px;border:2px solid var(--primary);text-decoration:none;cursor:pointer}
+.btn.full{width:100%}
+.btn.alt{min-height:40px;padding:0 16px;font-size:15px;background:transparent;color:var(--foreground);border-color:var(--foreground)}
+
+/* ---- Account card: a centred white card on the soft background, the kettlebell beside the heading ---- */
+.acct{padding:40px 16px 64px}
+.card{width:min(420px,100%);margin-inline:auto;background:var(--card);color:var(--card-foreground);border:2px solid var(--secondary);border-radius:28px;padding:28px 24px}
+.title{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:12px}
+.title svg{width:52px;height:52px;flex:none}
+.title h1{font-size:clamp(26px,7vw,30px);font-weight:600;text-wrap:balance;text-align:center}
+@media (max-width:479px){.title{flex-direction:column;gap:6px}}
+.lead{text-align:center;margin-bottom:24px}
+.lead.small,.foot{font-size:15px}
+.foot{text-align:center;margin-top:16px}
+.foot.pair{display:flex;justify-content:center;gap:24px;flex-wrap:wrap}
+.link{color:var(--primary);font-weight:700;text-decoration:underline;text-underline-offset:3px;border-radius:4px}
+.emoji{font-size:44px;text-align:center;line-height:1;margin-bottom:8px}
+.break{overflow-wrap:anywhere}
+
+/* ---- Form parts (FormField, PasswordToggle, ServerError, SubmitButton) ---- */
+.form{display:flex;flex-direction:column;gap:16px}
+.field label{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
+.box{position:relative}
+.box > .ico{position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+/* Fields only on white: their border is 3.20:1 on white and fails on light blue. */
+.box input{width:100%;height:48px;border:2px solid var(--input);border-radius:14px;background:var(--background);padding:0 48px 0 40px}
+.box input::placeholder{color:var(--foreground);opacity:.75}
+.box input[aria-invalid=true]{border-color:var(--destructive)}
+.toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border:0;background:transparent;border-radius:999px;cursor:pointer}
+.err{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:15px;font-weight:600;color:var(--destructive)}
+.hint{margin-top:4px;font-size:15px}
+.server{display:flex;align-items:flex-start;gap:8px;padding:10px 14px;border:2px solid var(--destructive);border-radius:14px;background:var(--background);color:var(--destructive);font-size:15px;font-weight:600}
+.server .ico{margin-top:3px}
+
+/* ---- Survey: restyled in place. White cards; option rows on white. ---- */
+.survey{padding:32px 0 112px}
+.survey h1{font-size:clamp(28px,6vw,36px);font-weight:600;text-align:center;margin-bottom:28px;text-wrap:balance}
+.sform{display:flex;flex-direction:column;gap:24px}
+.progress{background:var(--secondary);border-radius:20px;padding:16px}
+.progress .row{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px;font-size:15px}
+.progress .row b{font-weight:700}
+.bar{height:12px;border-radius:999px;background:var(--background);border:2px solid var(--border);overflow:hidden}
+.bar span{display:block;height:100%;background:var(--primary)}
+.sect{background:var(--card);border:2px solid var(--secondary);border-radius:28px;padding:24px}
+.sect h2{font-size:22px;font-weight:600}
+.sect .desc{font-size:15px;margin-top:2px}
+.sect .qs{display:flex;flex-direction:column;gap:32px;margin-top:20px}
+fieldset{border:0;padding:0;display:flex;flex-direction:column;gap:12px}
+legend{font-weight:800;font-size:17px;padding:0;margin-bottom:12px}
+.note{font-size:15px}
+.why{font-size:15px;background:var(--highlight);border-radius:14px;padding:10px 14px}
+.opts{display:grid;gap:12px}
+/* Unchecked: the form border (3.20:1 on white). Checked: a filled dot or tick AND a thicker navy border. */
+.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:2px solid var(--border);border-radius:14px;background:var(--background);cursor:pointer}
+.opt:has(input:checked){border-color:var(--foreground);box-shadow:inset 0 0 0 1px var(--foreground)}
+.opt:has(input:disabled){opacity:.6;cursor:not-allowed}
+.opt .lbl{flex:1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.opt input{appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid var(--border);background:var(--background);display:grid;place-items:center;cursor:inherit}
+.opt input[type=radio]{border-radius:50%}
+.opt input[type=radio]:checked{border-color:var(--primary)}
+.opt input[type=radio]:checked::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--primary)}
+.opt input[type=checkbox]{border-radius:5px}
+.opt input[type=checkbox]:checked{border-color:var(--primary);background:var(--primary)}
+.opt input[type=checkbox]:checked::after{content:"";width:5px;height:10px;border:solid var(--primary-foreground);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.opt input[aria-invalid=true]:not(:checked){border-color:var(--destructive)}
+/* The "soon" pill: navy on butter yellow, never raspberry on pink. */
+.soon{border-radius:999px;background:var(--highlight);border:1.5px solid var(--foreground);font-size:13px;font-weight:700;padding:1px 9px;line-height:1.4}
+.summary{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--destructive)}
+@media (min-width:640px){.opts.two{grid-template-columns:1fr 1fr}}
+@media (min-width:640px){.card{padding:32px 32px}}
+</style>
+</head>
+<body>
+
+<!-- The drawing: src/components/illustrations/Kettlebell.astro, copied. The only place hex colours appear outside :root. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="kb" viewBox="-1 -1 66 66">
+    <path d="M20 30C14 4 50 4 44 30" fill="none" stroke="#2a3566" stroke-width="10" stroke-linecap="round"></path>
+    <path d="M20 30C14 4 50 4 44 30" fill="none" stroke="#b9bfca" stroke-width="4.6" stroke-linecap="round"></path>
+    <path d="M12 60Q5 60 6 51C7 34 16 25 32 25S57 34 58 51Q59 60 52 60Z" fill="#b9bfca" stroke="#2a3566" stroke-width="2.6" stroke-linejoin="round"></path>
+    <path d="M50 58Q56 50 54 41" fill="none" stroke="#9aa1ae" stroke-width="3" stroke-linecap="round"></path>
+    <path d="M14 40Q16 33 22 30" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7"></path>
+    <path d="M53 34l8-4.5-1.3 7 2.3 6.5-9-4.5Z" fill="#e4e8ef" stroke="#2a3566" stroke-width="2" stroke-linejoin="round"></path>
+    <path d="M7.5 40Q32 31 56.5 40L54.5 32.5Q32 24 9.5 32.5Z" fill="#e4e8ef" stroke="#2a3566" stroke-width="2" stroke-linejoin="round"></path>
+    <ellipse cx="24" cy="47" rx="4.6" ry="5.6" fill="#2a3566"></ellipse>
+    <ellipse cx="40" cy="47" rx="4.6" ry="5.6" fill="#2a3566"></ellipse>
+    <circle cx="25.6" cy="45" r="1.8" fill="#fff"></circle>
+    <circle cx="41.6" cy="45" r="1.8" fill="#fff"></circle>
+    <circle cx="22.8" cy="49.6" r=".8" fill="#fff"></circle>
+    <circle cx="38.8" cy="49.6" r=".8" fill="#fff"></circle>
+    <ellipse cx="15" cy="53" rx="4.2" ry="2.6" fill="#ff8fb4" opacity=".8"></ellipse>
+    <ellipse cx="49" cy="53" rx="4.2" ry="2.6" fill="#ff8fb4" opacity=".8"></ellipse>
+    <path d="M28.5 53.5Q32 57.5 35.5 53.5" fill="none" stroke="#2a3566" stroke-width="2" stroke-linecap="round"></path>
+  </symbol>
+  <!-- The lucide icons the forms already use, drawn in the text colour. -->
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-login" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></symbol>
+  <symbol id="i-userplus" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><path d="M2.59 17.41A2 2 0 0 0 2 18.83V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.17a2 2 0 0 0 1.41-.59l.82-.81a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M14.4 14.4 9.6 9.6"/><path d="M18.66 21.51a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.37a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5"/><path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/></symbol>
+</svg>
+
+<div class="switch" aria-hidden="true">
+  <b>Mockup state:</b>
+  <a href="#signin">Sign in (errors, toggle)</a>
+  <a href="#signup">Sign up</a>
+  <a href="#forgot">Forgot password</a>
+  <a href="#newpassword">New password</a>
+  <a href="#changed">Password changed</a>
+  <a href="#resetlink">Reset link</a>
+  <a href="#resetsent">Reset sent</a>
+  <a href="#confirm">Confirm email</a>
+  <a href="#survey">Survey, top</a>
+  <a href="#survey-week">Survey, your week</a>
+  <a href="#survey-end">Survey, end</a>
+  <a href="#focus">Keyboard focus</a>
+</div>
+
+<!-- ======================= Sign in: a field error, the server error box, the password toggle ======================= -->
+<div data-state="signin">
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Sign in</h1></div>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="si-email">Email</label>
+          <div class="box"><svg class="ico"><use href="#i-mail"/></svg><input id="si-email" type="email" value="anna@example" placeholder="you@example.com" aria-invalid="true"></div>
+          <p class="err"><svg class="ico"><use href="#i-alert"/></svg>Enter a valid email address</p>
+        </div>
+        <div class="field">
+          <label for="si-pw">Password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="si-pw" type="password" value="secret12" placeholder="Your password"><button type="button" class="toggle" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+        </div>
+        <p class="server"><svg class="ico"><use href="#i-alert"/></svg>We couldn't sign you in. Wait a moment, then try again.</p>
+        <button class="btn full"><svg class="ico"><use href="#i-login"/></svg>Sign in</button>
+      </form>
+      <p class="foot"><a class="link" href="#forgot">Forgot password?</a></p>
+      <p class="foot">Don't have an account? <a class="link" href="#signup">Sign up</a></p>
+    </div>
+    <p class="mocknote in" style="width:min(420px,100%)">Mockup note: the header carries the brand only, so the reset-link page's form stays the page's first form. The eye button is the password toggle ("Show password" / "Hide password" for screen readers).</p>
+  </main>
+</div>
+
+<!-- ======================= Sign up ======================= -->
+<div data-state="signup" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Sign up</h1></div>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="su-email">Email</label>
+          <div class="box"><svg class="ico"><use href="#i-mail"/></svg><input id="su-email" type="email" value="anna@example.com" placeholder="you@example.com"></div>
+        </div>
+        <div class="field">
+          <label for="su-pw">Password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="su-pw" type="password" value="abc" placeholder="Min. 6 characters"><button type="button" class="toggle" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+          <p class="hint">3 more characters needed</p>
+        </div>
+        <div class="field">
+          <label for="su-pw2">Confirm password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="su-pw2" type="password" placeholder="Re-enter your password"><button type="button" class="toggle" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+        </div>
+        <button class="btn full"><svg class="ico"><use href="#i-userplus"/></svg>Create account</button>
+      </form>
+      <p class="foot">Already have an account? <a class="link" href="#signin">Sign in</a></p>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= Forgot password ======================= -->
+<div data-state="forgot" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Reset your password</h1></div>
+      <p class="lead small">Enter your email address and we'll send you a link to set a new password.</p>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="fp-email">Email</label>
+          <div class="box"><svg class="ico"><use href="#i-mail"/></svg><input id="fp-email" type="email" placeholder="you@example.com"></div>
+        </div>
+        <button class="btn full"><svg class="ico"><use href="#i-send"/></svg>Send link</button>
+      </form>
+      <p class="foot"><a class="link" href="#signin">Back to sign in</a></p>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= New password, with "For {email}" ======================= -->
+<div data-state="newpassword" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Set a new password</h1></div>
+      <p class="lead small break">For anna.kowalska.long.address@example.com</p>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="np-pw">New password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="np-pw" type="text" value="new-secret-12" placeholder="Min. 6 characters"><button type="button" class="toggle" aria-label="Hide password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+        </div>
+        <div class="field">
+          <label for="np-pw2">Confirm new password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="np-pw2" type="password" placeholder="Re-enter your password" aria-invalid="true"><button type="button" class="toggle" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+          <p class="err"><svg class="ico"><use href="#i-alert"/></svg>Please confirm your password</p>
+        </div>
+        <button class="btn full"><svg class="ico"><use href="#i-key"/></svg>Save password</button>
+      </form>
+    </div>
+    <p class="mocknote in" style="width:min(420px,100%)">Mockup note: a long address wraps instead of widening the card. The first field is shown with the password visible ("Hide password").</p>
+  </main>
+</div>
+
+<!-- ======================= Password changed ======================= -->
+<div data-state="changed" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Password changed</h1></div>
+      <p class="lead">You're signed in here and signed out on your other devices.</p>
+      <p class="foot"><a class="link" href="#">Go to dashboard</a></p>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= Reset link (opened from the email) ======================= -->
+<div data-state="resetlink" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Set a new password</h1></div>
+      <p class="lead small">Press Continue to choose a new password.</p>
+      <form class="form" onsubmit="return false">
+        <button class="btn full">Continue</button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= Reset sent ======================= -->
+<div data-state="resetsent" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Check your email</h1></div>
+      <p class="lead">If there's an account for that address, you'll get a link to set a new password. It works for one hour. If nothing arrives, check your spam folder or try again.</p>
+      <p class="foot pair"><a class="link" href="#forgot">Try again</a><a class="link" href="#signin">Back to sign in</a></p>
+    </div>
+  </main>
+</div>
+
+<!-- ======================= Confirm email (production variant) ======================= -->
+<div data-state="confirm" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <p class="emoji" aria-hidden="true">📧</p>
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Check your email</h1></div>
+      <p class="lead">We've sent a confirmation link to your email address. Click it to activate your account.</p>
+      <p class="foot"><a class="link" href="#signin">Back to sign in</a></p>
+    </div>
+    <p class="mocknote in" style="width:min(420px,100%)">Mockup note: the production text. In development the page reads ✅ "Registration successful", "Your account has been created. You can now sign in." and "Go to sign in". The emoji is kept as today; see the open question in copy.md.</p>
+  </main>
+</div>
+
+<!-- ======================= Survey, top: header with Sign out, h1, progress, first section cards ======================= -->
+<div data-state="survey" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a><button class="btn alt">Sign out</button></div></header>
+  <main class="survey"><div class="in">
+    <h1>Tell HomeFit how you train</h1>
+    <form class="sform" novalidate onsubmit="return false">
+      <div class="progress">
+        <div class="row"><b>Required progress</b><span>1 of 4 sections</span></div>
+        <div class="bar" role="progressbar" aria-label="Required survey sections completed" aria-valuenow="25"><span style="width:25%"></span></div>
+      </div>
+
+      <section class="sect">
+        <h2>Your goal</h2>
+        <p class="desc">Required</p>
+        <div class="qs">
+          <fieldset>
+            <legend>What are you training for?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="goal" checked><span class="lbl"><span>Weight loss</span></span></label>
+              <label class="opt"><input type="radio" name="goal" disabled><span class="lbl"><span>Healthy lifestyle</span><span class="soon">soon</span></span></label>
+              <label class="opt"><input type="radio" name="goal" disabled><span class="lbl"><span>Strength</span><span class="soon">soon</span></span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>Your recent training</h2>
+        <p class="desc">Required</p>
+        <div class="qs">
+          <fieldset>
+            <legend>Over the last month, how many days a week did you actually train?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="act"><span class="lbl"><span>Not at all</span></span></label>
+              <label class="opt"><input type="radio" name="act"><span class="lbl"><span>Less than once a week</span></span></label>
+              <label class="opt"><input type="radio" name="act" checked><span class="lbl"><span>1–2 days a week</span></span></label>
+              <label class="opt"><input type="radio" name="act"><span class="lbl"><span>3–4 days a week</span></span></label>
+              <label class="opt"><input type="radio" name="act"><span class="lbl"><span>5 or more days a week</span></span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>How much cardio have you been doing?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="cardio"><span class="lbl"><span>None</span></span></label>
+              <label class="opt"><input type="radio" name="cardio"><span class="lbl"><span>Occasional</span></span></label>
+              <label class="opt"><input type="radio" name="cardio"><span class="lbl"><span>Regular, less than 6 months</span></span></label>
+              <label class="opt"><input type="radio" name="cardio"><span class="lbl"><span>Regular, 6 months or more</span></span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+    </form>
+    <p class="mocknote">Mockup note: sections, order and questions are as today; the next question ("How much strength training have you been doing?") follows with the same options. Checked rows have a filled raspberry dot and a thicker navy border, so colour is never the only sign. The "soon" rows are disabled and faded, as today.</p>
+  </div></main>
+</div>
+
+<!-- ======================= Survey, your week: checkboxes, a disabled-reason note, question errors ======================= -->
+<div data-state="survey-week" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a><button class="btn alt">Sign out</button></div></header>
+  <main class="survey"><div class="in">
+    <form class="sform" novalidate onsubmit="return false">
+      <section class="sect">
+        <h2>Your week</h2>
+        <p class="desc">Required</p>
+        <div class="qs">
+          <fieldset aria-invalid="true">
+            <legend>Which five days do you plan to train?</legend>
+            <p class="note">3 of 5 chosen.</p>
+            <div class="opts two">
+              <label class="opt"><input type="checkbox" checked aria-invalid="true"><span class="lbl">Mon</span></label>
+              <label class="opt"><input type="checkbox" aria-invalid="true"><span class="lbl">Tue</span></label>
+              <label class="opt"><input type="checkbox" checked aria-invalid="true"><span class="lbl">Wed</span></label>
+              <label class="opt"><input type="checkbox" aria-invalid="true"><span class="lbl">Thu</span></label>
+              <label class="opt"><input type="checkbox" checked aria-invalid="true"><span class="lbl">Fri</span></label>
+              <label class="opt"><input type="checkbox" aria-invalid="true"><span class="lbl">Sat</span></label>
+              <label class="opt"><input type="checkbox" aria-invalid="true"><span class="lbl">Sun</span></label>
+            </div>
+            <p class="err" role="alert"><svg class="ico"><use href="#i-alert"/></svg>Choose exactly five different training days.</p>
+          </fieldset>
+          <fieldset aria-invalid="true">
+            <legend>Which two of your five days do you have the most in you?</legend>
+            <p class="why">Choose exactly five training days first; then pick two of those days for harder sessions.</p>
+            <div class="opts two">
+              <label class="opt"><input type="checkbox" disabled><span class="lbl">Mon</span></label>
+              <label class="opt"><input type="checkbox" disabled><span class="lbl">Wed</span></label>
+              <label class="opt"><input type="checkbox" disabled><span class="lbl">Fri</span></label>
+            </div>
+            <p class="err" role="alert"><svg class="ico"><use href="#i-alert"/></svg>Choose exactly two intense days.</p>
+          </fieldset>
+          <fieldset>
+            <legend>How long is a realistic session for you?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="min"><span class="lbl"><span>20 minutes</span></span></label>
+              <label class="opt"><input type="radio" name="min" checked><span class="lbl"><span>30 minutes</span></span></label>
+              <label class="opt"><input type="radio" name="min"><span class="lbl"><span>45 minutes</span></span></label>
+              <label class="opt"><input type="radio" name="min"><span class="lbl"><span>60 minutes or more</span></span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+    </form>
+    <p class="mocknote">Mockup note: after a submit with three days. Checked days show a white tick on raspberry and a navy border; unchecked days in an invalid question get a red box edge. The disabled reason sits on butter yellow; the intense-day options are disabled and faded until five days are chosen, as today.</p>
+  </div></main>
+</div>
+
+<!-- ======================= Survey, end: your space, trainers, the summary error and Save ======================= -->
+<div data-state="survey-end" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a><button class="btn alt">Sign out</button></div></header>
+  <main class="survey"><div class="in">
+    <form class="sform" novalidate onsubmit="return false">
+      <section class="sect">
+        <h2>Your space</h2>
+        <p class="desc">Required</p>
+        <div class="qs">
+          <fieldset>
+            <legend>Can you jump where you train?</legend>
+            <div class="opts">
+              <label class="opt"><input type="radio" name="imp" checked><span class="lbl"><span>Yes</span></span></label>
+              <label class="opt"><input type="radio" name="imp"><span class="lbl"><span>No</span></span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2>Your trainers</h2>
+        <p class="desc">Optional — this starting list will grow as the catalogue grows.</p>
+        <div class="qs">
+          <fieldset>
+            <legend>Any trainers you prefer?</legend>
+            <div class="opts two">
+              <label class="opt"><input type="checkbox" checked><span class="lbl">Caroline Girvan</span></label>
+              <label class="opt"><input type="checkbox"><span class="lbl">CodziennieFit</span></label>
+              <label class="opt"><input type="checkbox"><span class="lbl">No preference</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <p class="summary" role="alert"><svg class="ico"><use href="#i-alert"/></svg>2 answers still need fixing — we've scrolled you to the first one.</p>
+      <button class="btn full"><svg class="ico"><use href="#i-dumbbell"/></svg>Save survey</button>
+    </form>
+    <p class="mocknote">Mockup note: the "soon" pill is on the goal question (state "Survey, top"); the trainers have none. Trainer names come from the catalogue, not from the page's wording.</p>
+  </div></main>
+</div>
+
+<!-- ======================= Keyboard focus: the navy outline on a field and on a button ======================= -->
+<div data-state="focus" hidden>
+  <header><div class="in"><a class="logo" href="#">HomeFit</a></div></header>
+  <main class="acct">
+    <div class="card">
+      <div class="title"><svg aria-hidden="true"><use href="#kb"/></svg><h1>Sign in</h1></div>
+      <form class="form" novalidate onsubmit="return false">
+        <div class="field">
+          <label for="fo-email">Email</label>
+          <div class="box"><svg class="ico"><use href="#i-mail"/></svg><input id="fo-email" class="focus" type="email" value="anna@example.com" placeholder="you@example.com"></div>
+        </div>
+        <div class="field">
+          <label for="fo-pw">Password</label>
+          <div class="box"><svg class="ico"><use href="#i-lock"/></svg><input id="fo-pw" type="password" placeholder="Your password"><button type="button" class="toggle" aria-label="Show password"><svg class="ico"><use href="#i-eye"/></svg></button></div>
+        </div>
+        <button class="btn full focus"><svg class="ico"><use href="#i-login"/></svg>Sign in</button>
+      </form>
+      <p class="foot"><a class="link" href="#forgot">Forgot password?</a></p>
+      <p class="foot">Don't have an account? <a class="link" href="#signup">Sign up</a></p>
+    </div>
+    <p class="mocknote in" style="width:min(420px,100%)">Mockup note: both outlines are shown at once here; on the page only the focused control has one. Every link, field, toggle, option row and button gets the same 3 px navy outline (press Tab in any state to try).</p>
+  </main>
+</div>
+
+<script>
+// Mockup only: show the state named by the address's #, sign in by default.
+function render() {
+  const name = location.hash.slice(1) || "signin";
+  const states = [...document.querySelectorAll("[data-state]")];
+  const known = states.some((el) => el.dataset.state === name) ? name : "signin";
+  for (const el of states) el.hidden = el.dataset.state !== known;
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
