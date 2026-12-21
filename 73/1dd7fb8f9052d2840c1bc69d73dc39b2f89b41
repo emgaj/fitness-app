@@ -1,0 +1,29 @@
+context/changes/survey-and-account-pages-redesign/change.md
+  s_0ef364abb8a246::t_2e4b5fe65fd6d8 1-12
+context/changes/survey-and-account-pages-redesign/copy.md
+  s_0ef364abb8a246::t_3a526bd1f9a080 1-258
+context/changes/survey-and-account-pages-redesign/mockups/account-pages.html
+  s_0ef364abb8a246::t_4d68ae22bc7178 1-486
+context/changes/survey-and-account-pages-redesign/plan-brief.md
+  s_0ef364abb8a246::t_35b48ffef7862f 1-83
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_0c15bd5c13fa3b 49-56,165
+context/changes/survey-and-account-pages-redesign/plan.md
+  s_0ef364abb8a246::t_0fe26db2cfe9ef 1-439
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "731dd7fb8f9052d2840c1bc69d73dc39b2f89b41",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
