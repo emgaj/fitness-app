@@ -1,0 +1,19 @@
+context/changes/clickable-week-calendar/plan.md
+  s_0ef364abb8a246::t_44f7dd417cf9e0 304,352-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "227e65861b46265b06cd0d56a67ff5376c25dd94",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
