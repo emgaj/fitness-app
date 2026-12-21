@@ -9,16 +9,19 @@ import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
 import { choiceLine, movedAway, nextUp, REST_REASONS, slotLine, UNDO_CHOICE_BUTTON } from "@/lib/copy";
 import { slotToCatalogue } from "@/lib/services/coaching-week";
-import { weekdayOf } from "@/lib/services/local-date";
 import { otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
 
 interface Props {
   today: Extract<TodayResult, { date: string }>;
+  // A day of the week calendar, from `?day=` (selectedDate in session-confirmation.ts).
+  selectedDate: string;
 }
 
-const { today } = Astro.props;
+const { today, selectedDate } = Astro.props;
+// Without the calendar the plan for later days is not known, so only today or an earlier day can be selected.
+const selected = today.week === null && selectedDate > today.date ? today.date : selectedDate;
 
 // A training day and a logged day show their type's drawing, both kinds of rest the moon. The word stands beside it:
 // the slot line, or the card's heading.
@@ -111,5 +114,5 @@ const cardHeading = "font-display text-2xl leading-tight font-semibold";
   )}
 </section>
 <PreviousSession past={today.past} />
-{today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
-<OwnWorkout today={today.date} past={today.past} />
+{today.week && <WeekStrip week={today.week} todayDate={today.date} selectedDate={selected} past={today.past} />}
+<OwnWorkout today={today.date} selectedDate={selected} week={today.week} past={today.past} />

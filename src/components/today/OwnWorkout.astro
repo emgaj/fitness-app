@@ -1,35 +1,55 @@
 ---
 import { Constants } from "@/db/database.types";
 import { INTENSITY_LABELS, slotLine, TYPE_LABELS, WEEKDAY_NAMES } from "@/lib/copy";
-import { shiftDate, weekdayOf } from "@/lib/services/local-date";
-import { SESSION_LOOKBACK_DAYS } from "@/lib/services/session-confirmation";
+import { slotToCatalogue } from "@/lib/services/coaching-week";
+import { weekdayOf, weekStart } from "@/lib/services/local-date";
 import { focusOutline, focusRing, mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
-import type { PastSessions } from "@/types";
+import type { PastSessions, TodayWeek } from "@/types";
 
-// Plain forms and no island: logging and removing work without JavaScript.
+// Plain forms and no island: logging and removing work without JavaScript. The day comes from the week calendar
+// above (WeekStrip.astro): context/changes/clickable-week-calendar/mockups/calendar.html.
 interface Props {
   // The person's local date.
   today: string;
+  // The day the form is for: today, an earlier day of the calendar, or a later day of this week.
+  selectedDate: string;
+  // `null` when the past cannot be read; the calendar is then not shown.
+  week: TodayWeek | null;
   past: PastSessions;
 }
 
-const { today, past } = Astro.props;
+const { today, selectedDate, week, past } = Astro.props;
 const { workout_type: types, workout_intensity: intensities } = Constants.public.Enums;
 
-// The endpoint checks the date again, so the form stays available when past sessions are not.
-const days = Array.from({ length: SESSION_LOOKBACK_DAYS + 1 }, (_, daysAgo) => {
-  const date = shiftDate(today, -daysAgo);
-  return { date, label: daysAgo === 0 ? "Today" : WEEKDAY_NAMES[weekdayOf(date)] };
-});
-const entries = past.kind === "loaded" ? past.entries : [];
+const weekday = weekdayOf(selectedDate);
+const isFuture = selectedDate > today;
+const heading =
+  selectedDate === today
+    ? "Today"
+    : selectedDate < weekStart(today)
+      ? `${WEEKDAY_NAMES[weekday]}, last week`
+      : WEEKDAY_NAMES[weekday];
+// The endpoint checks the date again, so the form stays available when past sessions are not. They give the day's
+// workout, if any.
+const entry = past.kind === "loaded" ? past.entries.find(({ date }) => date === selectedDate) : undefined;
+const logged = entry ? slotToCatalogue(entry.slot) : null;
+const planned = week?.[weekday]?.slot ?? null;
 
 const groups = [
-  { name: "type", legend: "Type", options: types.map((value) => ({ value, label: TYPE_LABELS[value] })) },
+  {
+    name: "type",
+    legend: "Type",
+    options: types.map((value) => ({ value, label: TYPE_LABELS[value], checked: logged?.type === value })),
+  },
   {
     name: "intensity",
     legend: "Intensity",
-    options: intensities.map((value) => ({ value, label: INTENSITY_LABELS[value] })),
+    options: intensities.map((value) => ({
+      value,
+      label: INTENSITY_LABELS[value],
+      checked: logged?.intensity === value,
+    })),
   },
 ];
 
@@ -37,8 +57,13 @@ const groups = [
 const labelClass = "text-[15px] font-extrabold";
 ---
 
-{/* Folded by default and opened without a script: a native <details>. */}
-<details class="group mt-7 rounded-3xl border-2 border-secondary bg-card text-card-foreground">
+{/* Folded by default and opened without a script: a native <details>. A day chosen in the week opens it, and its
+   link's #log-day lands on the day's heading, which can take focus (tabindex -1). */}
+<details
+  id="log"
+  open={selectedDate !== today}
+  class="group mt-7 rounded-3xl border-2 border-secondary bg-card text-card-foreground"
+>
   <summary
     class:list={cn(
       "flex cursor-pointer list-none items-center justify-between gap-4 rounded-[22px] px-5 py-4 font-display text-xl leading-tight font-semibold [&::-webkit-details-marker]:hidden",
@@ -51,65 +76,70 @@ const labelClass = "text-[15px] font-extrabold";
       <span class="hidden group-open:inline">–</span>
     </span>
   </summary>
-  <form method="POST" action="/api/own-workout" class="flex flex-col gap-4 px-5 pb-5">
-    <input type="hidden" name="action" value="save" />
-    <div>
-      <label for="own-workout-day" class:list={labelClass}>
-        Day
-      </label>
-      <select
-        id="own-workout-day"
-        name="local_date"
-        class:list={cn(
-          "mt-1.5 block min-h-11 w-full max-w-60 rounded-xl border-2 border-input bg-card px-3 text-foreground",
-          focusOutline,
-        )}
+  <div class="flex flex-col gap-4 px-5 pb-5">
+    {week && <p class="text-[15px]">To log another day, choose it in the week above.</p>}
+    <div class="border-t-2 border-secondary pt-3.5">
+      <h3
+        id="log-day"
+        tabindex="-1"
+        class:list={cn("font-display text-[22px] leading-tight font-semibold", focusOutline)}
       >
-        {days.map(({ date, label }) => (
-          <option value={date}>{label}</option>
-        ))}
-      </select>
+        {heading}
+      </h3>
+      {isFuture && <p class="mt-1 text-[15px]">{`Planned: ${planned ? slotLine(planned) : "Rest"}.`}</p>}
+      {entry && <p class="mt-1 text-[15px]">{`You logged: ${slotLine(entry.slot)}.`}</p>}
     </div>
-    {groups.map(({ name, legend, options }) => (
-      <fieldset>
-        <legend class:list={labelClass}>{legend}</legend>
-        <div class="mt-1.5 flex flex-wrap gap-2">
-          {options.map(({ value, label }) => (
-            <label class="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3.5 py-1.5 text-[15px] has-checked:border-primary has-checked:bg-accent has-checked:text-accent-foreground">
-              <input type="radio" name={name} value={value} required class:list={cn("accent-primary", focusRing)} />
-              {label}
-            </label>
-          ))}
+    {!isFuture && (
+      <form method="POST" action="/api/own-workout" class="flex flex-col gap-4">
+        <input type="hidden" name="action" value="save" />
+        <input type="hidden" name="local_date" value={selectedDate} />
+        {groups.map(({ name, legend, options }) => (
+          <fieldset>
+            <legend class:list={labelClass}>{legend}</legend>
+            <div class="mt-1.5 flex flex-wrap gap-2">
+              {options.map(({ value, label, checked }) => (
+                <label class="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3.5 py-1.5 text-[15px] has-checked:border-primary has-checked:bg-accent has-checked:text-accent-foreground">
+                  <input
+                    type="radio"
+                    name={name}
+                    value={value}
+                    checked={checked}
+                    required
+                    class:list={cn("accent-primary", focusRing)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+        <p class="text-[15px]">
+          One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session.
+          Already trained today? Log that first, because adding an earlier day can change today's session.
+        </p>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="submit" class:list={mainButton}>
+            Save workout
+          </button>
+          {/* The Remove form cannot sit inside this one, so its button names it. */}
+          {entry && (
+            <button
+              type="submit"
+              form="own-workout-remove"
+              aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`}
+              class:list={otherButton}
+            >
+              Remove
+            </button>
+          )}
         </div>
-      </fieldset>
-    ))}
-    <p class="text-[15px]">
-      One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session.
-      Already trained today? Log that first, because adding an earlier day can change today's session.
-    </p>
-    <div>
-      <button type="submit" class:list={mainButton}>
-        Save workout
-      </button>
-    </div>
-  </form>
-  {entries.length > 0 && (
-    <div class="mx-5 border-t-2 border-secondary pt-3.5 pb-5">
-      <h3 class="font-display text-[17px] leading-tight font-semibold">Your logged workouts</h3>
-      <ul class="mt-1 flex flex-col gap-2">
-        {entries.map(({ date, weekday, slot }) => (
-          <li class="flex items-center justify-between gap-3 text-[15px]">
-            <span>{`${WEEKDAY_NAMES[weekday]}: ${slotLine(slot)}`}</span>
-            <form method="POST" action="/api/own-workout">
-              <input type="hidden" name="action" value="remove" />
-              <input type="hidden" name="local_date" value={date} />
-              <button type="submit" aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`} class:list={otherButton}>
-                Remove
-              </button>
-            </form>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )}
+      </form>
+    )}
+    {!isFuture && entry && (
+      <form id="own-workout-remove" method="POST" action="/api/own-workout" class="hidden">
+        <input type="hidden" name="action" value="remove" />
+        <input type="hidden" name="local_date" value={selectedDate} />
+      </form>
+    )}
+  </div>
 </details>

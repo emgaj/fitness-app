@@ -326,7 +326,12 @@ function deriveWeek(profile: CompleteProfile, rows: PastRows, today: string, cho
   };
 
   const surveyDate = localDate(new Date(profile.survey_completed_at), profile.timezone);
-  const past: PastSessions = { kind: "loaded", ...pastSessions({ ...rows, week, today, surveyDate }) };
+  // Read only: last week's plan fills in last week's days in the calendar that were never opened.
+  const lastWeekPlan = toWeek(planFor(shiftDate(weekStart(today), -7)));
+  const past: PastSessions = {
+    kind: "loaded",
+    ...pastSessions({ ...rows, week, lastWeekPlan, today, surveyDate }),
+  };
   const release = sessions.find((session) => session.origin === "moved" && session.movedFrom === today);
   return {
     todayAnswer: answers[weekday],

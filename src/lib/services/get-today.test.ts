@@ -240,6 +240,7 @@ describe("days without a proposal", () => {
           thu: { slot: "S-M", mark: "no_session" },
           fri: { slot: "C-M", mark: "no_session" },
         },
+        lastWeek: [],
         entries: [],
       },
     });
@@ -424,6 +425,7 @@ describe("S-03: past sessions", () => {
       kind: "loaded",
       previous: { date: YESTERDAY, weekday: "tue", slot: "C-I", happened: null },
       marks: { mon: { slot: "S-I", mark: "done" }, tue: { slot: "C-I", mark: null } },
+      lastWeek: [],
       entries: [],
     });
 
@@ -463,6 +465,7 @@ describe("S-03: past sessions", () => {
       kind: "loaded",
       previous: null,
       marks: { mon: { slot: "S-I", mark: null }, tue: { slot: "C-I", mark: "no_session" } },
+      lastWeek: [],
       entries: [],
     });
   });
@@ -474,6 +477,44 @@ describe("S-03: past sessions", () => {
 const own = (local_date: string, slot: Slot) => ({ local_date, ...slotToCatalogue(slot) });
 const answered = (local_date: string, happened: boolean) => ({ local_date, happened });
 const at = (date: string) => new Date(`${date}T08:00:00Z`);
+
+// S-09: on a Monday the calendar also shows last Saturday and Sunday, from the rows already read.
+describe("last week's days in the calendar", () => {
+  const pastOf = (result: TodayResult) => {
+    if (!("past" in result) || result.past.kind !== "loaded") throw new Error(`no past in ${result.kind}`);
+    return result.past;
+  };
+
+  it("shows what they held, with no extra read", async () => {
+    const { result, sent } = await open(
+      {
+        ...CREATE,
+        "GET day_proposals": [rows([dayRow("2026-12-13", "C-M", ["C-M-1"])]), writtenRow],
+        "GET session_confirmations": [rows([answered("2026-12-13", false)])],
+        "GET own_workouts": [rows([own("2026-12-12", "C-L")])],
+      },
+      at("2026-12-14"),
+    );
+    expect(pastOf(result).lastWeek).toEqual([
+      { date: "2026-12-12", weekday: "sat", slot: "C-L", mark: "done" },
+      { date: "2026-12-13", weekday: "sun", slot: "C-M", mark: "no_session" },
+    ]);
+    expect(sent).toEqual([...READS, "POST day_proposals", "GET day_proposals"]);
+  });
+
+  it("a training day of last week that was never opened shows last week's session", async () => {
+    const sundays = { ...profile, training_days: ["mon", "tue", "wed", "thu", "sun"] };
+    const { result } = await open({ ...CREATE, "GET profiles": [singleRow(sundays)] }, at("2026-12-15"));
+    const [sunday] = pastOf(result).lastWeek;
+    expect(pastOf(result).lastWeek).toHaveLength(1);
+    expect(sunday).toMatchObject({ date: "2026-12-13", weekday: "sun", mark: "no_session" });
+    expect(sunday.slot).not.toBeNull();
+  });
+
+  it("none on a Wednesday", async () => {
+    expect(pastOf((await open(CREATE)).result).lastWeek).toEqual([]);
+  });
+});
 
 describe("the week is reshaped by what was recorded", () => {
   // Base week: S-M, C-M, S-I, C-I, C-M.

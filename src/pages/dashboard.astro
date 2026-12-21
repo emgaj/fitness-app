@@ -1,6 +1,7 @@
 ---
 import TodayPlan from "@/components/today/TodayPlan.astro";
 import Layout from "@/layouts/Layout.astro";
+import { selectedDate } from "@/lib/services/session-confirmation";
 import { getToday } from "@/lib/services/todays-pick";
 import { focusRing, mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
@@ -8,6 +9,8 @@ import type { TodayResult } from "@/types";
 
 const { supabase, user } = Astro.locals;
 const saveError = Astro.url.searchParams.get("error");
+// The day chosen in the week calendar. Only a day the calendar shows is used, never the raw value; anything else is today.
+const dayParam = Astro.url.searchParams.get("day");
 
 // No Supabase client or no user is a load failure, never a 500.
 const today: TodayResult = supabase && user ? await getToday(supabase, user.id, new Date()) : { kind: "error" };
@@ -64,7 +67,7 @@ const container = "mx-auto w-full max-w-[800px] px-5";
           We couldn't load today's plan. Refresh the page to try again.
         </p>
       )}
-      {"date" in today && <TodayPlan today={today} />}
+      {"date" in today && <TodayPlan today={today} selectedDate={selectedDate(dayParam, today.date)} />}
       {today.kind !== "survey_incomplete" && (
         <p class="mt-7 font-semibold">
           <a href="/survey" class:list={cn(focusRing, "underline underline-offset-4")}>

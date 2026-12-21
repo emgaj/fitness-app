@@ -356,24 +356,80 @@ const WORKOUT_REFUSED = "You can only log workouts for today and the last 6 days
 
 const attributeOf = (tag, name) => unescapeHtml(tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] ?? "");
 
-// The dashboard's own-workout forms: the one that saves, with its days, and one per logged workout that removes it.
-function readWorkoutForms(body) {
+const DAY_MS = 24 * 60 * 60 * 1000;
+const shiftIsoDate = (isoDate, days) =>
+  new Date(Date.parse(`${isoDate}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+// The accounts below send Europe/Warsaw or no zone, so the app's today is Warsaw's. Read at each use, not at load.
+const warsawToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date());
+
+// The week calendar's day links (WeekStrip.astro), in page order: each one's date and its aria-current.
+const LINK = new RegExp(`<a(${ATTRIBUTES})>`, "g");
+function readDayLinks(body) {
+  return [...body.matchAll(LINK)]
+    .map(([, attributes]) => ({
+      href: attributeOf(attributes, "href"),
+      current: attributeOf(attributes, "aria-current"),
+    }))
+    .filter(({ href }) => href.startsWith("/dashboard?day="))
+    .map(({ href, current }) => ({
+      date: href.match(/^\/dashboard\?day=(\d{4}-\d{2}-\d{2})#log-day$/)?.[1] ?? href,
+      current,
+    }));
+}
+
+// One day's own-workout forms: the one that saves, and the one that removes the day's workout, if it has one.
+function readDayForms(body) {
   const forms = [...body.matchAll(/<form[^>]*action="\/api\/own-workout"[^>]*>[\s\S]*?<\/form>/g)].map(([form]) => {
     const inputs = [...form.matchAll(/<input[^>]*>/g)].map(([tag]) => tag);
-    return {
-      form,
-      inputs,
-      action: attributeOf(inputs.find((tag) => attributeOf(tag, "name") === "action") ?? "", "value"),
-    };
+    const field = (name) => attributeOf(inputs.find((tag) => attributeOf(tag, "name") === name) ?? "", "value");
+    return { form, inputs, action: field("action"), date: field("local_date") };
   });
-  const save = forms.find(({ action }) => action === "save");
-  if (!save) throw new Error("the dashboard has no form to log a workout");
-  const days = [...save.form.matchAll(/<option[^>]*>/g)].map(([tag]) => attributeOf(tag, "value"));
-  if (days.length !== 7) throw new Error(`the form offers ${days.length} days instead of 7`);
-  const removals = forms
-    .filter(({ action }) => action === "remove")
-    .map(({ inputs }) => attributeOf(inputs.find((tag) => attributeOf(tag, "name") === "local_date") ?? "", "value"));
-  return { save, days, removals };
+  const saves = forms.filter(({ action }) => action === "save");
+  const removes = forms.filter(({ action }) => action === "remove");
+  if (saves.length !== 1 || removes.length > 1) {
+    throw new Error(`a day has ${saves.length} save and ${removes.length} remove forms instead of 1 and at most 1`);
+  }
+  return { save: saves[0], remove: removes[0] ?? null };
+}
+
+// The days the week calendar offers for logging, newest first (index 0 = today, 1 = yesterday), each with its forms
+// as /dashboard?day=<date> shows them, and the dates that have a Remove button, newest first. The calendar is Monday to
+// Sunday plus the two days before today when they fall in last week (S-09), so it offers 3 to 7 days to log.
+async function readWorkoutForms(body) {
+  const links = readDayLinks(body);
+  const todays = links.filter(({ current }) => current === "date");
+  if (todays.length !== 1) throw new Error(`the week marks ${todays.length} days as today instead of 1`);
+  const today = todays[0].date;
+  const monday = shiftIsoDate(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
+  const twoBack = shiftIsoDate(today, -2);
+  const first = twoBack < monday ? twoBack : monday;
+  const dates = links.map(({ date }) => date);
+  const shown = Array.from(
+    { length: (Date.parse(shiftIsoDate(monday, 6)) - Date.parse(first)) / DAY_MS + 1 },
+    (_, index) => shiftIsoDate(first, index),
+  );
+  if (dates.join() !== shown.join())
+    throw new Error(`the week links to ${dates.join(", ")} instead of ${shown.join(", ")}`);
+
+  const days = dates.filter((date) => date <= today).reverse();
+  const forms = [];
+  for (const date of days) {
+    const page = await request(`/dashboard?day=${date}`);
+    if (page.status !== 200 || LOAD_ERROR.test(page.body)) {
+      throw new Error(`GET /dashboard?day=${date} answered ${page.status} or shows the load error`);
+    }
+    // The server selects the day: today keeps "date", another day gets "true".
+    const selected = readDayLinks(page.body).find((link) => link.date === date)?.current;
+    if (selected !== (date === today ? "date" : "true")) throw new Error(`?day=${date} selects "${selected}"`);
+    const dayForms = readDayForms(page.body);
+    if (dayForms.save.date !== date) throw new Error(`?day=${date} shows a form for "${dayForms.save.date}"`);
+    if (dayForms.remove && dayForms.remove.date !== date) {
+      throw new Error(`?day=${date} removes the workout of "${dayForms.remove.date}"`);
+    }
+    forms.push(dayForms);
+  }
+  const removals = forms.flatMap(({ remove }) => (remove ? [remove.date] : []));
+  return { days, forms, removals };
 }
 
 // What the dashboard shows now, compared with what it should show. `session` is today's line under the heading, and
@@ -394,25 +450,29 @@ async function dashboardShows({ session = null, adjusted = false, logged = null,
   check("done for today", logged !== null, text.includes("Done for today"));
   if (logged !== null) check("logged line", true, text.includes(`You logged: ${logged}.`));
   check("number of videos", logged === null ? 3 : 0, videos.length);
-  check("logged workouts", entries, readWorkoutForms(body).removals);
+  check("logged workouts", entries, (await readWorkoutForms(body)).removals);
   return { videos, problems };
 }
 
 // Sends what the browser would send, and only choices that the form offers.
 async function logWorkout(daysAgo, type, intensity, expected) {
-  const { save, days } = readWorkoutForms((await request("/dashboard")).body);
+  const { forms, days } = await readWorkoutForms((await request("/dashboard")).body);
+  // The day link for this many days back must carry that day's own date.
+  const date = days[daysAgo];
+  const expectedDate = shiftIsoDate(warsawToday(), -daysAgo);
+  if (date !== expectedDate) throw new Error(`the day ${daysAgo} back links to "${date}" instead of ${expectedDate}`);
+  const { save } = forms[daysAgo];
   for (const [name, value] of Object.entries({ type, intensity })) {
     const offered = save.inputs.some((tag) => attributeOf(tag, "name") === name && attributeOf(tag, "value") === value);
     if (!offered) throw new Error(`the form does not offer ${name} "${value}"`);
   }
-  const date = days[daysAgo];
-  const form = { action: "save", local_date: date, type, intensity };
+  const form = { action: "save", local_date: save.date, type, intensity };
   const actual = await request("/api/own-workout", { method: "POST", form });
   return { ...actual, ...(await dashboardShows({ ...expected, entries: [date] })) };
 }
 
 async function removeWorkout(expected) {
-  const { removals } = readWorkoutForms((await request("/dashboard")).body);
+  const { removals } = await readWorkoutForms((await request("/dashboard")).body);
   if (removals.length !== 1) throw new Error(`expected one workout to remove, got ${removals.length}`);
   const form = { action: "remove", local_date: removals[0] };
   const actual = await request("/api/own-workout", { method: "POST", form });
@@ -431,14 +491,14 @@ async function logStrengthYesterday() {
 
 async function reloadReshaped() {
   const actual = await dashboardToday();
-  const { removals } = readWorkoutForms(actual.body);
+  const { removals } = await readWorkoutForms(actual.body);
   const { problems } = await dashboardShows({ ...RESHAPED, entries: removals });
   if (removals.length !== 1) problems.push(`expected one logged workout, got ${removals.length}`);
   return { ...actual, problems, stable: reshapedVideos !== null && actual.videos.join() === reshapedVideos.join() };
 }
 
 async function refuseOldWorkout() {
-  const { days } = readWorkoutForms((await request("/dashboard")).body);
+  const { days } = await readWorkoutForms((await request("/dashboard")).body);
   const monthBefore = new Date(`${days[0]}T00:00:00Z`);
   monthBefore.setUTCDate(monthBefore.getUTCDate() - 30);
   const form = {
@@ -484,7 +544,10 @@ async function readPaths() {
     }),
   );
   const text = unescapeHtml(body);
-  const week = unescapeHtml(body.slice(body.indexOf("This week")).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
+  // Only this week's days: last week's, shown before Monday on a Monday or a Tuesday, could hold the same "<Day> Rest".
+  const thisWeek = body.search(/<ol(?=[^>]*\sid="this-week")/);
+  if (thisWeek === -1) throw new Error("the dashboard has no list of this week's days");
+  const week = unescapeHtml(body.slice(thisWeek).replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ");
   return { forms, text, videos, week, recommended: text.split(/>\s*Recommended\s*</).length - 1 };
 }
 

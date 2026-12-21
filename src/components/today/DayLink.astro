@@ -1,0 +1,94 @@
+---
+import Dumbbell from "@/components/illustrations/Dumbbell.astro";
+import Moon from "@/components/illustrations/Moon.astro";
+import SkippingRope from "@/components/illustrations/SkippingRope.astro";
+import { TYPE_LABELS, WEEKDAY_LABELS } from "@/lib/copy";
+import { slotToCatalogue, type Slot } from "@/lib/services/coaching-week";
+import { focusOutline } from "@/lib/styles";
+import { cn } from "@/lib/utils";
+import type { PastDay, Weekday } from "@/types";
+
+// One day of the week calendar (WeekStrip.astro): a link that selects the day for the form below it.
+interface Props {
+  date: string;
+  day: Weekday;
+  slot: Slot | null;
+  mark: PastDay["mark"];
+  isToday: boolean;
+  isSelected: boolean;
+  // After today: it can be opened, but not logged.
+  later: boolean;
+  lastWeek: boolean;
+  // The long row of 8 or 9 days on wide screens, with smaller drawings and words.
+  long: boolean;
+}
+
+const { date, day, slot, mark, isToday, isSelected, later, lastWeek, long } = Astro.props;
+
+const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done", no_session: "No session" };
+const session = slot ? slotToCatalogue(slot) : null;
+const showSelected = isSelected && !isToday;
+const hasLabels = mark !== null || isToday || showSelected;
+
+const drawing = cn("row-span-2 h-[30px] w-full md:h-11", long && "md:h-8");
+const cue = cn(
+  "inline-block rounded-full bg-foreground px-2 py-1 text-xs leading-none font-extrabold whitespace-nowrap text-background",
+  long && "md:px-1.5 md:py-[3px] md:text-[11px]",
+);
+---
+
+<a
+  href={`/dashboard?day=${date}#log-day`}
+  aria-current={isToday ? "date" : showSelected ? "true" : undefined}
+  class:list={cn(
+    "grid cursor-pointer grid-cols-[44px_44px_1fr] items-center gap-x-2 rounded-[22px] border-2 px-3.5 py-2 no-underline",
+    "md:flex md:h-full md:flex-col md:gap-1.5 md:px-1.5 md:py-3.5 md:text-center",
+    long && "md:gap-1 md:px-0.5 md:py-3 md:text-sm",
+    isToday
+      ? "border-accent bg-accent text-accent-foreground"
+      : later
+        ? "border-dashed border-border bg-card text-card-foreground"
+        : "border-secondary bg-card text-card-foreground",
+    isSelected && "outline-3 outline-offset-0 outline-primary outline-solid",
+    // Motion: short, transform only, on pointing; none under reduced motion (AGENTS.md, "Visual style").
+    "transition-[transform] duration-150 ease-out hover:[transform:translateY(-2px)]",
+    "motion-reduce:transition-none motion-reduce:hover:[transform:none]",
+    focusOutline,
+  )}
+>
+  <b class:list={cn("row-span-2", long && "md:text-[15px]")}>
+    {WEEKDAY_LABELS[day]}
+    {lastWeek && <span class="sr-only">, last week</span>}
+  </b>
+  {session?.type === "strength" && <Dumbbell class:list={drawing} />}
+  {session?.type === "cardio" && <SkippingRope class:list={drawing} />}
+  {!session && <Moon class:list={drawing} />}
+  {/* The same words as slotLine() in copy.ts, split so that the wide layout can put the intensity below. */}
+  <span>
+    {session ? TYPE_LABELS[session.type] : "Rest"}
+    {session && (
+      <small class:list={cn("text-[15px] md:block md:text-sm", long && "md:text-[13px]")}>
+        <span class="md:hidden"> · </span>
+        {session.intensity}
+      </small>
+    )}
+  </span>
+  {hasLabels && (
+    <span class="col-start-3 flex flex-wrap items-center gap-2 md:flex-col md:gap-1.5">
+      {mark && (
+        // Never raspberry text on today's pink: it fails the contrast limit (AGENTS.md, "Visual style").
+        <em
+          class:list={cn(
+            "text-sm font-extrabold not-italic",
+            isToday ? "text-accent-foreground" : "text-primary",
+            long && "md:text-xs md:leading-[1.15]",
+          )}
+        >
+          {MARK_LABELS[mark]}
+        </em>
+      )}
+      {isToday && <span class:list={cue}>Today</span>}
+      {showSelected && <span class:list={cue}>Selected</span>}
+    </span>
+  )}
+</a>

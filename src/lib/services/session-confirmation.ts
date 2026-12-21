@@ -2,9 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/db/database.types";
 import { catalogueToSlot, type RecordedSession } from "@/lib/services/coaching-week";
 import type { OwnWorkout } from "@/lib/services/own-workout";
-import { isIsoDate, localDate, shiftDate, weekdayOf } from "@/lib/services/local-date";
+import { isIsoDate, localDate, shiftDate, weekdayOf, weekStart } from "@/lib/services/local-date";
 import {
   WEEKDAY_ORDER,
+  type LastWeekDay,
   type LoggedWorkout,
   type PastDay,
   type PreviousSession,
@@ -41,6 +42,25 @@ export function isLoggable(date: string, today: string): boolean {
   return date >= shiftDate(today, -SESSION_LOOKBACK_DAYS) && date <= today;
 }
 
+// S-09: the dashboard's calendar also shows this many days before today when they fall in last week.
+export const CALENDAR_LOOKBACK_DAYS = 2;
+
+// The days the dashboard's calendar shows, oldest first: the days before today that fall in last week, at most
+// CALENDAR_LOOKBACK_DAYS of them, then this week from Monday to Sunday. Every one up to today is loggable.
+export function calendarDates(today: string): string[] {
+  const monday = weekStart(today);
+  const lastWeek = Array.from({ length: CALENDAR_LOOKBACK_DAYS }, (_, index) =>
+    shiftDate(today, index - CALENDAR_LOOKBACK_DAYS),
+  ).filter((date) => date < monday);
+  return [...lastWeek, ...WEEKDAY_ORDER.map((_, index) => shiftDate(monday, index))];
+}
+
+// The day the dashboard's form is for: the `day` parameter when it names a day of the calendar, otherwise today.
+// Only a value from that list is returned, so the raw parameter never reaches the page.
+export function selectedDate(day: string | null, today: string): string {
+  return calendarDates(today).find((date) => date === day) ?? today;
+}
+
 // D1-D4: the latest proposed day before today, if it is recent enough. Whether it is already answered does not
 // matter: an answer can be corrected (D5), and no older day is asked about instead. The same holds when that day has
 // an own workout: the workout is its session, so there is nothing to ask.
@@ -64,14 +84,25 @@ export interface PastSessionsInput {
   ownWorkouts: readonly OwnWorkout[];
   // The plan for this week: what each day asks for now, with `null` for rest.
   week: TodayWeek;
+  // The plan for last week, in the same form. Only last week's days in the calendar that were never opened use it.
+  lastWeekPlan: TodayWeek;
   today: string;
   // The local date of `survey_completed_at`: the app does not know what was planned before it.
   surveyDate: string;
 }
 
-export function pastSessions({ proposals, answers, ownWorkouts, week, today, surveyDate }: PastSessionsInput): {
+export function pastSessions({
+  proposals,
+  answers,
+  ownWorkouts,
+  week,
+  lastWeekPlan,
+  today,
+  surveyDate,
+}: PastSessionsInput): {
   previous: PreviousSession | null;
   marks: Partial<Record<Weekday, PastDay>>;
+  lastWeek: LastWeekDay[];
   entries: LoggedWorkout[];
 } {
   const slotOn = new Map(proposals.map((proposal) => [proposal.local_date, catalogueToSlot(proposal)]));
@@ -94,7 +125,7 @@ export function pastSessions({ proposals, answers, ownWorkouts, week, today, sur
       : null;
 
   // "What each day of the strip shows" in context/changes/week-reshaping/plan.md: the first match wins.
-  const pastDay = (date: string, weekday: Weekday): PastDay => {
+  const pastDay = (date: string, weekday: Weekday, plan: TodayWeek = week): PastDay => {
     const own = ownSlotOn.get(date);
     if (own !== undefined) return { slot: own, mark: "done" };
     if (advisedRest.has(date) && !answerOn.get(date)) return { slot: null, mark: null };
@@ -104,7 +135,7 @@ export function pastSessions({ proposals, answers, ownWorkouts, week, today, sur
       if (happened === undefined && date === askable) return { slot: stored, mark: null };
       return { slot: stored, mark: happened ? "done" : "no_session" };
     }
-    const planned = week[weekday];
+    const planned = plan[weekday];
     if (!planned) return { slot: null, mark: null };
     return { slot: planned.slot, mark: date >= surveyDate ? "no_session" : null };
   };
@@ -117,12 +148,21 @@ export function pastSessions({ proposals, answers, ownWorkouts, week, today, sur
   const ownToday = ownSlotOn.get(today);
   if (ownToday !== undefined) marks[weekdayOf(today)] = { slot: ownToday, mark: "done" };
 
+  // S-09: last week's days in the calendar, by the same rules, with last week's plan for a day never opened.
+  const monday = weekStart(today);
+  const lastWeek = calendarDates(today)
+    .filter((date) => date < monday)
+    .map((date) => {
+      const weekday = weekdayOf(date);
+      return { date, weekday, ...pastDay(date, weekday, lastWeekPlan) };
+    });
+
   const entries = [...ownSlotOn]
     .filter(([date]) => isLoggable(date, today))
     .sort(([a], [b]) => (a < b ? 1 : -1))
     .map(([date, slot]) => ({ date, weekday: weekdayOf(date), slot }));
 
-  return { previous, marks, entries };
+  return { previous, marks, lastWeek, entries };
 }
 
 function readRecentProposals(supabase: SupabaseClient<Database>, userId: string, today: string) {

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 import { slotToCatalogue, type Slot } from "@/lib/services/coaching-week";
 import {
   askableDate,
+  calendarDates,
+  isLoggable,
   parseSessionAnswer,
   pastSessions,
   proposalOrigin,
+  selectedDate,
   type PastSessionsInput,
   type ProposedDay,
 } from "@/lib/services/session-confirmation";
@@ -28,6 +31,13 @@ const WEEK: TodayWeek = {
   sun: null,
 };
 
+// Last week's plan differs from this week's on the weekend, so that using the wrong one would fail.
+const LAST_WEEK_PLAN: TodayWeek = {
+  ...WEEK,
+  sat: { kind: "session", slot: "C-L" },
+  sun: { kind: "session", slot: "S-M" },
+};
+
 const proposed = (local_date: string, slot: Slot, rest_reason: string | null = null): ProposedDay => ({
   local_date,
   ...slotToCatalogue(slot),
@@ -44,6 +54,7 @@ const past = (changes: Partial<PastSessionsInput> = {}) =>
     answers: [],
     ownWorkouts: [],
     week: WEEK,
+    lastWeekPlan: LAST_WEEK_PLAN,
     today: WEDNESDAY,
     surveyDate: "2026-12-01",
     ...changes,
@@ -94,6 +105,10 @@ describe("the previous session", () => {
     expect(result).toEqual({
       previous: { date: LAST_SATURDAY, weekday: "sat", slot: "S-M", happened: null },
       marks: {},
+      lastWeek: [
+        { date: LAST_SATURDAY, weekday: "sat", slot: "S-M", mark: null },
+        { date: "2026-12-13", weekday: "sun", slot: "S-M", mark: "no_session" },
+      ],
       entries: [],
     });
   });
@@ -227,6 +242,101 @@ describe("marks in the week strip", () => {
   it("covers only the days before today, back to Monday", () => {
     expect(Object.keys(past().marks)).toEqual(["mon", "tue"]);
     expect(Object.keys(past({ today: "2026-12-20" }).marks)).toEqual(["mon", "tue", "wed", "thu", "fri", "sat"]);
+  });
+});
+
+// S-09, the owner's decisions in context/changes/clickable-week-calendar/plan.md (Addendum): Mon-Sun, plus the two
+// days before today when they fall in last week.
+describe("the calendar's days", () => {
+  it.each([
+    ["Monday: last Saturday and Sunday, then this week", MONDAY, "2026-12-12", 9],
+    ["Tuesday: last Sunday, then this week", TUESDAY, "2026-12-13", 8],
+    ["Wednesday: this week only", WEDNESDAY, MONDAY, 7],
+    ["Sunday: this week only", "2026-12-20", MONDAY, 7],
+  ])("%s", (_, today, first, length) => {
+    const dates = calendarDates(today);
+    expect(dates).toHaveLength(length);
+    expect(dates[0]).toBe(first);
+    expect(dates.at(-1)).toBe("2026-12-20");
+    // One day after another, without a gap.
+    for (const [index, date] of dates.entries()) {
+      expect(date).toBe(new Date(Date.parse(`${first}T00:00:00Z`) + index * 86_400_000).toISOString().slice(0, 10));
+    }
+  });
+
+  it.each(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"])(
+    "every day shown up to today %s can be logged",
+    (today) => {
+      for (const date of calendarDates(today).filter((date) => date <= today)) {
+        expect(isLoggable(date, today)).toBe(true);
+      }
+    },
+  );
+});
+
+describe("the selected day", () => {
+  it.each<{ name: string; day: string | null; today: string; expected: string }>([
+    { name: "today", day: WEDNESDAY, today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "an earlier day of this week", day: MONDAY, today: WEDNESDAY, expected: MONDAY },
+    { name: "six days back, on a Sunday", day: MONDAY, today: "2026-12-20", expected: MONDAY },
+    {
+      name: "not six days back, which is last week on a Wednesday",
+      day: "2026-12-10",
+      today: WEDNESDAY,
+      expected: WEDNESDAY,
+    },
+    { name: "not seven days back", day: "2026-12-13", today: "2026-12-20", expected: "2026-12-20" },
+    { name: "two days back in last week, on a Monday", day: LAST_SATURDAY, today: MONDAY, expected: LAST_SATURDAY },
+    { name: "not three days back in last week, on a Monday", day: "2026-12-11", today: MONDAY, expected: MONDAY },
+    { name: "not two days back in last week, on a Tuesday", day: LAST_SATURDAY, today: TUESDAY, expected: TUESDAY },
+    { name: "a later day of this week", day: "2026-12-17", today: WEDNESDAY, expected: "2026-12-17" },
+    { name: "this Sunday", day: "2026-12-20", today: WEDNESDAY, expected: "2026-12-20" },
+    { name: "not next week's Monday", day: "2026-12-21", today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "no parameter", day: null, today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "an empty parameter", day: "", today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "a time after the date", day: `${MONDAY}T00:00:00Z`, today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "a space before the date", day: ` ${MONDAY}`, today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "another date format", day: "14-12-2026", today: WEDNESDAY, expected: WEDNESDAY },
+    { name: "markup", day: "<b>x</b>", today: WEDNESDAY, expected: WEDNESDAY },
+  ])("$name", ({ day, today, expected }) => {
+    expect(selectedDate(day, today)).toBe(expected);
+  });
+});
+
+describe("last week's days in the calendar", () => {
+  const SUNDAY = "2026-12-13";
+
+  it("on a Monday: Saturday and Sunday, by the strip's rules", () => {
+    const { lastWeek } = past({
+      today: MONDAY,
+      proposals: [proposed(LAST_SATURDAY, "S-L")],
+      answers: [{ local_date: LAST_SATURDAY, happened: true }],
+    });
+    expect(lastWeek).toEqual([
+      { date: LAST_SATURDAY, weekday: "sat", slot: "S-L", mark: "done" },
+      // Never opened: last week's plan, not this week's rest.
+      { date: SUNDAY, weekday: "sun", slot: "S-M", mark: "no_session" },
+    ]);
+  });
+
+  it("on a Tuesday: Sunday only, with its own workout", () => {
+    const { lastWeek } = past({ today: TUESDAY, ownWorkouts: [own(SUNDAY, "C-I")] });
+    expect(lastWeek).toEqual([{ date: SUNDAY, weekday: "sun", slot: "C-I", mark: "done" }]);
+  });
+
+  it("a day before the survey has no mark", () => {
+    const { lastWeek } = past({ today: TUESDAY, surveyDate: MONDAY });
+    expect(lastWeek).toEqual([{ date: SUNDAY, weekday: "sun", slot: "S-M", mark: null }]);
+  });
+
+  it("a rest day of last week's plan: Rest without a mark", () => {
+    const { lastWeek } = past({ today: TUESDAY, lastWeekPlan: { ...LAST_WEEK_PLAN, sun: null } });
+    expect(lastWeek).toEqual([{ date: SUNDAY, weekday: "sun", slot: null, mark: null }]);
+  });
+
+  it("none from Wednesday on", () => {
+    expect(past().lastWeek).toEqual([]);
+    expect(past({ today: "2026-12-20" }).lastWeek).toEqual([]);
   });
 });
 

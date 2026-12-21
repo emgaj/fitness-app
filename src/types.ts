@@ -77,10 +77,16 @@ export interface PreviousSession {
   happened: boolean | null;
 }
 
-// What a day of the current Mon-Sun week held. `slot` is `null` on a rest day.
+// What a past day of the calendar held. `slot` is `null` on a rest day.
 export interface PastDay {
   slot: Slot | null;
   mark: "done" | "no_session" | null;
+}
+
+// One of last week's days that the dashboard's calendar shows: one of the two days before today, before this Monday.
+export interface LastWeekDay extends PastDay {
+  date: string;
+  weekday: Weekday;
 }
 
 // A workout the person logged, still inside the log window.
@@ -93,11 +99,13 @@ export interface LoggedWorkout {
 export type PastSessions =
   // `marks` has an entry for every day of the current week before today, for today once a workout is logged, and
   // for no other day.
+  // `lastWeek` holds last week's days that the calendar shows (none from Wednesday on), oldest first.
   // `entries` holds the logged workouts that can still be removed, newest first.
   | {
       kind: "loaded";
       previous: PreviousSession | null;
       marks: Partial<Record<Weekday, PastDay>>;
+      lastWeek: LastWeekDay[];
       entries: LoggedWorkout[];
     }
   | { kind: "unavailable" };

@@ -289,6 +289,18 @@ The owner asked to plan without approvals. Each choice below is the recommended 
   - **Smoke:** `readWorkoutForms` reads the calendar's loggable day links (7 to 9), not a fixed 7. The "<Mon> Rest" week check reads only this week's days. The 30-days-back refusal stays a direct POST.
   - The wording list (copy.md) was approved as proposed.
   - The mockup (`mockups/calendar.html`, one long row on wide screens) was approved by the owner on 2026-12-21.
+- Phase 3, built (2026-12-21):
+  - **Day link target:** links go to `/dashboard?day=<date>#log-day`, which is the form's day heading (`tabindex="-1"`). Following the link moves focus there without a script. The subagent's focus script was removed, because the plan says no client script.
+  - **Data:** `past.lastWeek` holds last week's 1–2 shown days, built by the same rules as this week's past days. A day that was never opened falls back to last week's plan, recomputed read-only (`lastWeekPlan` in `todays-pick.ts`). This is the read-only extension allowed in the Phase 2 decisions, so 3.2 holds. Proposals, the API and the database are unchanged.
+  - **Day check:** `calendarDates` and `selectedDate` sit next to `isLoggable` in `session-confirmation.ts`, rather than in a separate helper file. Any other `?day=` value gives today, and the raw value is never shown.
+  - **Form:** the form opens when the selected day is not today, so a click on Today's tile leaves it folded, as in the mockup. Remove sits beside Save, using `form="own-workout-remove"`. `<ol id="this-week">` is smoke's anchor for this week's text.
+  - **Checks:**
+    - Smoke passed all steps.
+    - Break check: with every day link pointed at the wrong date, 7 smoke steps fail ("the week links to …"). The file was then restored.
+    - 4 browser walks pass.
+    - At 360, 768 and 1280 px, in five states (default, yesterday, 2 days back, a future day, a bogus `?day`), nothing scrolls sideways or is cut off.
+    - Keyboard: Tab reaches each day link, which shows a navy outline. Enter on yesterday's link lands focus on the h3 "Sunday, last week", and the next Tab goes to the Cardio radio.
+    - `aria-current` is "date" on today and "true" on the selected day. The link names read "Sun, last week … Selected".
 
 ## Progress
 
@@ -309,28 +321,28 @@ The owner asked to plan without approvals. Each choice below is the recommended 
 
 #### Automated
 
-- [x] 2.1 The mockup uses no colour outside the theme's values and the drawings
+- [x] 2.1 The mockup uses no colour outside the theme's values and the drawings — 59639d6
 
 #### Manual
 
-- [x] 2.2 The owner approves the mockup at 360 and 1280 px
-- [x] 2.3 The owner approves the wording list
+- [x] 2.2 The owner approves the mockup at 360 and 1280 px — 59639d6
+- [x] 2.3 The owner approves the wording list — 59639d6
 
 ### Phase 3: Clickable calendar
 
 #### Automated
 
-- [ ] 3.1 Lint, types and unit tests pass, including tests for the day validation
-- [ ] 3.2 No file in src/lib/services/ (except the new pure helper and its test), src/pages/api/ or src/types.ts changed
-- [ ] 3.3 Smoke passes against the production preview, and fails when the day links point at the wrong date
-- [ ] 3.4 Browser walks pass
+- [x] 3.1 Lint, types and unit tests pass, including tests for the day validation
+- [x] 3.2 No file in src/lib/services/ (except the new pure helper and its test), src/pages/api/ or src/types.ts changed
+- [x] 3.3 Smoke passes against the production preview, and fails when the day links point at the wrong date
+- [x] 3.4 Browser walks pass
 
 #### Manual
 
-- [ ] 3.5 At 360, 768 and 1280 px the page matches the approved mockup in each state
-- [ ] 3.6 Keyboard: Tab reaches each day link, then the form, with a visible navy outline; Enter selects a day, and focus lands on the form heading
-- [ ] 3.7 A screen reader announces the selected day and the day's name in the form heading
-- [ ] 3.8 Every visible string matches the approved wording list
+- [x] 3.5 At 360, 768 and 1280 px the page matches the approved mockup in each state
+- [x] 3.6 Keyboard: Tab reaches each day link, then the form, with a visible navy outline; Enter selects a day, and focus lands on the form heading
+- [x] 3.7 A screen reader announces the selected day and the day's name in the form heading
+- [x] 3.8 Every visible string matches the approved wording list
 
 ### Phase 4: Calendar walk, docs and release
 

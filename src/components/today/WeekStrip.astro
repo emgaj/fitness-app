@@ -1,72 +1,98 @@
 ---
-import Dumbbell from "@/components/illustrations/Dumbbell.astro";
-import Moon from "@/components/illustrations/Moon.astro";
-import SkippingRope from "@/components/illustrations/SkippingRope.astro";
-import { TYPE_LABELS, WEEKDAY_LABELS } from "@/lib/copy";
-import { slotToCatalogue } from "@/lib/services/coaching-week";
+import DayLink from "@/components/today/DayLink.astro";
+import type { Slot } from "@/lib/services/coaching-week";
+import { shiftDate, weekStart } from "@/lib/services/local-date";
 import { cn } from "@/lib/utils";
 import { WEEKDAY_ORDER, type PastDay, type PastSessions, type TodayWeek, type Weekday } from "@/types";
 
+// The approved calendar: context/changes/clickable-week-calendar/mockups/calendar.html. Each day is a link that
+// selects it for the form below (OwnWorkout.astro), so no script is needed.
 interface Props {
   week: TodayWeek;
-  today: Weekday;
+  // The person's local date, and the day the form is for.
+  todayDate: string;
+  selectedDate: string;
   past: PastSessions;
 }
 
-const { week, today, past } = Astro.props;
+const { week, todayDate, selectedDate, past } = Astro.props;
 
-const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done", no_session: "No session" };
+interface CalendarDay {
+  date: string;
+  day: Weekday;
+  slot: Slot | null;
+  mark: PastDay["mark"];
+}
 
 // A past day, and today once a workout is logged, shows what it held. Other days show what they ask for now.
-const days = WEEKDAY_ORDER.map((day) => {
+const monday = weekStart(todayDate);
+const thisWeek: CalendarDay[] = WEEKDAY_ORDER.map((day, index) => {
   const pastDay = past.kind === "loaded" ? past.marks[day] : undefined;
-  const slot = pastDay ? pastDay.slot : (week[day]?.slot ?? null);
   return {
+    date: shiftDate(monday, index),
     day,
-    isToday: day === today,
-    session: slot ? slotToCatalogue(slot) : null,
+    slot: pastDay ? pastDay.slot : (week[day]?.slot ?? null),
     mark: pastDay?.mark ?? null,
   };
 });
+// The one or two days before today that fall in last week: none from Wednesday on.
+const lastWeek: CalendarDay[] =
+  past.kind === "loaded"
+    ? past.lastWeek.map(({ date, weekday, slot, mark }) => ({ date, day: weekday, slot, mark }))
+    : [];
 
-const drawing = "h-[30px] w-full md:h-11";
+// With last week's days, wide screens show one long row: their group, a dashed line, then Mon-Sun. The first column is
+// sized so that every day column comes out the same width: 8px between days, and 10px padding and a 2px line before
+// the 10px gap to Monday.
+const long = lastWeek.length > 0;
+const LONG_COLUMNS: Record<number, string> = {
+  1: "md:grid-cols-[calc((100%_+_26px)/8)_1fr]",
+  2: "md:grid-cols-[calc((100%_*_2_+_24px)/9)_1fr]",
+};
+const LAST_WEEK_COLUMNS: Record<number, string> = { 1: "md:grid-cols-1", 2: "md:grid-cols-2" };
+
+const tile = ({ date, ...day }: CalendarDay, lastWeekDay: boolean) => ({
+  ...day,
+  date,
+  isToday: date === todayDate,
+  isSelected: date === selectedDate,
+  later: date > todayDate,
+  lastWeek: lastWeekDay,
+  long,
+});
 ---
 
 <section class="mt-8">
   <h2 class="mb-3 font-display text-[22px] leading-tight font-semibold">This week</h2>
-  {/* One day per row on a phone: seven columns there are narrower than the words in them. */}
-  <ol class="grid grid-cols-1 gap-2 md:grid-cols-7 md:gap-2.5">
-    {days.map(({ day, isToday, session, mark }) => (
-      <li
-        aria-current={isToday ? "date" : undefined}
-        class:list={cn(
-          "grid grid-cols-[44px_44px_1fr_auto] items-center gap-x-2 rounded-[22px] border-2 px-3.5 py-2 md:flex md:flex-col md:gap-1.5 md:px-1.5 md:py-3.5 md:text-center",
-          isToday
-            ? "border-accent bg-accent text-accent-foreground outline-3 outline-primary"
-            : "border-secondary bg-card text-card-foreground",
-        )}
-      >
-        <b>{WEEKDAY_LABELS[day]}</b>
-        {session?.type === "strength" && <Dumbbell class:list={drawing} />}
-        {session?.type === "cardio" && <SkippingRope class:list={drawing} />}
-        {!session && <Moon class:list={drawing} />}
-        {/* The same words as slotLine() in copy.ts, split so that the wide layout can put the intensity below. */}
-        <span>
-          {session ? TYPE_LABELS[session.type] : "Rest"}
-          {session && (
-            <small class="text-[15px] md:block md:text-sm">
-              <span class="md:hidden"> · </span>
-              {session.intensity}
-            </small>
-          )}
-        </span>
-        {mark && (
-          // Never raspberry text on today's pink: it fails the contrast limit (AGENTS.md, "Visual style").
-          <em class:list={cn("text-sm font-extrabold not-italic", isToday ? "text-accent-foreground" : "text-primary")}>
-            {MARK_LABELS[mark]}
-          </em>
-        )}
-      </li>
-    ))}
-  </ol>
+  {/* One day per row on a phone, with the labels under the session line: seven columns are narrower than the words. */}
+  <div class:list={cn(long && "md:grid md:items-stretch md:gap-x-2.5", long && LONG_COLUMNS[lastWeek.length])}>
+    {long && (
+      <div class="mb-3 border-b-2 border-dashed border-border pb-3 md:m-0 md:flex md:h-full md:flex-col md:border-r-2 md:border-b-0 md:pr-2.5 md:pb-0">
+        <p
+          id="last-week-label"
+          class="mb-1.5 text-[15px] font-extrabold md:mb-2 md:h-[18px] md:text-center md:leading-[18px] md:whitespace-nowrap"
+        >
+          Last week
+        </p>
+        <ol
+          aria-labelledby="last-week-label"
+          class:list={cn("grid grid-cols-1 gap-2 md:flex-1", LAST_WEEK_COLUMNS[lastWeek.length])}
+        >
+          {lastWeek.map((day) => (
+            <li>
+              <DayLink {...tile(day, true)} />
+            </li>
+          ))}
+        </ol>
+      </div>
+    )}
+    {/* smoke.mjs reads this week's days from this list on, so that last week's days stay out of its week text. */}
+    <ol id="this-week" class:list={cn("grid grid-cols-1 gap-2 md:grid-cols-7", long ? "md:mt-[26px]" : "md:gap-2.5")}>
+      {thisWeek.map((day) => (
+        <li>
+          <DayLink {...tile(day, false)} />
+        </li>
+      ))}
+    </ol>
+  </div>
 </section>
