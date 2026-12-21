@@ -389,10 +389,10 @@ None: no schema or data change. Rollback is `wrangler rollback`.
 
 #### Automated
 
-- [x] 3.1 The walk passes twice in a row
-- [x] 3.2 The walk fails when the previous-session question is moved back above "Today", then passes again after restoring
-- [x] 3.3 All walks and the release build pass
-- [ ] 3.4 CI jobs ci and smoke pass for the pushed commit
+- [x] 3.1 The walk passes twice in a row — 29b1d43
+- [x] 3.2 The walk fails when the previous-session question is moved back above "Today", then passes again after restoring — 29b1d43
+- [x] 3.3 All walks and the release build pass — 29b1d43
+- [x] 3.4 CI jobs ci and smoke pass for the pushed commit — 29b1d43
 
 #### Manual
 
