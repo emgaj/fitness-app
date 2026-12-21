@@ -280,6 +280,15 @@ The owner asked to plan without approvals. Each choice below is the recommended 
 - Phase 1, F4 (measured 2026-12-21): a checked radio's fill (`--primary` #c0326b) on its pink pill (`--accent` #ffd9e6) is 4.17:1. On white it is 5.37:1, and the label text on pink is 9.07:1. All are at least 3:1, so no change is made.
 - Phase 1, the shared class strings (F3): every link, button, summary, field and heading on the home page and on three dashboard states (no survey, training day, unplanned day) was listed before and after. The class strings are identical, except "Today", which is now an h1 (F2).
 - Phase 1, smoke (1.2): 4 steps fail ("dashboard proposes intense strength today" and the three after it, all reading "Cardio · intense" for "Strength · intense"). The unchanged HEAD code (a044579, the code now in production) fails the same 4 steps. Cause: from 10:00 UTC, smoke's later zone (Pacific/Kiritimati) is already the next day, and its answer to the previous session reaches Warsaw's current week. This is not caused by this phase. Fixed by dd1ec98 (survey C's steps run on a new account), merged here as 643490f; smoke then passed all steps at 10:21 UTC.
+- Phase 2, owner decisions (2026-12-21). They replace Decisions 2 and 5, and the Phase 3 contract where they differ:
+  - **Range:** the calendar is Mon–Sun plus the 2 days before today when they fall in last week (9 days on a Monday, 8 on a Tuesday, 7 otherwise). Last week's days show what they held, are labelled "Last week", and can be logged, changed and removed.
+  - **Older days:** the "Earlier" row is dropped. Only days shown in the calendar can be logged from the dashboard. `/api/own-workout` still accepts six days back.
+  - **Wide layout:** one long row (8–9 columns), with a "Last week" label and a divider before Monday. On phones, rows.
+  - **Selected-day cues:** "Today" and "Selected" labels sit under the session line.
+  - **Data:** showing last week's 1–2 days needs what they held (slot, Done / No session, own workout). That is a read-only extension of what the dashboard loads (`past` covers only this week now). It is the one allowed change in `src/lib/services/` and `src/types.ts`, with unit tests; what the app proposes stays unchanged.
+  - **Smoke:** `readWorkoutForms` reads the calendar's loggable day links (7 to 9), not a fixed 7. The "<Mon> Rest" week check reads only this week's days. The 30-days-back refusal stays a direct POST.
+  - The wording list (copy.md) was approved as proposed.
+  - The mockup (`mockups/calendar.html`, one long row on wide screens) was approved by the owner on 2026-12-21.
 
 ## Progress
 
@@ -287,25 +296,25 @@ The owner asked to plan without approvals. Each choice below is the recommended 
 
 #### Automated
 
-- [x] 1.1 Lint, types and unit tests pass
-- [x] 1.2 Smoke passes against the production preview
-- [x] 1.3 The phone walk passes twice, and fails when a card is made 500 px wide
-- [x] 1.4 Smoke fails when "Today" is put back to h2 without changing the pattern, and when rel is removed from VideoCard
+- [x] 1.1 Lint, types and unit tests pass — 11e3532
+- [x] 1.2 Smoke passes against the production preview — 11e3532
+- [x] 1.3 The phone walk passes twice, and fails when a card is made 500 px wide — 11e3532
+- [x] 1.4 Smoke fails when "Today" is put back to h2 without changing the pattern, and when rel is removed from VideoCard — 11e3532
 
 #### Manual
 
-- [x] 1.5 The F4 contrast values are recorded in the plan, and the fix is applied if they are below 3:1
+- [x] 1.5 The F4 contrast values are recorded in the plan, and the fix is applied if they are below 3:1 — 11e3532
 
 ### Phase 2: Mockup and wording
 
 #### Automated
 
-- [ ] 2.1 The mockup uses no colour outside the theme's values and the drawings
+- [x] 2.1 The mockup uses no colour outside the theme's values and the drawings
 
 #### Manual
 
-- [ ] 2.2 The owner approves the mockup at 360 and 1280 px
-- [ ] 2.3 The owner approves the wording list
+- [x] 2.2 The owner approves the mockup at 360 and 1280 px
+- [x] 2.3 The owner approves the wording list
 
 ### Phase 3: Clickable calendar
 

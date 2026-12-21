@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Clickable week calendar mockup (S-09)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&family=Nunito:wght@400..900&display=swap">
+<style>
+/* Theme values: the same as .theme-homefit in src/styles/global.css. Hex outside this block appears only in the drawings. */
+:root{--background:#ffffff;--foreground:#2a3566;--card:#ffffff;--primary:#c0326b;--primary-foreground:#ffffff;--secondary:#dcf0fd;--accent:#ffd9e6;--muted:#fff4f8;--highlight:#fff1c9;--border:#7f8fbd;--ring:#2a3566;--destructive:#b3261e;--radius:1.25rem}
+*{box-sizing:border-box;min-width:0;margin:0}
+ol,ul{list-style:none;padding:0}
+body{background:var(--background);color:var(--foreground);font:17px/1.55 "Nunito",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,.logo,summary{font-family:"Fredoka",ui-rounded,system-ui,sans-serif;line-height:1.15}
+a{color:inherit}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,.focus{outline:3px solid var(--ring) !important;outline-offset:3px !important}
+.in{width:min(760px,100% - 40px);margin-inline:auto}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Mockup only: switch between states. Not part of the page. */
+.switch{background:var(--foreground);color:var(--background);font-size:14px;padding:8px 20px;display:flex;gap:16px;flex-wrap:wrap}
+.switch a{color:var(--background)}
+.mocknote{font-size:14px;font-style:italic;margin-top:20px;padding:10px 14px;border:2px dashed var(--border);border-radius:14px}
+
+header{background:var(--secondary)}
+header .in{display:flex;justify-content:space-between;align-items:center;height:64px;gap:16px}
+.logo{font-size:24px;font-weight:600;text-decoration:none;border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border-radius:999px;background:var(--primary);color:var(--primary-foreground);font:700 16px "Nunito",sans-serif;border:2px solid var(--primary);text-decoration:none;cursor:pointer}
+.btn.alt{background:transparent;color:var(--foreground);border-color:var(--foreground)}
+.btn.small{min-height:40px;padding:0 16px;font-size:15px}
+
+main{padding-bottom:64px}
+
+/* ---- Week: each day is a link ---- */
+.week{margin-top:32px}
+.week h2{font-size:22px;font-weight:600;margin-bottom:12px}
+.week ol{display:grid;gap:8px}
+/* Last week's days (only before Wednesday): their own small group above this week, with a label and a divider. */
+.lastweek{margin-bottom:12px;padding-bottom:12px;border-bottom:2px dashed var(--border)}
+.grp{font-size:15px;font-weight:800;margin-bottom:6px}
+/* Phone: day | drawing | session line, and the labels under the session line, so the line never wraps. */
+.day{display:grid;grid-template-columns:44px 44px 1fr;align-items:center;gap:0 8px;border-radius:22px;padding:8px 14px;background:var(--card);border:2px solid var(--secondary);text-decoration:none;cursor:pointer}
+.day b,.day svg{grid-row:1 / span 2}
+.day svg{width:100%;height:30px}
+.day small{font-size:15px}
+.day .end{grid-column:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.day .end:empty{display:none}
+.day em{font-style:normal;font-weight:800;font-size:14px;color:var(--primary)}
+/* Today: pink, and the word "Today". Never raspberry text on pink (AGENTS.md, "Visual style"). */
+.day.now{background:var(--accent);border-color:var(--accent)}
+.day.now em{color:var(--foreground)}
+/* Selected: a thick raspberry outline inside the navy focus outline's place, and the word "Selected". */
+.day.sel{outline:3px solid var(--primary);outline-offset:0}
+/* A future day can be opened, but not logged: a dashed edge instead of a solid one. */
+.day.later{border-style:dashed;border-color:var(--border)}
+.cue{display:inline-block;border-radius:999px;background:var(--foreground);color:var(--background);font-size:12px;font-weight:800;line-height:1;padding:4px 8px;white-space:nowrap}
+/* Motion: short, transform only, on pointing; none under reduced motion. */
+.day{transition:transform .15s ease-out}
+.day:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:reduce){.day{transition:none}.day:hover{transform:none}}
+
+/* ---- Log your own workout ---- */
+details{margin-top:28px;border:2px solid var(--secondary);border-radius:24px;background:var(--card)}
+summary{cursor:pointer;padding:16px 20px;font-size:20px;font-weight:600;border-radius:22px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:26px;line-height:1}
+details[open] summary::after{content:"–"}
+.form{padding:0 20px 20px;display:flex;flex-direction:column;gap:16px}
+.form legend{font-weight:800;font-size:15px}
+.pointer{font-size:15px}
+.dayhead{border-top:2px solid var(--secondary);padding-top:14px}
+.dayhead h3{font-size:22px;font-weight:600}
+.dayhead p{font-size:15px;margin-top:4px}
+fieldset{border:0;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.opt{display:flex;align-items:center;gap:8px;border:2px solid var(--border);border-radius:999px;padding:6px 14px;font-size:15px;cursor:pointer}
+.opt:has(input:checked){background:var(--accent);border-color:var(--primary)}
+.opt input{accent-color:var(--primary)}
+.hint{font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.survey{margin-top:28px;font-weight:600}
+
+@media (min-width:768px){
+  .week ol{grid-template-columns:repeat(7,1fr);gap:10px}
+  /* Wide: one long row. Last week's days come first, under their "Last week" label, then a dashed line, then Mon–Sun.
+     The first column is sized so that all 8 or 9 day columns come out the same width. */
+  .cal.long{display:grid;align-items:stretch;gap:0 10px;grid-template-columns:calc((100% - 74px - var(--n) * 8px) * var(--n) / (var(--n) + 7) + (var(--n) - 1) * 8px + 12px) 1fr}
+  .cal.long .lastweek{margin:0;padding:0 10px 0 0;border-bottom:0;border-right:2px dashed var(--border);height:100%;display:flex;flex-direction:column}
+  /* The label takes a fixed height, and this week's days start the same distance down, so the row lines up. */
+  .cal.long .grp{text-align:center;line-height:18px;height:18px;white-space:nowrap;margin-bottom:8px}
+  .cal.long > ol{margin-top:26px}
+  .cal.long .lastweek ol{flex:1;grid-template-columns:repeat(var(--n),1fr)}
+  .cal.long ol{gap:8px}
+  .day{display:flex;flex-direction:column;gap:6px;text-align:center;padding:14px 6px;height:100%}
+  .day svg{height:44px}
+  .day small{display:block;font-size:14px}
+  .day .dot{display:none}
+  .day .end{flex-direction:column;gap:6px}
+  /* 8 or 9 columns are narrower: smaller drawing and words, the intensity still on its own line. */
+  .cal.long .day{padding:12px 2px;gap:4px;font-size:14px}
+  .cal.long .day b{font-size:15px}
+  .cal.long .day svg{height:32px}
+  .cal.long .day small{font-size:13px}
+  .cal.long .day em{font-size:12px;line-height:1.15}
+  .cal.long .cue{font-size:11px;padding:3px 6px}
+}
+</style>
+</head>
+<body>
+
+<div class="switch" aria-hidden="true">
+  <b>Mockup state:</b>
+  <a href="#today">Wednesday, today selected</a>
+  <a href="#yesterday">Yesterday selected (logged)</a>
+  <a href="#future">Future day selected</a>
+  <a href="#monday">Monday (9 days)</a>
+  <a href="#tuesday">Tuesday, last Sunday selected (logged)</a>
+  <a href="#focus">Keyboard focus on a day</a>
+</div>
+
+<header>
+  <div class="in">
+    <a class="logo" href="/">HomeFit</a>
+    <form><button class="btn small alt" type="button">Sign out</button></form>
+  </div>
+</header>
+
+<main>
+  <div class="in">
+    <p class="mocknote" aria-hidden="true">Mockup only: the Today section and the previous-session question above the week are unchanged from S-08 and left out here.</p>
+    <section class="week">
+      <h2>This week</h2>
+      <div id="cal"></div>
+    </section>
+    <details id="log" class="own">
+      <summary>Log your own workout</summary>
+      <div class="form" id="form"></div>
+    </details>
+    <p class="survey"><a href="/survey">Edit your training survey</a></p>
+  </div>
+</main>
+
+<template id="d-strength"><svg viewBox="-110 -50 220 100" aria-hidden="true"><rect x="-40" y="-12" width="80" height="24" rx="10" fill="#8fa3d8"/><rect x="-82" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="36" y="-46" width="46" height="92" rx="18" fill="#f7a8c4"/><rect x="-102" y="-28" width="24" height="56" rx="11" fill="#e7789f"/><rect x="78" y="-28" width="24" height="56" rx="11" fill="#e7789f"/></svg></template>
+<template id="d-cardio"><svg viewBox="-115 -105 230 200" aria-hidden="true"><path d="M-70 40C-110-70-10-80 0-10S90 60 70-50" fill="none" stroke="#5f9fd6" stroke-width="9" stroke-linecap="round"/><rect x="-82" y="34" width="24" height="54" rx="11" fill="#e7789f"/><rect x="58" y="-98" width="24" height="54" rx="11" fill="#e7789f"/></svg></template>
+<template id="d-rest"><svg viewBox="-60 -40 120 80" aria-hidden="true"><path d="M14-30a32 32 0 1 0 22 46A27 27 0 0 1 14-30z" fill="#a9bfe6"/></svg></template>
+
+<script>
+// Mockup only: the markup below is what the server would render for each state. Nothing here is app code.
+const NAMES = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
+const LABELS = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
+const ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
+// Example weeks. slot: [type, intensity] or null for Rest. mark: "Done" / "No session". logged: an own workout.
+// last: the days of last week that are among the two days before today (only on a Monday or a Tuesday).
+const WEEKS = {
+  wed: {
+    today: "wed",
+    last: [],
+    days: {
+      mon: { slot: ["Strength", "intense"], mark: "Done" },
+      tue: { slot: ["Strength", "moderate"], mark: "Done", logged: ["strength", "moderate"] },
+      wed: { slot: ["Cardio", "moderate"] },
+      thu: { slot: ["Strength", "moderate"] },
+      fri: { slot: ["Cardio", "moderate"] },
+      sat: { slot: null },
+      sun: { slot: null },
+    },
+  },
+  mon: {
+    today: "mon",
+    last: [
+      { day: "sat", slot: ["Cardio", "light"], mark: "Done", logged: ["cardio", "light"] },
+      { day: "sun", slot: ["Strength", "moderate"], mark: "No session" },
+    ],
+    days: {
+      mon: { slot: ["Strength", "intense"] },
+      tue: { slot: ["Cardio", "intense"] },
+      wed: { slot: ["Cardio", "moderate"] },
+      thu: { slot: ["Strength", "moderate"] },
+      fri: { slot: ["Cardio", "moderate"] },
+      sat: { slot: null },
+      sun: { slot: null },
+    },
+  },
+  tue: {
+    today: "tue",
+    last: [{ day: "sun", slot: ["Cardio", "light"], mark: "Done", logged: ["cardio", "light"] }],
+    days: {
+      mon: { slot: ["Strength", "intense"], mark: "Done" },
+      tue: { slot: ["Cardio", "moderate"] },
+      wed: { slot: ["Strength", "moderate"] },
+      thu: { slot: null },
+      fri: { slot: ["Cardio", "moderate"] },
+      sat: { slot: ["Strength", "light"] },
+      sun: { slot: null },
+    },
+  },
+};
+
+// Each state: which week, which day is selected ("last:sun" for last week's Sunday), form open, focus.
+const STATES = {
+  today: { week: "wed", selected: "wed", open: false },
+  yesterday: { week: "wed", selected: "tue", open: true },
+  future: { week: "wed", selected: "fri", open: true },
+  monday: { week: "mon", selected: "mon", open: false },
+  tuesday: { week: "tue", selected: "last:sun", open: true },
+  focus: { week: "wed", selected: "wed", open: false, focus: "thu" },
+};
+// Where each day link goes in the mockup; in the app it is /dashboard?day=<ISO date>#log.
+const HREF = {
+  wed: { tue: "#yesterday", wed: "#today", fri: "#future" },
+  mon: { mon: "#monday" },
+  tue: { "last:sun": "#tuesday" },
+};
+
+const drawing = (slot) => document.getElementById(!slot ? "d-rest" : slot[0] === "Strength" ? "d-strength" : "d-cardio").innerHTML;
+const slotText = (slot) => (slot ? `${slot[0]}<small><span class="dot"> · </span>${slot[1]}</small>` : "Rest");
+const cap = (s) => s[0].toUpperCase() + s.slice(1);
+
+function render() {
+  const name = location.hash.slice(1) || "today";
+  const st = STATES[name] || STATES.today;
+  const wk = WEEKS[st.week];
+  const todayIndex = ORDER.indexOf(wk.today);
+  const hrefs = HREF[st.week];
+
+  // One day link. key: "mon" … "sun" for this week, "last:sat" for last week.
+  const tile = (key, d, { isToday = false, later = false, lastWeek = false } = {}) => {
+    const isSelected = key === st.selected;
+    // aria-current: "date" on today (also when selected), "true" on another selected day.
+    const current = isToday ? ' aria-current="date"' : isSelected ? ' aria-current="true"' : "";
+    const cls = ["day", isToday && "now", isSelected && "sel", later && "later", st.focus === key && "focus"].filter(Boolean).join(" ");
+    const day = key.replace("last:", "");
+    const cues = [
+      d.mark ? `<em>${d.mark}</em>` : "",
+      isToday ? '<span class="cue">Today</span>' : "",
+      isSelected && !isToday ? '<span class="cue">Selected</span>' : "",
+    ].join("");
+    return `<li><a class="${cls}" href="${hrefs[key] || "#"}"${current}><b>${LABELS[day]}${lastWeek ? '<span class="sr-only">, last week</span>' : ""}</b>${drawing(d.slot)}<span>${slotText(d.slot)}</span><span class="end">${cues}</span></a></li>`;
+  };
+
+  const n = wk.last.length;
+  const last = n
+    ? `<div class="lastweek"><p class="grp" id="lastweek-label">Last week</p><ol aria-labelledby="lastweek-label">${wk.last
+        .map((d) => tile("last:" + d.day, d, { lastWeek: true }))
+        .join("")}</ol></div>`
+    : "";
+  const days = ORDER.map((day, i) => tile(day, wk.days[day], { isToday: day === wk.today, later: i > todayIndex })).join("");
+  const cal = document.getElementById("cal");
+  cal.className = n ? "cal long" : "cal";
+  cal.style.setProperty("--n", n);
+  cal.innerHTML = `${last}<ol>${days}</ol>`;
+
+  // The form.
+  const lastSel = st.selected.startsWith("last:") ? st.selected.slice(5) : null;
+  const sel = lastSel || st.selected;
+  const picker = `<p class="pointer">To log another day, choose it in the week above.</p>`;
+  let body;
+  if (!lastSel && ORDER.indexOf(sel) > todayIndex) {
+    // A future day: read-only.
+    const slot = wk.days[sel].slot;
+    body = `${picker}<div class="dayhead"><h3 tabindex="-1">${NAMES[sel]}</h3><p>Planned: ${slot ? `${slot[0]} · ${slot[1]}` : "Rest"}.</p></div>`;
+  } else {
+    const heading = lastSel ? `${NAMES[sel]}, last week` : sel === wk.today ? "Today" : NAMES[sel];
+    const logged = lastSel ? wk.last.find((d) => d.day === lastSel).logged : wk.days[sel].logged;
+    const radio = (group, value) =>
+      `<label class="opt"><input type="radio" name="${group}" value="${value}"${logged && logged.includes(value) ? " checked" : ""}>${cap(value)}</label>`;
+    body = `${picker}
+      <div class="dayhead"><h3 tabindex="-1">${heading}</h3>${logged ? `<p>You logged: ${cap(logged[0])} · ${logged[1]}.</p>` : ""}</div>
+      <fieldset><legend>Type</legend><div class="opts">${radio("type", "cardio")}${radio("type", "strength")}</div></fieldset>
+      <fieldset><legend>Intensity</legend><div class="opts">${radio("intensity", "light")}${radio("intensity", "moderate")}${radio("intensity", "intense")}</div></fieldset>
+      <p class="hint">One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session. Already trained today? Log that first, because adding an earlier day can change today's session.</p>
+      <div class="acts"><button class="btn">Save workout</button>${
+        logged ? `<button class="btn small alt" aria-label="Remove ${NAMES[sel]}'s workout">Remove</button>` : ""
+      }</div>`;
+  }
+  document.getElementById("form").innerHTML = body;
+  document.getElementById("log").open = st.open;
+}
+addEventListener("hashchange", render);
+render();
+</script>
+</body>
+</html>
