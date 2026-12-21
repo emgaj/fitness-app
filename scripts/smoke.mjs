@@ -362,18 +362,21 @@ const shiftIsoDate = (isoDate, days) =>
 // The accounts below send Europe/Warsaw or no zone, so the app's today is Warsaw's. Read at each use, not at load.
 const warsawToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Warsaw" }).format(new Date());
 
-// The week calendar's day links (WeekStrip.astro), in page order: each one's date and its aria-current.
-const LINK = new RegExp(`<a(${ATTRIBUTES})>`, "g");
+// The week calendar's day links (WeekStrip.astro), in page order: each one's date, its aria-current, and whether it
+// carries the "Selected" label.
+const LINK = new RegExp(`<a(${ATTRIBUTES})>([\\s\\S]*?)</a>`, "g");
 function readDayLinks(body) {
   return [...body.matchAll(LINK)]
-    .map(([, attributes]) => ({
+    .map(([, attributes, content]) => ({
       href: attributeOf(attributes, "href"),
       current: attributeOf(attributes, "aria-current"),
+      selected: />Selected</.test(content),
     }))
     .filter(({ href }) => href.startsWith("/dashboard?day="))
-    .map(({ href, current }) => ({
+    .map(({ href, current, selected }) => ({
       date: href.match(/^\/dashboard\?day=(\d{4}-\d{2}-\d{2})#log-day$/)?.[1] ?? href,
       current,
+      selected,
     }));
 }
 
@@ -418,9 +421,13 @@ async function readWorkoutForms(body) {
     if (page.status !== 200 || LOAD_ERROR.test(page.body)) {
       throw new Error(`GET /dashboard?day=${date} answered ${page.status} or shows the load error`);
     }
-    // The server selects the day: today keeps "date", another day gets "true".
-    const selected = readDayLinks(page.body).find((link) => link.date === date)?.current;
-    if (selected !== (date === today ? "date" : "true")) throw new Error(`?day=${date} selects "${selected}"`);
+    // The server selects the day: today keeps "date", and exactly this other day carries the "Selected" label.
+    const pageLinks = readDayLinks(page.body);
+    const labelled = pageLinks.filter((link) => link.selected).map((link) => link.date);
+    const expectedLabelled = date === today ? [] : [date];
+    if (JSON.stringify(labelled) !== JSON.stringify(expectedLabelled) || pageLinks.some((l) => l.current === "true")) {
+      throw new Error(`?day=${date} marks ${JSON.stringify(labelled)} as selected`);
+    }
     const dayForms = readDayForms(page.body);
     if (dayForms.save.date !== date) throw new Error(`?day=${date} shows a form for "${dayForms.save.date}"`);
     if (dayForms.remove && dayForms.remove.date !== date) {
@@ -445,6 +452,7 @@ async function dashboardShows({ session = null, adjusted = false, logged = null,
   };
   check("status", 200, status);
   check("loaded", true, loaded);
+  check("Today heading", true, /<h1[^>]*>Today<\/h1>/.test(text));
   check("today's session", session, text.match(/Today<\/h1>\s*<p[^>]*>([^<]*)<\/p>/)?.[1].trim() ?? null);
   check("adjusted line", adjusted, text.includes(ADJUSTED));
   check("done for today", logged !== null, text.includes("Done for today"));

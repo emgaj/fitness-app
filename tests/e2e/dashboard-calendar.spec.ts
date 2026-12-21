@@ -86,7 +86,7 @@ test("on a phone, clicking yesterday in the week logs a workout for yesterday", 
   await waitUntilInteractive(page);
 
   // Yesterday is the selected day, and lies inside the phone's width.
-  await expect(yesterday).toHaveAttribute("aria-current", "true");
+  await expect(yesterday).not.toHaveAttribute("aria-current");
   await expect(yesterday).toContainText("Selected");
   const box = await yesterday.boundingBox();
   expect(box, "yesterday's link must be laid out").not.toBeNull();

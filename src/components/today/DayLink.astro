@@ -27,6 +27,8 @@ const { date, day, slot, mark, isToday, isSelected, later, lastWeek, long } = As
 
 const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done", no_session: "No session" };
 const session = slot ? slotToCatalogue(slot) : null;
+// Only today is "current" (aria-current="date"). Another selected day says so with its visible "Selected" label, which
+// is part of the link's name, so a list never has two "current" days.
 const showSelected = isSelected && !isToday;
 const hasLabels = mark !== null || isToday || showSelected;
 
@@ -39,7 +41,7 @@ const cue = cn(
 
 <a
   href={`/dashboard?day=${date}#log-day`}
-  aria-current={isToday ? "date" : showSelected ? "true" : undefined}
+  aria-current={isToday ? "date" : undefined}
   class:list={cn(
     "grid cursor-pointer grid-cols-[44px_44px_1fr] items-center gap-x-2 rounded-[22px] border-2 px-3.5 py-2 no-underline",
     "md:flex md:h-full md:flex-col md:gap-1.5 md:px-1.5 md:py-3.5 md:text-center",

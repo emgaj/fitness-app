@@ -293,7 +293,7 @@ The owner asked to plan without approvals. Each choice below is the recommended 
   - **Day link target:** links go to `/dashboard?day=<date>#log-day`, which is the form's day heading (`tabindex="-1"`). Following the link moves focus there without a script. The subagent's focus script was removed, because the plan says no client script.
   - **Data:** `past.lastWeek` holds last week's 1–2 shown days, built by the same rules as this week's past days. A day that was never opened falls back to last week's plan, recomputed read-only (`lastWeekPlan` in `todays-pick.ts`). This is the read-only extension allowed in the Phase 2 decisions, so 3.2 holds. Proposals, the API and the database are unchanged.
   - **Day check:** `calendarDates` and `selectedDate` sit next to `isLoggable` in `session-confirmation.ts`, rather than in a separate helper file. Any other `?day=` value gives today, and the raw value is never shown.
-  - **Form:** the form opens when the selected day is not today, so a click on Today's tile leaves it folded, as in the mockup. Remove sits beside Save, using `form="own-workout-remove"`. `<ol id="this-week">` is smoke's anchor for this week's text.
+  - **Form:** the form opens when the selected day is not today, so the page opens with it folded, as in the mockup. A click on Today's tile goes to `#log-day`, which opens it with focus on the heading (checked in Chromium; review F1). Remove sits beside Save, using `form="own-workout-remove"`. `<ol id="this-week">` is smoke's anchor for this week's text.
   - **Checks:**
     - Smoke passed all steps.
     - Break check: with every day link pointed at the wrong date, 7 smoke steps fail ("the week links to …"). The file was then restored.

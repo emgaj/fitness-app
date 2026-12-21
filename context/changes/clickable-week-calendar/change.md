@@ -1,7 +1,7 @@
 ---
 change_id: clickable-week-calendar
 title: Log, change and remove a workout by clicking a day in the week calendar
-status: implementing
+status: impl_reviewed
 created: 2026-12-21
 updated: 2026-12-21
 archived_at: null

@@ -20,8 +20,8 @@ interface Props {
 }
 
 const { today, selectedDate } = Astro.props;
-// Without the calendar the plan for later days is not known, so only today or an earlier day can be selected.
-const selected = today.week === null && selectedDate > today.date ? today.date : selectedDate;
+// Without the calendar no other day is shown, so a day from the address gives today.
+const selected = today.week === null ? today.date : selectedDate;
 
 // A training day and a logged day show their type's drawing, both kinds of rest the moon. The word stands beside it:
 // the slot line, or the card's heading.
