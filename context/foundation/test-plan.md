@@ -46,6 +46,7 @@ research's job, see §1 principle #3).
 | 5   | Abuse: a signed-in person reads or changes another person's answers or picks                                                              | High   | Medium     | PRD §Access Control; roadmap F-01; upcoming slices that store personal data (roadmap S-03 to S-06)                                                                                |
 | 6   | Abuse: a person bypasses the form and stores answers that cannot produce a valid week                                                     | Medium | Medium     | PRD FR-003; archive/2026-09-28-training-survey plan; roadmap S-03 note on owner-editable rows                                                                                     |
 | 7   | A person who forgot their password cannot get back in, or the session from the emailed link stays visible in the address bar              | High   | Medium     | the owner was locked out of production on 2026-12-20 (password-reset change); its known gap that the link's script was checked only by hand; roadmap S-10 will change these pages |
+| 8   | On a phone, today's answer is pushed below other content or the page scrolls sideways                                                     | Medium | Medium     | roadmap S-08; the dashboard redesign (dashboard-redesign)                                                                                                                         |
 
 ### Risk Response Guidance
 
@@ -58,6 +59,7 @@ research's job, see §1 principle #3).
 | #5   | Person B can neither read nor change person A's data, for every personal table and operation                                      | Being signed in means being allowed                   | Every personal table, its permitted operations, and what the existing isolation check already proves                      | integration (extend `rls-check`)          | Single-user tests; treating an empty result as proof of denial    |
 | #6   | Invalid direct submissions are refused and the stored answers stay unchanged                                                      | Browser validation is enough                          | Server and database rules compared with the survey spec; what an owner can write outside the form                         | unit + integration                        | Using the form's own validation as the expected result            |
 | #7   | The emailed link leads to a new password that signs in, nothing of the session stays in the address, and a used link is explained | A passing HTTP test means the link works in a browser | What the link carries, what reads it, and which step only a browser performs                                              | e2e, with endpoint tests for the failures | Posting the session by hand, which skips the script being tested  |
+| #8   | At phone width, today's answer is the first content after the header, on the first screen, and nothing is wider than the screen   | Fine on a computer means fine on a phone              | Which content comes before today's answer; which elements can be wider than a phone                                       | e2e at phone width                        | Screenshot snapshots, which break on every change of look         |
 
 ## 3. Phased Rollout
 
@@ -594,7 +596,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   them. The whole job took 151 seconds, against 120 in the last run before (one run each).
 - A branch with a deliberately failing walk turned `smoke` red, so `main` would refuse such a commit.
 - Known gaps:
-  - Chromium on a desktop screen only. Roadmap S-08 decides about phones.
+  - Chromium only. `dashboard-phone.spec.ts` (2026-12-21, `dashboard-redesign`) checks the dashboard at 360 px;
+    every other page is walked on a desktop screen only.
   - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
   - Own workouts, unplanned days and session answers have no walk. `smoke` covers them without a browser.
   - If midnight passes in Warsaw during a run, that run does not notice a lost time zone. It still passes.

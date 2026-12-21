@@ -350,6 +350,7 @@ None: no schema or data change. Rollback is `wrangler rollback`.
 
 - Phase 1: the owner approved `mockups/dashboard.html` and `copy.md` on 2026-12-20. Where the mockup and this plan differ, the mockup wins.
 - The survey link is not in the header. On a phone, "Edit your training survey" crowded into the logo, so the header holds only the logo and "Sign out". The survey link sits at the end of `main`, after "Log your own workout", or as the main button under the prompt when the survey is unfinished. It still appears once on the page.
+- Phase 3 break check (3.2): the walk's new account has no previous session, so moving that question above "Today" would show nothing and prove nothing. The break moved "This week" above "Today" instead, which shows on every account. The walk failed with first heading "This week", not "Today", and the file was restored.
 
 ## Progress
 
@@ -370,27 +371,27 @@ None: no schema or data change. Rollback is `wrangler rollback`.
 
 #### Automated
 
-- [x] 2.1 Lint passes
-- [x] 2.2 Types check
-- [x] 2.3 Unit tests pass with no file in src/lib/services/ or src/pages/api/ changed
-- [x] 2.4 Browser walks pass
-- [x] 2.5 Smoke passes against the production preview
-- [x] 2.6 No typed-in palette colour is left on the dashboard
-- [x] 2.7 Release build passes
+- [x] 2.1 Lint passes — 2a20a3d
+- [x] 2.2 Types check — 2a20a3d
+- [x] 2.3 Unit tests pass with no file in src/lib/services/ or src/pages/api/ changed — 2a20a3d
+- [x] 2.4 Browser walks pass — 2a20a3d
+- [x] 2.5 Smoke passes against the production preview — 2a20a3d
+- [x] 2.6 No typed-in palette colour is left on the dashboard — 2a20a3d
+- [x] 2.7 Release build passes — 2a20a3d
 
 #### Manual
 
-- [x] 2.8 At 360, 768 and 1280 px the page matches the approved mockup in every listed state
-- [x] 2.9 Keyboard: Tab reaches every control in DOM order with a visible navy outline
-- [x] 2.10 Every visible string matches the approved wording list
+- [x] 2.8 At 360, 768 and 1280 px the page matches the approved mockup in every listed state — 2a20a3d
+- [x] 2.9 Keyboard: Tab reaches every control in DOM order with a visible navy outline — 2a20a3d
+- [x] 2.10 Every visible string matches the approved wording list — 2a20a3d
 
 ### Phase 3: Phone walk, docs and release
 
 #### Automated
 
-- [ ] 3.1 The walk passes twice in a row
-- [ ] 3.2 The walk fails when the previous-session question is moved back above "Today", then passes again after restoring
-- [ ] 3.3 All walks and the release build pass
+- [x] 3.1 The walk passes twice in a row
+- [x] 3.2 The walk fails when the previous-session question is moved back above "Today", then passes again after restoring
+- [x] 3.3 All walks and the release build pass
 - [ ] 3.4 CI jobs ci and smoke pass for the pushed commit
 
 #### Manual

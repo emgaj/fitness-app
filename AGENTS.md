@@ -63,7 +63,7 @@ Auth POST endpoints read `formData()`, then redirect: failures to `/auth/<page>?
 
 ## Visual style
 
-HomeFit's look is opt-in until S-10. A page opts in with `<Layout homefit>` (`@src/layouts/Layout.astro`), which puts `theme-homefit` on `<body>`; that class in `@src/styles/global.css` redefines the shadcn variables and adds `--highlight`. `:root` and `.dark` keep the old look for the dashboard, survey and account pages.
+HomeFit's look is opt-in until S-10. A page opts in with `<Layout homefit>` (`@src/layouts/Layout.astro`), which puts `theme-homefit` on `<body>`; that class in `@src/styles/global.css` redefines the shadcn variables and adds `--highlight`. The dashboard (`@src/pages/dashboard.astro`) is opted in, with today's answer first. `:root` and `.dark` keep the old look for the survey and account pages.
 
 - Use the theme's names (`bg-primary`, `text-muted-foreground`, `bg-highlight`, `font-display` for headings, `font-body` for text). Never type in a colour; hex values are allowed only inside the drawings.
 - Drawings live in `src/components/illustrations/`: `Dumbbell.astro` is strength, `SkippingRope.astro` cardio, `Moon.astro` rest, and `Kettlebell.astro` is HomeFit's character (`@public/favicon.svg` is the same drawing, so change both together). They are `aria-hidden` and sized by `class`, so always put the word beside a strength, cardio or rest drawing.

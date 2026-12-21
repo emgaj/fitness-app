@@ -149,6 +149,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - Logging reaches six days back, but the calendar shows Monday to Sunday, so on a Monday yesterday is not in it. How does a person reach last week's days? — Owner: user. Block: no.
   - Does the answer about whether a proposed session happened also move into the calendar? — Owner: user. Block: no.
 - **Risk:** After `S-08`, so that the calendar is not styled twice. It replaces the day list, so it must also work with a keyboard, a screen reader and on a narrow phone. The coaching rules stay as they are: future days are read-only.
+- **Owner notes (from S-08):** today is selected in the calendar by default; it must be plain that another day, such as yesterday, is changed by clicking that day; the calendar replaces the day dropdown in the folded "Log your own workout" form.
 - **Status:** proposed
 
 ### S-10: The survey and account pages match
