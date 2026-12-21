@@ -68,7 +68,7 @@ HomeFit's look is opt-in until S-10. A page opts in with `<Layout homefit>` (`@s
 - Use the theme's names (`bg-primary`, `text-muted-foreground`, `bg-highlight`, `font-display` for headings, `font-body` for text). Never type in a colour; hex values are allowed only inside the drawings.
 - Drawings live in `src/components/illustrations/`: `Dumbbell.astro` is strength, `SkippingRope.astro` cardio, `Moon.astro` rest, and `Kettlebell.astro` is HomeFit's character (`@public/favicon.svg` is the same drawing, so change both together). They are `aria-hidden` and sized by `class`, so always put the word beside a strength, cardio or rest drawing.
 - Two colour limits: never primary (raspberry) text on accent (pink), and form fields only on white, because their border fails contrast on light blue.
-- Buttons are links or buttons styled with `buttonVariants` from `@src/components/ui/button.tsx`. Its own focus ring is faint on the pastel backgrounds, and its `outline-none` blocks an outline, so add the `focusRing` classes from `@src/pages/index.astro`, including `focus-visible:outline-solid`, for the navy outline.
+- Buttons are links or buttons styled with `buttonVariants` from `@src/components/ui/button.tsx`. Its own focus ring is faint on the pastel backgrounds, and its `outline-none` blocks an outline, so add `focusRing` from `@src/lib/styles.ts` (with `mainButton` and `otherButton`), including `focus-visible:outline-solid`, for the navy outline.
 - Motion is short: it plays on opening or on pointing and tapping, never constantly, ends within five seconds, animates only `transform`, and stops under `prefers-reduced-motion: reduce`.
 - S-10 moves the theme to `:root` and deletes `bg-cosmic`.
 

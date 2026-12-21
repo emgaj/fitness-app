@@ -1,5 +1,5 @@
 ---
-import { buttonVariants } from "@/components/ui/button";
+import { mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { TodayProposal } from "@/types";
 
@@ -9,10 +9,6 @@ interface Props {
 }
 
 const { video, highlighted = false } = Astro.props;
-
-// The home page's focus ring (src/pages/index.astro): the button's own ring is faint on the pastel backgrounds.
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
 ---
 
 <article
@@ -32,20 +28,7 @@ const focusRing =
       {video.trainer_display_name} · {video.duration_minutes} min
     </p>
   </div>
-  <a
-    href={video.url}
-    target="_blank"
-    rel="noopener noreferrer"
-    class:list={cn(
-      highlighted
-        ? cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold")
-        : cn(
-            buttonVariants({ variant: "outline" }),
-            focusRing,
-            "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-          ),
-    )}
-  >
+  <a href={video.url} target="_blank" rel="noopener noreferrer" class:list={highlighted ? mainButton : otherButton}>
     Start workout
   </a>
 </article>

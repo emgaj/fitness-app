@@ -1,9 +1,9 @@
 ---
-import { buttonVariants } from "@/components/ui/button";
 import { Constants } from "@/db/database.types";
 import { INTENSITY_LABELS, slotLine, TYPE_LABELS, WEEKDAY_NAMES } from "@/lib/copy";
 import { shiftDate, weekdayOf } from "@/lib/services/local-date";
 import { SESSION_LOOKBACK_DAYS } from "@/lib/services/session-confirmation";
+import { focusOutline, focusRing, mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { PastSessions } from "@/types";
 
@@ -33,11 +33,7 @@ const groups = [
   },
 ];
 
-// The home page's focus outline (src/pages/index.astro), in each control's own shape: the button's own ring is faint
-// on the pastel backgrounds.
-const focusOutline =
-  "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
-const focusRing = cn("rounded-full", focusOutline);
+// Each control keeps its own shape around the shared focus outline (src/lib/styles.ts).
 const labelClass = "text-[15px] font-extrabold";
 ---
 
@@ -92,7 +88,7 @@ const labelClass = "text-[15px] font-extrabold";
       Already trained today? Log that first, because adding an earlier day can change today's session.
     </p>
     <div>
-      <button type="submit" class:list={cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold")}>
+      <button type="submit" class:list={mainButton}>
         Save workout
       </button>
     </div>
@@ -107,15 +103,7 @@ const labelClass = "text-[15px] font-extrabold";
             <form method="POST" action="/api/own-workout">
               <input type="hidden" name="action" value="remove" />
               <input type="hidden" name="local_date" value={date} />
-              <button
-                type="submit"
-                aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`}
-                class:list={cn(
-                  buttonVariants({ variant: "outline" }),
-                  focusRing,
-                  "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-                )}
-              >
+              <button type="submit" aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`} class:list={otherButton}>
                 Remove
               </button>
             </form>

@@ -7,10 +7,10 @@ import OwnWorkout from "@/components/today/OwnWorkout.astro";
 import PreviousSession from "@/components/today/PreviousSession.astro";
 import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
-import { buttonVariants } from "@/components/ui/button";
 import { choiceLine, movedAway, nextUp, REST_REASONS, slotLine, UNDO_CHOICE_BUTTON } from "@/lib/copy";
 import { slotToCatalogue } from "@/lib/services/coaching-week";
 import { weekdayOf } from "@/lib/services/local-date";
+import { otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
 
@@ -25,9 +25,6 @@ const { today } = Astro.props;
 const todayType = today.kind === "training_day" || today.kind === "logged" ? slotToCatalogue(today.slot).type : null;
 const drawing = "h-14 w-[76px] flex-none";
 
-// The home page's focus ring (src/pages/index.astro): the button's own ring is faint on the pastel backgrounds.
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
 const noteClass = "mt-0.5 text-[15px]";
 const labelClass = "mt-[26px] mb-2.5 font-display text-[15px] font-extrabold";
 const cardClass = "mt-[18px] rounded-[28px] px-6 py-[22px]";
@@ -39,9 +36,9 @@ const cardHeading = "font-display text-2xl leading-tight font-semibold";
     {todayType === "strength" && <Dumbbell class:list={drawing} />}
     {todayType === "cardio" && <SkippingRope class:list={drawing} />}
     {todayType === null && <Moon class:list={drawing} />}
-    {/* smoke.mjs reads today's slot line as the <p> right after this heading. */}
+    {/* The page's h1. smoke.mjs reads today's slot line as the <p> right after this heading. */}
     <div>
-      <h2 class="font-display text-[34px] leading-tight font-semibold">Today</h2>
+      <h1 class="font-display text-[34px] leading-tight font-semibold">Today</h1>
       {today.kind === "training_day" && <p class="text-[19px] font-bold">{slotLine(today.slot)}</p>}
       {today.kind === "training_day" && today.choice && <p class:list={noteClass}>{choiceLine(today.choice)}</p>}
       {today.kind === "training_day" && today.adjusted && (
@@ -70,14 +67,7 @@ const cardHeading = "font-display text-2xl leading-tight font-semibold";
         <form method="POST" action="/api/day-path" class="mt-6">
           <input type="hidden" name="action" value="undo" />
           <input type="hidden" name="local_date" value={today.date} />
-          <button
-            type="submit"
-            class:list={cn(
-              buttonVariants({ variant: "outline" }),
-              focusRing,
-              "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-            )}
-          >
+          <button type="submit" class:list={otherButton}>
             {UNDO_CHOICE_BUTTON}
           </button>
         </form>

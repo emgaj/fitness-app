@@ -1,8 +1,8 @@
 ---
 import TodayPlan from "@/components/today/TodayPlan.astro";
-import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
 import { getToday } from "@/lib/services/todays-pick";
+import { focusRing, mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
 
@@ -22,15 +22,7 @@ const surveyLinkLabel =
       ? "Edit your training survey"
       : "Fill in your training survey";
 
-// The same header and buttons as the home page (src/pages/index.astro).
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
-const mainButton = cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold");
-const smallOtherButton = cn(
-  buttonVariants({ variant: "outline" }),
-  focusRing,
-  "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-);
+// The same header as the home page (src/pages/index.astro).
 const container = "mx-auto w-full max-w-[800px] px-5";
 ---
 
@@ -43,7 +35,7 @@ const container = "mx-auto w-full max-w-[800px] px-5";
         </a>
         <nav class="flex items-center gap-[18px]">
           <form method="POST" action="/api/auth/signout">
-            <button type="submit" class:list={smallOtherButton}>
+            <button type="submit" class:list={otherButton}>
               Sign out
             </button>
           </form>

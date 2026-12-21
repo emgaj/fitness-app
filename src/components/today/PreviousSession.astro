@@ -1,6 +1,7 @@
 ---
 import { buttonVariants } from "@/components/ui/button";
 import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
+import { focusRing, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { PastSessions } from "@/types";
 
@@ -12,18 +13,9 @@ interface Props {
 const { past } = Astro.props;
 const previous = past.kind === "loaded" ? past.previous : null;
 
-// The home page's buttons and focus ring (src/pages/index.astro): the button's own ring is faint on the pastel
-// backgrounds.
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
+// The main button here is the other button's size (h-10), not the shared main button's.
 const buttonClass = (highlighted: boolean) =>
-  highlighted
-    ? cn(buttonVariants(), focusRing, "h-10 px-4 text-[15px] font-bold")
-    : cn(
-        buttonVariants({ variant: "outline" }),
-        focusRing,
-        "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-      );
+  highlighted ? cn(buttonVariants(), focusRing, "h-10 px-4 text-[15px] font-bold") : otherButton;
 ---
 
 {past.kind === "unavailable" && (

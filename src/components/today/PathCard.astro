@@ -1,6 +1,6 @@
 ---
-import { buttonVariants } from "@/components/ui/button";
 import { RECOMMENDED } from "@/lib/copy";
+import { mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -14,10 +14,6 @@ interface Props {
 const { title, details, form, recommended = false } = Astro.props;
 // The other paths sit under their own h3.
 const Heading = recommended ? "h3" : "h4";
-
-// The home page's focus ring (src/pages/index.astro): the button's own ring is faint on the pastel backgrounds.
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
 ---
 
 <div
@@ -40,19 +36,7 @@ const focusRing =
       {Object.entries(form.fields).map(([name, value]) => (
         <input type="hidden" name={name} value={value} />
       ))}
-      <button
-        type="submit"
-        class:list={cn(
-          "w-full md:w-auto",
-          recommended
-            ? cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold")
-            : cn(
-                buttonVariants({ variant: "outline" }),
-                focusRing,
-                "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
-              ),
-        )}
-      >
+      <button type="submit" class:list={cn("w-full md:w-auto", recommended ? mainButton : otherButton)}>
         {form.button}
       </button>
     </form>

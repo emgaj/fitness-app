@@ -3,13 +3,13 @@ import ExampleWeek from "@/components/home/ExampleWeek.astro";
 import HeroScene from "@/components/illustrations/HeroScene.astro";
 import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
+import { focusRing } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 // A signed-in person has nothing to do here. When the sign-in check fails, `user` is null and the page still shows.
 if (Astro.locals.user) return Astro.redirect("/dashboard");
 
-const focusRing =
-  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
+// The home page's buttons are larger than the dashboard's (src/lib/styles.ts).
 const mainButton = cn(buttonVariants(), focusRing, "h-12 px-6 text-base font-bold");
 const otherButton = cn(
   buttonVariants({ variant: "outline" }),

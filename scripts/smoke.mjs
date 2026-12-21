@@ -88,8 +88,12 @@ let firstVideos = null;
 // A tag's attributes, read up to the tag's own ">". A quoted value may hold ">" too: the buttons' classes contain
 // `has-[>svg]:px-3` (buttonVariants), so `[^>]*` would stop inside the class and miss the rest of the tag.
 const ATTRIBUTES = String.raw`(?:[^>"]|"[^"]*")*`;
-// Video links open in a new tab, and they are the only links on the dashboard that do.
-const VIDEO_LINK = new RegExp(`<a${ATTRIBUTES}?\\shref="([^"]+)"${ATTRIBUTES}?\\starget="_blank"`, "g");
+// Video links open in a new tab, and they are the only links on the dashboard that do. The lookahead also requires
+// `rel="noopener` in the same tag, wherever it stands, so a new tab never gets `window.opener`.
+const VIDEO_LINK = new RegExp(
+  `<a(?=${ATTRIBUTES}?\\srel="noopener)${ATTRIBUTES}?\\shref="([^"]+)"${ATTRIBUTES}?\\starget="_blank"`,
+  "g",
+);
 const BUTTON = new RegExp(`<button(${ATTRIBUTES})>([\\s\\S]*?)</button>`, "g");
 
 async function dashboardToday() {
@@ -385,7 +389,7 @@ async function dashboardShows({ session = null, adjusted = false, logged = null,
   };
   check("status", 200, status);
   check("loaded", true, loaded);
-  check("today's session", session, text.match(/Today<\/h2>\s*<p[^>]*>([^<]*)<\/p>/)?.[1].trim() ?? null);
+  check("today's session", session, text.match(/Today<\/h1>\s*<p[^>]*>([^<]*)<\/p>/)?.[1].trim() ?? null);
   check("adjusted line", adjusted, text.includes(ADJUSTED));
   check("done for today", logged !== null, text.includes("Done for today"));
   if (logged !== null) check("logged line", true, text.includes(`You logged: ${logged}.`));

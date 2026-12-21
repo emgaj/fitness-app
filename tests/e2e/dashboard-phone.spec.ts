@@ -3,6 +3,9 @@
 //       the page at a phone's width.
 // The risk is where things are, so this walk reads positions and widths, which test-plan.md §6.8 rule 2 otherwise
 // forbids. Elements are still found by role and by the text a person reads.
+// The page wrapper is `overflow-x-clip`, so the document never scrolls sideways even when content is cut off. The walk
+// therefore also checks that every link, button and heading in `main` ends inside the phone's width, and that today's
+// first "Start workout" link is on the first screen.
 
 import { expect, signIn, test } from "./support/test";
 
@@ -82,4 +85,25 @@ test("on a phone, today's answer is the first thing on the dashboard and the pag
     screen: window.innerWidth,
   }));
   expect(widths.page).toBeLessThanOrEqual(widths.screen);
+
+  // Nothing a person reads or presses is cut off at the right edge.
+  const items = [
+    ...(await main.getByRole("link").all()),
+    ...(await main.getByRole("button").all()),
+    ...(await main.getByRole("heading").all()),
+  ];
+  expect(items.length, "main must have links, buttons and headings").toBeGreaterThan(0);
+  for (const item of items) {
+    const box = await item.boundingBox();
+    // A folded control (the closed "Log your own workout" form) has no box and is not on screen.
+    if (box === null) continue;
+    const name = (await item.textContent())?.trim() ?? "";
+    expect(box.x + box.width, `"${name}" must end inside the screen`).toBeLessThanOrEqual(PHONE.width);
+  }
+
+  // Today's pick can be started without scrolling.
+  const startBox = await main.getByRole("link", { name: "Start workout" }).first().boundingBox();
+  expect(startBox, "today's Start workout link must be laid out").not.toBeNull();
+  expect(startBox?.y).toBeGreaterThanOrEqual(0);
+  expect((startBox?.y ?? PHONE.height) + (startBox?.height ?? 0)).toBeLessThanOrEqual(PHONE.height);
 });
