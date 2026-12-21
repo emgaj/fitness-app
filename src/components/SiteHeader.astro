@@ -1,5 +1,5 @@
 ---
-import { focusRing } from "@/lib/styles";
+import { column, focusRing } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 // HomeFit's header: the light-blue band with the brand link, and whatever the page puts on the right. Rendered on the
@@ -9,8 +9,7 @@ interface Props {
   class?: string;
 }
 
-const { class: className = cn("mx-auto w-full max-w-[800px] px-5", "flex h-16 items-center justify-between gap-4") } =
-  Astro.props;
+const { class: className = cn(column, "flex h-16 items-center justify-between gap-4") } = Astro.props;
 ---
 
 <header class="bg-secondary text-secondary-foreground">

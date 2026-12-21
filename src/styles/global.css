@@ -4,6 +4,10 @@
 @import "@fontsource-variable/fredoka";
 @import "@fontsource-variable/nunito";
 
+/* The app has no dark mode. Without this line Tailwind would apply the shadcn parts' `dark:` classes whenever the
+   device is set to dark, and the survey's choices would lose their white background. No page sets `.dark`. */
+@custom-variant dark (&:is(.dark *));
+
 /* HomeFit's look, the app's only theme. It defines the names that shadcn components read, so they follow it. Never put
    raspberry text on pink, and put form fields on white only: both fail the contrast limit. */
 :root {

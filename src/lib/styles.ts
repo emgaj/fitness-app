@@ -10,6 +10,9 @@ export const focusOutline =
 // The same outline, rounded like the buttons.
 export const focusRing = cn("rounded-full", focusOutline);
 
+// The 800 px column of the header, the dashboard and the survey.
+export const column = "mx-auto w-full max-w-[800px] px-5";
+
 // The dashboard's main button, and its other (outlined) button.
 export const mainButton = cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold");
 export const otherButton = cn(

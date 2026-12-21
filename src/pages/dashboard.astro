@@ -4,7 +4,7 @@ import TodayPlan from "@/components/today/TodayPlan.astro";
 import Layout from "@/layouts/Layout.astro";
 import { selectedDate } from "@/lib/services/session-confirmation";
 import { getToday } from "@/lib/services/todays-pick";
-import { focusRing, mainButton, otherButton } from "@/lib/styles";
+import { column, focusRing, mainButton, otherButton } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
 
@@ -26,8 +26,8 @@ const surveyLinkLabel =
       ? "Edit your training survey"
       : "Fill in your training survey";
 
-// The same 800 px column as the header (src/components/SiteHeader.astro).
-const container = "mx-auto w-full max-w-[800px] px-5";
+// The 800 px column, as in the header (src/components/SiteHeader.astro).
+const container = column;
 ---
 
 <Layout title="Dashboard">

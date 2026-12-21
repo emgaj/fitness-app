@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 // On white only: the border fails the contrast limit on light blue (AGENTS.md, "Visual style").
 const inputBase = cn(
-  "h-12 w-full rounded-[14px] border-2 bg-background pr-12 pl-10 text-foreground placeholder:text-foreground/75 transition-colors",
+  "h-12 w-full rounded-[14px] border-2 bg-background pr-12 pl-10 text-foreground placeholder:text-foreground/75 transition-colors motion-reduce:transition-none",
   focusOutline,
 );
 

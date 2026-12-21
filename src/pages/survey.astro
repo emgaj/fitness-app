@@ -3,7 +3,8 @@ import SiteHeader from "@/components/SiteHeader.astro";
 import SurveyForm, { type SurveyFormInitialAnswers } from "@/components/survey/SurveyForm";
 import Layout from "@/layouts/Layout.astro";
 import { listTrainers } from "@/lib/services/catalogue";
-import { otherButton } from "@/lib/styles";
+import { column, otherButton } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 import type { Trainer } from "@/types";
 
 let error = Astro.url.searchParams.get("error");
@@ -63,7 +64,7 @@ if (!supabase) {
       </form>
     </SiteHeader>
 
-    <main class="mx-auto w-full max-w-[800px] px-5 pt-8 pb-28">
+    <main class:list={cn(column, "pt-8 pb-28")}>
       <h1 class="mb-7 text-center font-display text-[clamp(28px,6vw,36px)] leading-[1.15] font-semibold text-balance">
         Tell HomeFit how you train
       </h1>

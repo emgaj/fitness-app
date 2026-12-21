@@ -412,7 +412,7 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 - Release (2026-12-21):
   - **Pushed:** `daa103f` went to `main` after CI `ci` and `smoke` passed on the branch and the owner approved. The pre-push migration check passed, and Cloudflare deployed version `165ba7a6`.
   - **Live check, signed out:** sign in, sign up, forgot password, reset sent, password changed, confirm email, reset link and home show the new look at 360 and 1280 px, with no sideways scroll and the h1s named in `copy.md`. `/survey` and `/dashboard` redirect to sign-in, and `no-store` is still set.
-  - **Still open:** the owner checks the signed-in survey on a phone and a computer (row 4.4).
+  - **Owner check:** the owner confirmed the signed-in survey on a phone and a computer on 2026-12-21 (row 4.4).
 
 ## Progress
 
