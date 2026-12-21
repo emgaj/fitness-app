@@ -396,4 +396,4 @@ None: no schema or data change. Rollback is `wrangler rollback`.
 
 #### Manual
 
-- [ ] 3.5 The owner approves the push to main, and the live dashboard then shows today's answer first on a phone and a computer
+- [x] 3.5 The owner approves the push to main, and the live dashboard then shows today's answer first on a phone and a computer — 29b1d43

@@ -1,9 +1,9 @@
 ---
 change_id: dashboard-redesign
 title: Dashboard redesign with today's answer first, in HomeFit's look
-status: implementing
+status: impl_reviewed
 created: 2026-12-20
-updated: 2026-12-20
+updated: 2026-12-21
 archived_at: null
 ---
 
