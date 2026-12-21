@@ -332,24 +332,24 @@ The owner asked to plan without approvals. Each choice below is the recommended 
 
 #### Automated
 
-- [x] 3.1 Lint, types and unit tests pass, including tests for the day validation
-- [x] 3.2 No file in src/lib/services/ (except the new pure helper and its test), src/pages/api/ or src/types.ts changed
-- [x] 3.3 Smoke passes against the production preview, and fails when the day links point at the wrong date
-- [x] 3.4 Browser walks pass
+- [x] 3.1 Lint, types and unit tests pass, including tests for the day validation — 57aa0fc
+- [x] 3.2 No file in src/lib/services/ (except the new pure helper and its test), src/pages/api/ or src/types.ts changed — 57aa0fc
+- [x] 3.3 Smoke passes against the production preview, and fails when the day links point at the wrong date — 57aa0fc
+- [x] 3.4 Browser walks pass — 57aa0fc
 
 #### Manual
 
-- [x] 3.5 At 360, 768 and 1280 px the page matches the approved mockup in each state
-- [x] 3.6 Keyboard: Tab reaches each day link, then the form, with a visible navy outline; Enter selects a day, and focus lands on the form heading
-- [x] 3.7 A screen reader announces the selected day and the day's name in the form heading
-- [x] 3.8 Every visible string matches the approved wording list
+- [x] 3.5 At 360, 768 and 1280 px the page matches the approved mockup in each state — 57aa0fc
+- [x] 3.6 Keyboard: Tab reaches each day link, then the form, with a visible navy outline; Enter selects a day, and focus lands on the form heading — 57aa0fc
+- [x] 3.7 A screen reader announces the selected day and the day's name in the form heading — 57aa0fc
+- [x] 3.8 Every visible string matches the approved wording list — 57aa0fc
 
 ### Phase 4: Calendar walk, docs and release
 
 #### Automated
 
-- [ ] 4.1 The walk passes twice in a row, and fails when the day link points at today
-- [ ] 4.2 All walks and the release build pass
+- [x] 4.1 The walk passes twice in a row, and fails when the day link points at today
+- [x] 4.2 All walks and the release build pass
 - [ ] 4.3 CI jobs ci and smoke pass for the pushed commit
 
 #### Manual

@@ -146,8 +146,8 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Parallel with:** S-10
 - **Blockers:** —
 - **Unknowns:**
-  - Logging reaches six days back, but the calendar shows Monday to Sunday, so on a Monday yesterday is not in it. How does a person reach last week's days? — Owner: user. Block: no.
-  - Does the answer about whether a proposed session happened also move into the calendar? — Owner: user. Block: no.
+  - Logging reaches six days back, but the calendar shows Monday to Sunday, so on a Monday yesterday is not in it. How does a person reach last week's days? — Owner: user. Block: no. **Answered (owner, 2026-12-21):** the calendar shows Monday to Sunday plus the two days before today when they fall in last week (9 days on a Monday, 8 on a Tuesday, 7 otherwise), labelled "Last week". There is no "Earlier" row: only the days the calendar shows can be logged from the dashboard, though `/api/own-workout` still accepts six days back. Last week's days are a read-only extension of what the dashboard loads; what the app proposes is unchanged. A day is chosen with a plain link (`?day=`), rendered on the server with no client script, and the "Log your own workout" form stays folded for today and opens for any other day.
+  - Does the answer about whether a proposed session happened also move into the calendar? — Owner: user. Block: no. **Answered (plan decision 4):** no, it stays where it is.
 - **Risk:** After `S-08`, so that the calendar is not styled twice. It replaces the day list, so it must also work with a keyboard, a screen reader and on a narrow phone. The coaching rules stay as they are: future days are read-only.
 - **Owner notes (from S-08):** today is selected in the calendar by default; it must be plain that another day, such as yesterday, is changed by clicking that day; the calendar replaces the day dropdown in the folded "Log your own workout" form.
 - **Status:** in-progress
