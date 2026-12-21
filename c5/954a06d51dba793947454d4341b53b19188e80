@@ -1,0 +1,21 @@
+context/changes/survey-and-account-pages-redesign/plan.md
+  s_0ef364abb8a246::t_b99445cbe3bcc9 471
+context/changes/survey-and-account-pages-redesign/change.md
+  s_0ef364abb8a246::t_0624fc98782a4a 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c5954a06d51dba793947454d4341b53b19188e80",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
