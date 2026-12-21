@@ -1,0 +1,37 @@
+context/changes/dashboard-redesign/plan.md
+  s_0ef364abb8a246::t_2cfc36ebde2bbb 362,366-367,373-379,383-385
+scripts/smoke.mjs
+  s_0ef364abb8a246::t_79136ba17a68f1 88-94,97,304
+src/components/today/DayPaths.astro
+  s_0ef364abb8a246::t_4c7fc7179e43bd 75-78
+src/components/today/OwnWorkout.astro
+  s_0ef364abb8a246::t_ba5f1f1a72e31e 2,36-41,44-58,68-69,80,82-83,90,94-98,101-103,105,114-116,127
+src/components/today/PathCard.astro
+  s_0ef364abb8a246::t_95d24414448ccf 2,17-20,25-28,32-36,46,48-53
+src/components/today/PreviousSession.astro
+  s_0ef364abb8a246::t_9b4fd5911721b7 2,15-18,20-26,30,35-36,41-42
+src/components/today/TodayPlan.astro
+  s_0ef364abb8a246::t_c9ebf088b74f09 2-4,10,12,22-34,37-51,54,58-60,76-78,89-91,93-94,104-107,112-114,123-125
+src/components/today/VideoCard.astro
+  s_0ef364abb8a246::t_5f68536bd55440 2,12-15,20-23,27-31,41-46
+src/components/today/WeekStrip.astro
+  s_0ef364abb8a246::t_a6ddf59fc24829 2-6,23,27,31-32,36,38-39,43-46,49-60,64-65,67
+src/pages/dashboard.astro
+  s_0ef364abb8a246::t_8d5d05ccb27055 3,6,24-34,37-54,56,61-68,71,76-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "2a20a3d9f473309c87e797eddb3ca1984531bc49",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
