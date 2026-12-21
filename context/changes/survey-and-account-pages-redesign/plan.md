@@ -409,6 +409,11 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
   - **Test plan:** it gained risk #10 (phone layout of sign-in and the survey) and the updated known gap.
   - **Roadmap:** S-09's stale "form stays folded for today" line was corrected.
 
+- Release (2026-12-21):
+  - **Pushed:** `daa103f` went to `main` after CI `ci` and `smoke` passed on the branch and the owner approved. The pre-push migration check passed, and Cloudflare deployed version `165ba7a6`.
+  - **Live check, signed out:** sign in, sign up, forgot password, reset sent, password changed, confirm email, reset link and home show the new look at 360 and 1280 px, with no sideways scroll and the h1s named in `copy.md`. `/survey` and `/dashboard` redirect to sign-in, and `no-store` is still set.
+  - **Still open:** the owner checks the signed-in survey on a phone and a computer (row 4.4).
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -457,9 +462,9 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 
 #### Automated
 
-- [x] 4.1 The phone walk passes twice in a row, and fails when the survey card is wider than the screen
-- [x] 4.2 All walks and the release build pass
-- [ ] 4.3 CI jobs ci and smoke pass for the pushed commit
+- [x] 4.1 The phone walk passes twice in a row, and fails when the survey card is wider than the screen — daa103f
+- [x] 4.2 All walks and the release build pass — daa103f
+- [x] 4.3 CI jobs ci and smoke pass for the pushed commit — daa103f
 
 #### Manual
 
