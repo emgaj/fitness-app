@@ -1,6 +1,7 @@
 ---
 import ExampleWeek from "@/components/home/ExampleWeek.astro";
 import HeroScene from "@/components/illustrations/HeroScene.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
 import { buttonVariants } from "@/components/ui/button";
 import Layout from "@/layouts/Layout.astro";
 import { focusRing } from "@/lib/styles";
@@ -22,26 +23,20 @@ const sectionHeading = "font-display text-[clamp(26px,3vw,36px)] leading-[1.08] 
 ---
 
 <Layout
-  homefit
   title="HomeFit: know what to train today"
   description="HomeFit picks a workout video for each training day, based on what you've already done this week."
 >
   <div class="overflow-x-clip text-[17px] leading-[1.55]">
-    <header class="bg-secondary text-secondary-foreground">
-      <div class:list={cn(container, "flex h-16 items-center justify-between md:h-18")}>
-        <a href="/" class:list={cn(focusRing, "font-display text-2xl font-semibold no-underline")}>
-          HomeFit
+    <SiteHeader class:list={cn(container, "flex h-16 items-center justify-between md:h-18")}>
+      <nav class="flex items-center gap-5">
+        <a href="/auth/signin" class:list={cn(focusRing, "font-semibold no-underline")}>
+          Sign in
         </a>
-        <nav class="flex items-center gap-5">
-          <a href="/auth/signin" class:list={cn(focusRing, "font-semibold no-underline")}>
-            Sign in
-          </a>
-          <a href="/auth/signup" class:list={cn(buttonVariants(), focusRing, "h-11 px-[18px] text-base font-bold")}>
-            Sign up
-          </a>
-        </nav>
-      </div>
-    </header>
+        <a href="/auth/signup" class:list={cn(buttonVariants(), focusRing, "h-11 px-[18px] text-base font-bold")}>
+          Sign up
+        </a>
+      </nav>
+    </SiteHeader>
 
     <main>
       <div class="bg-secondary text-secondary-foreground">

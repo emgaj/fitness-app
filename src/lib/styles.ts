@@ -17,3 +17,6 @@ export const otherButton = cn(
   focusRing,
   "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
 );
+
+// A link inside text on white, as on the account pages. Raspberry is fine on white, never on pink.
+export const textLink = cn(focusOutline, "rounded-[4px] font-bold text-primary underline underline-offset-3");

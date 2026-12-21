@@ -1,20 +1,38 @@
 ---
+import Kettlebell from "@/components/illustrations/Kettlebell.astro";
+import SiteHeader from "@/components/SiteHeader.astro";
 import Layout from "@/layouts/Layout.astro";
 
+// The account pages' shell: the header with the brand only, then a centred white card on the soft background, with the
+// kettlebell above the heading on phones and beside it from 480 px. The header gets no form, so that the reset-link
+// page's form stays the page's first one (its script finds it with `querySelector("form")`).
 interface Props {
   title: string;
+  /** Shown above the kettlebell and the heading, as on the confirm-email page. */
+  emoji?: string;
 }
 
-const { title } = Astro.props;
+const { title, emoji } = Astro.props;
 ---
 
 <Layout title={title}>
-  <div class="bg-cosmic flex min-h-screen items-center justify-center p-4">
-    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-white/10 p-8 text-white backdrop-blur-xl">
-      <h1 class="mb-3 bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-center text-2xl font-bold text-transparent">
-        {title}
-      </h1>
-      <slot />
-    </div>
+  <div class="flex min-h-screen flex-col overflow-x-clip bg-muted text-[17px] leading-[1.55]">
+    <SiteHeader />
+    <main class="flex-1 px-4 pt-10 pb-16">
+      <div class="mx-auto w-full max-w-[420px] rounded-[28px] border-2 border-secondary bg-card px-6 py-7 text-card-foreground sm:p-8">
+        {emoji && (
+          <p class="mb-2 text-center text-[44px] leading-none" aria-hidden="true">
+            {emoji}
+          </p>
+        )}
+        <div class="mb-3 flex flex-col items-center justify-center gap-1.5 min-[480px]:flex-row min-[480px]:gap-3">
+          <Kettlebell class="size-13 shrink-0" />
+          <h1 class="text-center font-display text-[clamp(26px,7vw,30px)] leading-[1.15] font-semibold text-balance">
+            {title}
+          </h1>
+        </div>
+        <slot />
+      </div>
+    </main>
   </div>
 </Layout>

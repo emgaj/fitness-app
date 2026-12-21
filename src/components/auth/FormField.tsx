@@ -1,9 +1,13 @@
 import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
+import { focusOutline } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
-const inputBase =
-  "w-full rounded-lg bg-white/10 border px-3 py-2 pl-10 text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-colors";
+// On white only: the border fails the contrast limit on light blue (AGENTS.md, "Visual style").
+const inputBase = cn(
+  "h-12 w-full rounded-[14px] border-2 bg-background pr-12 pl-10 text-foreground placeholder:text-foreground/75 transition-colors",
+  focusOutline,
+);
 
 interface FormFieldProps {
   id: string;
@@ -47,11 +51,13 @@ export function FormField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm text-blue-100/80">
+      <label htmlFor={id} className="mb-1 block text-[15px] font-bold">
         {label}
       </label>
       <div className="relative">
-        <span className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-white/40">{icon}</span>
+        <span className="text-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2">
+          {icon}
+        </span>
         <input
           ref={inputRef}
           id={id}
@@ -62,16 +68,13 @@ export function FormField({
             onChange(e.target.value);
           }}
           placeholder={placeholder}
-          className={cn(
-            inputBase,
-            error ? "border-red-400/60 focus:ring-red-400" : "border-white/20 focus:ring-purple-400",
-          )}
+          className={cn(inputBase, error ? "border-destructive" : "border-input")}
         />
         {endContent}
       </div>
       {error ? (
-        <p className="mt-1 flex items-center gap-1 text-xs text-red-300">
-          <CircleAlert className="size-3" />
+        <p className="text-destructive mt-1 flex items-center gap-1.5 text-[15px] font-semibold">
+          <CircleAlert className="size-4 shrink-0" />
           {error}
         </p>
       ) : (

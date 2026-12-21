@@ -2,18 +2,16 @@
 import "../styles/global.css";
 import Banner from "@/components/Banner.astro";
 import { missingConfigs } from "@/lib/config-status";
-// The theme's fonts for basic Latin, preloaded on pages in HomeFit's look so the headings do not flash in a system font.
+// The theme's fonts for basic Latin, preloaded so the headings do not flash in a system font.
 import fredokaLatin from "@fontsource-variable/fredoka/files/fredoka-latin-wght-normal.woff2?url";
 import nunitoLatin from "@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2?url";
 
 interface Props {
   title?: string;
   description?: string;
-  /** Puts the page in HomeFit's look (`theme-homefit` in global.css). */
-  homefit?: boolean;
 }
 
-const { title = "HomeFit", description, homefit = false } = Astro.props;
+const { title = "HomeFit", description } = Astro.props;
 ---
 
 <!doctype html>
@@ -24,13 +22,12 @@ const { title = "HomeFit", description, homefit = false } = Astro.props;
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon.png" />
     <title>{title}</title>
-    {homefit &&
-      [fredokaLatin, nunitoLatin].map((href) => (
-        <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />
-      ))}
+    {[fredokaLatin, nunitoLatin].map((href) => (
+      <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />
+    ))}
     {description && <meta name="description" content={description} />}
   </head>
-  <body class:list={[homefit && "theme-homefit"]}>
+  <body>
     {missingConfigs.map((cfg) => (
       <Banner variant="error">{cfg.message}</Banner>
     ))}

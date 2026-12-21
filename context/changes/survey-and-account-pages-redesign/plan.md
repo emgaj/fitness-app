@@ -382,6 +382,16 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
   - **"soon" tag:** it belongs to the goal options (Healthy lifestyle, Strength), not the trainers, so the mockup shows it on the goal card.
   - **Placeholders:** they are navy at reduced opacity. Phase 2 needs a theme-only class for them, with no hex.
 
+- Phase 2:
+  - **Header:** `SiteHeader.astro` takes an optional `class` for its inner row, so home keeps its own row. The class dump of home and the dashboard is identical before and after; only `theme-homefit` left `<body>`.
+  - **Links:** `textLink` was added to `src/lib/styles.ts` for the links on the account pages: raspberry, underlined, with the navy outline. It uses `rounded-[4px]` because `--radius` is now 1.25rem.
+  - **Emoji:** `AuthCard` takes an optional `emoji` for confirm email. It is now `aria-hidden`, so screen readers no longer read it, and the visible text is unchanged.
+  - **Buttons:** fields and the main buttons are 48 px tall (`h-12`), as in the mockup. Placeholders use `text-foreground/75`.
+  - **Break check:** with a sign-out form added to the header, `password-reset.spec.ts` failed (waitForURL timeout). The form was removed again.
+  - **Outline check:** a keyboard walk over sign in, sign up and forgot password found 16 controls, each with a solid 3 px navy outline. Measured too early, the fields read half-strength, because of their colour transition.
+  - **Screenshots:** sign in, sign up, forgot password, reset sent, password changed, confirm email, and reset link (which redirects to forgot password when it has no token) were checked at 360 and 1280 px, with scrollWidth equal to the viewport. New password needs a recovery session, so the reset walk covers it in a browser, but it had no screenshot.
+  - **Survey:** it shows the new form parts on its old glass background until Phase 3. This is expected.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -390,26 +400,26 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 
 #### Automated
 
-- [x] 1.1 The mockup uses no colour outside the theme's values and the drawing
+- [x] 1.1 The mockup uses no colour outside the theme's values and the drawing — 731dd7f
 
 #### Manual
 
-- [x] 1.2 The owner approves the mockup at 360 and 1280 px
-- [x] 1.3 The owner approves the wording list and the h1 of each page
+- [x] 1.2 The owner approves the mockup at 360 and 1280 px — 731dd7f
+- [x] 1.3 The owner approves the wording list and the h1 of each page — 731dd7f
 
 ### Phase 2: Theme as the default, and the account pages
 
 #### Automated
 
-- [ ] 2.1 Lint, types and unit tests pass
-- [ ] 2.2 Smoke passes against the production preview
-- [ ] 2.3 All browser walks pass, and the password-reset walk fails when the header gains a form
-- [ ] 2.4 Home and the dashboard render identical classes before and after the theme move
+- [x] 2.1 Lint, types and unit tests pass
+- [x] 2.2 Smoke passes against the production preview
+- [x] 2.3 All browser walks pass, and the password-reset walk fails when the header gains a form
+- [x] 2.4 Home and the dashboard render identical classes before and after the theme move
 
 #### Manual
 
-- [ ] 2.5 At 360 and 1280 px each account page matches the approved mockup, with no sideways scroll
-- [ ] 2.6 Keyboard reaches every link, field, toggle and button with a visible navy outline
+- [x] 2.5 At 360 and 1280 px each account page matches the approved mockup, with no sideways scroll
+- [x] 2.6 Keyboard reaches every link, field, toggle and button with a visible navy outline
 
 ### Phase 3: Survey
 

@@ -1,8 +1,9 @@
 ---
 import AuthCard from "@/components/auth/AuthCard.astro";
 import { ServerError } from "@/components/auth/ServerError";
-import { Button } from "@/components/ui/button";
 import { RESET_LINK_REJECTED } from "@/lib/copy";
+import { mainButton } from "@/lib/styles";
+import { cn } from "@/lib/utils";
 
 // Opened from the email. Supabase's default link has been used by now and puts a finished session behind the #, which
 // only the browser can see, so the script below reads it. A link from a custom email template has a `token_hash` instead:
@@ -13,16 +14,13 @@ const rejected = `/auth/forgot-password?error=${encodeURIComponent(RESET_LINK_RE
 ---
 
 <AuthCard title="Set a new password">
-  <p class="mb-6 text-center text-sm text-blue-100/80">Press Continue to choose a new password.</p>
+  <p class="mb-6 text-center text-[15px]">Press Continue to choose a new password.</p>
   <form method="POST" action="/api/auth/reset-link" class="space-y-4" data-rejected={rejected}>
     {tokenHash && <input type="hidden" name="token_hash" value={tokenHash} />}
     <ServerError message={error} />
-    <Button
-      type="submit"
-      className="w-full rounded-lg bg-purple-600 px-4 py-2 font-medium text-white transition-colors hover:bg-purple-500"
-    >
+    <button type="submit" class:list={cn(mainButton, "h-12 w-full")}>
       Continue
-    </Button>
+    </button>
   </form>
 </AuthCard>
 

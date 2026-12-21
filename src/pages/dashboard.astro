@@ -1,4 +1,5 @@
 ---
+import SiteHeader from "@/components/SiteHeader.astro";
 import TodayPlan from "@/components/today/TodayPlan.astro";
 import Layout from "@/layouts/Layout.astro";
 import { selectedDate } from "@/lib/services/session-confirmation";
@@ -25,26 +26,21 @@ const surveyLinkLabel =
       ? "Edit your training survey"
       : "Fill in your training survey";
 
-// The same header as the home page (src/pages/index.astro).
+// The same 800 px column as the header (src/components/SiteHeader.astro).
 const container = "mx-auto w-full max-w-[800px] px-5";
 ---
 
-<Layout homefit title="Dashboard">
+<Layout title="Dashboard">
   <div class="overflow-x-clip text-[17px] leading-[1.55]">
-    <header class="bg-secondary text-secondary-foreground">
-      <div class:list={cn(container, "flex h-16 items-center justify-between gap-4")}>
-        <a href="/" class:list={cn(focusRing, "font-display text-2xl font-semibold no-underline")}>
-          HomeFit
-        </a>
-        <nav class="flex items-center gap-[18px]">
-          <form method="POST" action="/api/auth/signout">
-            <button type="submit" class:list={otherButton}>
-              Sign out
-            </button>
-          </form>
-        </nav>
-      </div>
-    </header>
+    <SiteHeader>
+      <nav class="flex items-center gap-[18px]">
+        <form method="POST" action="/api/auth/signout">
+          <button type="submit" class:list={otherButton}>
+            Sign out
+          </button>
+        </form>
+      </nav>
+    </SiteHeader>
 
     <main class:list={cn(container, "pb-16")}>
       {saveError && (

@@ -26,7 +26,7 @@ export default function NewPasswordForm({ serverError }: Props) {
   const missing = MIN_PASSWORD_LENGTH - password.length;
   const passwordHint =
     !errors.password && password.length > 0 && missing > 0 ? (
-      <p className="mt-1 text-xs text-blue-100/50">
+      <p className="mt-1 text-[15px]">
         {missing} more character{missing !== 1 ? "s" : ""} needed
       </p>
     ) : undefined;
