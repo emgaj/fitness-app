@@ -1,0 +1,61 @@
+src/components/SiteHeader.astro
+  s_0ef364abb8a246::t_deea88f8110d28 1-23
+src/components/auth/AuthCard.astro
+  s_0ef364abb8a246::t_8195f91fe4fd92 2-3,6-8,11-12,15,19-36
+src/components/auth/FormField.tsx
+  s_0ef364abb8a246::t_20d7d9c3467823 3,6-10,54,58-60,71,76-77
+src/components/auth/NewPasswordForm.tsx
+  s_0ef364abb8a246::t_7cf2d038b6e7e3 29
+src/components/auth/PasswordToggle.tsx
+  s_0ef364abb8a246::t_28af8da045a496 2-3,15-18
+src/components/auth/ServerError.tsx
+  s_0ef364abb8a246::t_e2e2f69297726b 11-12
+src/components/auth/SignUpForm.tsx
+  s_0ef364abb8a246::t_de36538b53e24f 59
+src/components/auth/SubmitButton.tsx
+  s_0ef364abb8a246::t_bd74399cc8869a 4-5,17,20
+src/layouts/Layout.astro
+  s_0ef364abb8a246::t_1cb61a87ea2458 5,14,25-27,30
+src/lib/styles.ts
+  s_0ef364abb8a246::t_dd24ec866544fb 20-22
+src/pages/auth/confirm-email.astro
+  s_0ef364abb8a246::t_82e75fd40520ae 2-3,22-29
+src/pages/auth/forgot-password.astro
+  s_0ef364abb8a246::t_d72c47a2e732fc 4,10,12-13
+src/pages/auth/new-password.astro
+  s_0ef364abb8a246::t_0c2b42443c9133 22
+src/pages/auth/password-changed.astro
+  s_0ef364abb8a246::t_4b09a7d3035f0f 3,7-9
+src/pages/auth/reset-link.astro
+  s_0ef364abb8a246::t_52fd6d4d61a755 5-6,17,21,23
+src/pages/auth/reset-sent.astro
+  s_0ef364abb8a246::t_e7bcde2c66dc96 3,9,13-14,17
+src/pages/auth/signin.astro
+  s_0ef364abb8a246::t_23db1e3e280d74 2,4,9-22
+src/pages/auth/signup.astro
+  s_0ef364abb8a246::t_bd4809bbfb8093 2,4,9-17
+src/pages/dashboard.astro
+  s_0ef364abb8a246::t_c12b195af122ba 2,29,33,35-43
+src/pages/index.astro
+  s_0ef364abb8a246::t_3c967df96236ad 4,30-33,35-39
+src/styles/global.css
+  s_0ef364abb8a246::t_dded9d6730502f 7-8,10-30
+context/changes/survey-and-account-pages-redesign/plan.md
+  s_0ef364abb8a246::t_4f32f527a71016 385-394,403,407-408,414-417,421-422
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a05961d7b178db9ee24ab0ae3abf13193ba09638",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
