@@ -468,4 +468,4 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 
 #### Manual
 
-- [ ] 4.4 The owner approves the push to main, and live sign-in and survey show the new look on a phone and a computer
+- [x] 4.4 The owner approves the push to main, and live sign-in and survey show the new look on a phone and a computer — daa103f
