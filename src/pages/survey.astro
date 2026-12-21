@@ -1,7 +1,9 @@
 ---
+import SiteHeader from "@/components/SiteHeader.astro";
 import SurveyForm, { type SurveyFormInitialAnswers } from "@/components/survey/SurveyForm";
 import Layout from "@/layouts/Layout.astro";
 import { listTrainers } from "@/lib/services/catalogue";
+import { otherButton } from "@/lib/styles";
 import type { Trainer } from "@/types";
 
 let error = Astro.url.searchParams.get("error");
@@ -52,13 +54,19 @@ if (!supabase) {
 ---
 
 <Layout title="Training survey">
-  <main class="bg-cosmic min-h-screen px-4 pt-10 pb-28 text-white">
-    <div class="mx-auto max-w-3xl">
-      <div class="mb-8 text-center">
-        <h1 class="bg-gradient-to-r from-blue-200 to-purple-200 bg-clip-text text-3xl font-bold text-transparent">
-          Tell HomeFit how you train
-        </h1>
-      </div>
+  <div class="min-h-screen overflow-x-clip bg-muted text-[17px] leading-[1.55]">
+    <SiteHeader>
+      <form method="POST" action="/api/auth/signout">
+        <button type="submit" class:list={otherButton}>
+          Sign out
+        </button>
+      </form>
+    </SiteHeader>
+
+    <main class="mx-auto w-full max-w-[800px] px-5 pt-8 pb-28">
+      <h1 class="mb-7 text-center font-display text-[clamp(28px,6vw,36px)] leading-[1.15] font-semibold text-balance">
+        Tell HomeFit how you train
+      </h1>
 
       <SurveyForm
         initialAnswers={initialAnswers}
@@ -67,6 +75,6 @@ if (!supabase) {
         serverError={error}
         client:load
       />
-    </div>
-  </main>
+    </main>
+  </div>
 </Layout>

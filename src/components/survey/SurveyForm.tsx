@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { WEEKDAY_LABELS } from "@/lib/copy";
+import { focusOutline } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 import {
   NO_PREFERENCE,
@@ -254,17 +255,17 @@ export default function SurveyForm({
       {savedTrainersUnknown ? <input type="hidden" name={SAVED_TRAINERS_UNKNOWN_FIELD} value="true" /> : null}
       <ServerError message={serverError} />
 
-      <div className="rounded-2xl border border-white/10 bg-white/10 p-4 text-white backdrop-blur-xl">
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <p className="text-sm font-medium text-blue-100">Required progress</p>
-          <p className="text-sm text-blue-100/70">
+      <div className="bg-secondary text-secondary-foreground rounded-[20px] p-4">
+        <div className="mb-2.5 flex items-center justify-between gap-4 text-[15px]">
+          <p className="font-bold">Required progress</p>
+          <p>
             {completedRequiredSections} of {REQUIRED_SECTION_COUNT} sections
           </p>
         </div>
         <Progress
           value={progressValue}
           aria-label="Required survey sections completed"
-          className="bg-white/15 [&_[data-slot=progress-indicator]]:bg-purple-300"
+          className="border-border bg-background [&_[data-slot=progress-indicator]]:bg-primary h-3 border-2"
         />
       </div>
 
@@ -504,7 +505,7 @@ export default function SurveyForm({
       </SurveySection>
 
       {errorCount > 0 ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
+        <p role="alert" className="text-destructive flex items-center gap-2 text-[15px] font-semibold">
           <CircleAlert className="size-4 shrink-0" />
           {errorCount === 1
             ? "One answer still needs fixing — we've scrolled you to it."
@@ -541,12 +542,12 @@ interface SurveySectionProps {
 
 function SurveySection({ title, description, children }: SurveySectionProps) {
   return (
-    <Card className="border-white/10 bg-white/10 text-white shadow-2xl backdrop-blur-xl">
-      <CardHeader>
-        <CardTitle className="text-xl text-white">{title}</CardTitle>
-        <CardDescription className="text-blue-100/70">{description}</CardDescription>
+    <Card className="border-secondary gap-5 rounded-[28px] border-2 p-6 shadow-none">
+      <CardHeader className="gap-0.5 px-0">
+        <CardTitle className="font-display text-[22px] leading-[1.15] font-semibold">{title}</CardTitle>
+        <CardDescription className="text-foreground text-[15px]">{description}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-8">{children}</CardContent>
+      <CardContent className="space-y-8 px-0">{children}</CardContent>
     </Card>
   );
 }
@@ -584,30 +585,50 @@ function QuestionShell({ id, question, error, disabledReason, note, children }: 
 
   return (
     <fieldset id={id} className="space-y-3" aria-invalid={Boolean(error)} aria-describedby={describedBy}>
-      <legend className="text-base font-semibold text-white">{question}</legend>
+      <legend className="text-foreground p-0 text-[17px] font-extrabold">{question}</legend>
       {note ? (
-        <p id={`${id}-note`} className="text-sm text-blue-100/60">
+        <p id={`${id}-note`} className="text-[15px]">
           {note}
         </p>
       ) : null}
       {disabledReason ? (
-        <p
-          id={`${id}-disabled`}
-          className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-blue-100/70"
-        >
+        <p id={`${id}-disabled`} className="bg-highlight rounded-[14px] px-3.5 py-2.5 text-[15px]">
           {disabledReason}
         </p>
       ) : null}
       {children}
       {error ? (
-        <p id={`${id}-error`} role="alert" className="flex items-center gap-1 text-sm text-red-300">
-          <CircleAlert className="size-3.5" />
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="text-destructive flex items-center gap-1.5 text-[15px] font-semibold"
+        >
+          <CircleAlert className="size-4 shrink-0" />
           {error}
         </p>
       ) : null}
     </fieldset>
   );
 }
+
+// An answer row on white with the form border. A checked row gets a navy border 3 px wide (2 px plus a 1 px inset ring)
+// as well as the control's raspberry dot or tick, so colour is never the only sign.
+const optionRow = cn(
+  "flex items-center gap-3 rounded-[14px] border-2 border-border bg-background px-3.5 py-3",
+  "has-data-[state=checked]:border-foreground has-data-[state=checked]:inset-ring-1 has-data-[state=checked]:inset-ring-foreground",
+);
+const optionLabel = "flex flex-1 items-center text-[17px] leading-[1.4] font-normal";
+const radioControl = cn(
+  focusOutline,
+  "size-5 border-2 border-border bg-background text-primary shadow-none data-[state=checked]:border-primary [&_svg]:size-2.5",
+);
+// In an invalid question the unchecked boxes get a red edge; a checked box keeps its raspberry one.
+const checkboxControl = cn(
+  focusOutline,
+  "size-5 rounded-[5px] border-2 border-border bg-background shadow-none",
+  "data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground",
+  "aria-invalid:data-[state=checked]:border-primary",
+);
 
 interface RadioOptionProps {
   id: string;
@@ -619,17 +640,12 @@ interface RadioOptionProps {
 
 function RadioOption({ id, value, label, disabled = false, soon = false }: RadioOptionProps) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-3",
-        disabled && "opacity-60",
-      )}
-    >
-      <RadioGroupItem id={id} value={value} disabled={disabled} className="border-white/40 text-purple-200" />
-      <Label htmlFor={id} className="flex flex-1 items-center justify-between gap-3 text-blue-50">
+    <div className={cn(optionRow, disabled && "opacity-60")}>
+      <RadioGroupItem id={id} value={value} disabled={disabled} className={radioControl} />
+      <Label htmlFor={id} className={cn(optionLabel, "justify-between gap-3")}>
         <span>{label}</span>
         {soon ? (
-          <span className="rounded-full border border-purple-300/30 bg-purple-500/20 px-2 py-0.5 text-xs text-purple-100">
+          <span className="border-foreground bg-highlight rounded-full border-[1.5px] px-[9px] py-px text-[13px] leading-[1.4] font-bold">
             soon
           </span>
         ) : null}
@@ -660,12 +676,7 @@ function CheckboxOption({
   error,
 }: CheckboxOptionProps) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-lg border border-white/10 bg-white/5 px-3 py-3",
-        disabled && "opacity-60",
-      )}
-    >
+    <div className={cn(optionRow, disabled && "opacity-60")}>
       <Checkbox
         id={id}
         name={name}
@@ -674,12 +685,12 @@ function CheckboxOption({
         disabled={disabled}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${name}-error` : undefined}
-        className="border-white/40 data-[state=checked]:border-purple-300 data-[state=checked]:bg-purple-400 data-[state=checked]:text-slate-950"
+        className={checkboxControl}
         onCheckedChange={(nextChecked) => {
           onCheckedChange(nextChecked === true);
         }}
       />
-      <Label htmlFor={id} className="flex-1 text-blue-50">
+      <Label htmlFor={id} className={optionLabel}>
         {label}
       </Label>
     </div>

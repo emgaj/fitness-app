@@ -392,6 +392,17 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
   - **Screenshots:** sign in, sign up, forgot password, reset sent, password changed, confirm email, and reset link (which redirects to forgot password when it has no token) were checked at 360 and 1280 px, with scrollWidth equal to the viewport. New password needs a recovery session, so the reset walk covers it in a browser, but it had no screenshot.
   - **Survey:** it shows the new form parts on its old glass background until Phase 3. This is expected.
 
+- Phase 3:
+  - **Contrast, measured in Chromium at 360 px:**
+    - checked radio border and dot on a white row: 5.37:1
+    - checked row border (navy) on a white card: 11.67:1
+    - unchecked control and row border: 3.20:1
+    - The section card's light-blue edge on pink is decorative, as on AuthCard.
+  - **Checked rows:** the 3 px border is a 2 px border plus a 1 px inset ring, so a row does not shift when it is checked.
+  - **Section titles:** they stay shadcn `CardTitle` divs, because the survey's structure must not change. They are styled like the mockup.
+  - **Screenshots:** empty, with errors, and partly filled, at 360 and 1280 px, with scrollWidth equal to the viewport. The saved state and the named groups are covered by `main-path.spec.ts` and smoke, both green.
+  - **Removed:** `@utility bg-cosmic` and the unused `LibBadge.astro`. The grep for old-look classes in `src/` is empty.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -411,30 +422,30 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 
 #### Automated
 
-- [x] 2.1 Lint, types and unit tests pass
-- [x] 2.2 Smoke passes against the production preview
-- [x] 2.3 All browser walks pass, and the password-reset walk fails when the header gains a form
-- [x] 2.4 Home and the dashboard render identical classes before and after the theme move
+- [x] 2.1 Lint, types and unit tests pass — a05961d
+- [x] 2.2 Smoke passes against the production preview — a05961d
+- [x] 2.3 All browser walks pass, and the password-reset walk fails when the header gains a form — a05961d
+- [x] 2.4 Home and the dashboard render identical classes before and after the theme move — a05961d
 
 #### Manual
 
-- [x] 2.5 At 360 and 1280 px each account page matches the approved mockup, with no sideways scroll
-- [x] 2.6 Keyboard reaches every link, field, toggle and button with a visible navy outline
+- [x] 2.5 At 360 and 1280 px each account page matches the approved mockup, with no sideways scroll — a05961d
+- [x] 2.6 Keyboard reaches every link, field, toggle and button with a visible navy outline — a05961d
 
 ### Phase 3: Survey
 
 #### Automated
 
-- [ ] 3.1 Lint, types and unit tests pass
-- [ ] 3.2 Smoke passes, including reading the saved survey back
-- [ ] 3.3 All browser walks pass
-- [ ] 3.4 The grep for old-look classes is empty
+- [x] 3.1 Lint, types and unit tests pass
+- [x] 3.2 Smoke passes, including reading the saved survey back
+- [x] 3.3 All browser walks pass
+- [x] 3.4 The grep for old-look classes is empty
 
 #### Manual
 
-- [ ] 3.5 At 360 and 1280 px the survey matches the approved mockup in each state, with no sideways scroll
-- [ ] 3.6 Every question is a named group, every option is reachable and announces its state, and focus is visible
-- [ ] 3.7 Checked marks and borders measure at least 3:1
+- [x] 3.5 At 360 and 1280 px the survey matches the approved mockup in each state, with no sideways scroll
+- [x] 3.6 Every question is a named group, every option is reachable and announces its state, and focus is visible
+- [x] 3.7 Checked marks and borders measure at least 3:1
 
 ### Phase 4: Phone walk, docs and release
 
