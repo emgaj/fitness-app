@@ -1,0 +1,27 @@
+AGENTS.md
+  s_0ef364abb8a246::t_dedf5df6f23aaf 67,72
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_806e1ae558be18 149
+context/foundation/test-plan.md
+  s_0ef364abb8a246::t_2b522d10e609d7 51,66,603-605
+tests/e2e/account-phone.spec.ts
+  s_0ef364abb8a246::t_5cc2a3df90f65c 1-89
+context/changes/survey-and-account-pages-redesign/plan.md
+  s_0ef364abb8a246::t_2c61e1bc4d1555 406-411,445-448,452-454,460-461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "daa103fb75939561c4171c7f4d0903bd5a6eb282",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
