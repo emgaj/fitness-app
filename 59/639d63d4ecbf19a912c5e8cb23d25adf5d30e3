@@ -1,0 +1,23 @@
+context/changes/clickable-week-calendar/copy.md
+  s_0ef364abb8a246::t_bda0e87d6bcdac 1-48
+context/changes/clickable-week-calendar/mockups/calendar.html
+  s_0ef364abb8a246::t_20e771aad769fe 1-284
+context/changes/clickable-week-calendar/plan.md
+  s_0ef364abb8a246::t_3969e74bb8c577 283-291,299-302,306,312,316-317
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "59639d63d4ecbf19a912c5e8cb23d25adf5d30e3",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
