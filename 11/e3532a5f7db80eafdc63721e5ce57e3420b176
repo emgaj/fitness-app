@@ -1,0 +1,47 @@
+AGENTS.md
+  s_0ef364abb8a246::t_c3c28de4e45ae8 71
+context/changes/clickable-week-calendar/change.md
+  s_0ef364abb8a246::t_bebe73c7c54ef9 1-12
+context/changes/clickable-week-calendar/plan-brief.md
+  s_0ef364abb8a246::t_e2c85b71610f92 1-46
+context/changes/clickable-week-calendar/plan.md
+  s_0ef364abb8a246::t_556b9d0cac8e00 1-336
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_56709dce9f5832 49-56,153
+scripts/smoke.mjs
+  s_0ef364abb8a246::t_70023a8ae0b279 91-96,392
+src/components/today/OwnWorkout.astro
+  s_0ef364abb8a246::t_699ddf3b15936a 6,36,91,106
+src/components/today/PathCard.astro
+  s_0ef364abb8a246::t_dc770bb79a58e6 3,39
+src/components/today/PreviousSession.astro
+  s_0ef364abb8a246::t_d6aa4ed422893f 4,16,18
+src/components/today/TodayPlan.astro
+  s_0ef364abb8a246::t_0167412ad01b23 13,39,41,70
+src/components/today/VideoCard.astro
+  s_0ef364abb8a246::t_70d177f32dfe92 2,31
+src/lib/styles.ts
+  s_0ef364abb8a246::t_73c7030b96eb65 1-19
+src/pages/dashboard.astro
+  s_0ef364abb8a246::t_0b49ec89277268 5,25,38
+src/pages/index.astro
+  s_0ef364abb8a246::t_e82fa3a8e88a50 6,12
+tests/e2e/dashboard-phone.spec.ts
+  s_0ef364abb8a246::t_ca905de94f37a7 6-8,88-108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "11e3532a5f7db80eafdc63721e5ce57e3420b176",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
