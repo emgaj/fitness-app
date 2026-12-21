@@ -1,0 +1,35 @@
+context/changes/clickable-week-calendar/plan.md
+  s_0ef364abb8a246::t_b3f91f29348b99 335-338,342-345,351-352
+context/foundation/test-plan.md
+  s_0ef364abb8a246::t_230fd76d9587ef 50,54-64,604-606
+tests/e2e/dashboard-calendar.spec.ts
+  s_514426541ca312::t_98cdd2492b736b 1-118
+AGENTS.md
+  s_514426541ca312::t_b83b1aaeca6ac4 61
+context/foundation/roadmap.md
+  s_514426541ca312::t_43b737f934acd2 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "13632d4b326ed39876b86eed1f5b8e73122432b5",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    },
+    "s_514426541ca312": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a6de48f4a3c963a56",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
