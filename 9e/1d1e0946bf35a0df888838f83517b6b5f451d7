@@ -1,0 +1,21 @@
+context/archive/2026-12-21-clickable-week-calendar/change.md
+  s_0ef364abb8a246::t_96d5a2df9594e2 4,7
+context/foundation/roadmap.md
+  s_0ef364abb8a246::t_0964b44760b4fa 49-56,153,217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9e1d1e0946bf35a0df888838f83517b6b5f451d7",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
