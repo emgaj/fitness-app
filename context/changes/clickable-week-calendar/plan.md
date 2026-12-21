@@ -301,7 +301,7 @@ The owner asked to plan without approvals. Each choice below is the recommended 
     - At 360, 768 and 1280 px, in five states (default, yesterday, 2 days back, a future day, a bogus `?day`), nothing scrolls sideways or is cut off.
     - Keyboard: Tab reaches each day link, which shows a navy outline. Enter on yesterday's link lands focus on the h3 "Sunday, last week", and the next Tab goes to the Cardio radio.
     - `aria-current` is "date" on today and "true" on the selected day. The link names read "Sun, last week … Selected".
-- Phase 4, release (2026-12-21): the owner approved the push. `13632d4` went to `main` after CI `ci` and `smoke` passed, and production served the new build (`Layout.D9CXNmNp.css`) about 150 s later. The signed-out checks pass: `/` gives 200, and `/dashboard` and `/dashboard?day=…` redirect to sign-in. The live logging check on a phone and a computer was skipped at the owner's request, because the browser pane's production sign-in had expired. So 4.4 stays open.
+- Phase 4, release (2026-12-21): the owner approved the push. `13632d4` went to `main` after CI `ci` and `smoke` passed, and production served the new build (`Layout.D9CXNmNp.css`) about 150 s later. The signed-out checks pass: `/` gives 200, and `/dashboard` and `/dashboard?day=…` redirect to sign-in. The live logging check on a phone and a computer was skipped at the owner's request, because the browser pane's production sign-in had expired. Later the same day the owner ran the live check themselves and reported it fine, so 4.4 is done.
 
 ## Progress
 
@@ -355,4 +355,4 @@ The owner asked to plan without approvals. Each choice below is the recommended 
 
 #### Manual
 
-- [ ] 4.4 The owner approves the push to main, and the live calendar logs a workout for yesterday on a phone and a computer
+- [x] 4.4 The owner approves the push to main, and the live calendar logs a workout for yesterday on a phone and a computer — 13632d4
