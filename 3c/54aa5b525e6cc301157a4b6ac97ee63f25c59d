@@ -1,0 +1,33 @@
+context/changes/clickable-week-calendar/change.md
+  s_0ef364abb8a246::t_728b23b2be2149 4
+context/changes/clickable-week-calendar/follow-ups/review-fixes.md
+  s_0ef364abb8a246::t_7dec4ec4b8d2e1 1-5
+context/changes/clickable-week-calendar/plan.md
+  s_0ef364abb8a246::t_c1662f11170450 296
+context/changes/clickable-week-calendar/reviews/impl-review.md
+  s_0ef364abb8a246::t_ea3fc4c3b5b783 1-115
+scripts/smoke.mjs
+  s_0ef364abb8a246::t_696d17c9bc74a6 365-367,370,373,376,379,424-430,455
+src/components/today/DayLink.astro
+  s_0ef364abb8a246::t_9671938ab9f9c6 30-31,44
+src/components/today/TodayPlan.astro
+  s_0ef364abb8a246::t_c416ba6b540ca7 23-24
+tests/e2e/dashboard-calendar.spec.ts
+  s_0ef364abb8a246::t_8026bbec9086b4 89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3c54aa5b525e6cc301157a4b6ac97ee63f25c59d",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
