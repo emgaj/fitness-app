@@ -403,6 +403,12 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
   - **Screenshots:** empty, with errors, and partly filled, at 360 and 1280 px, with scrollWidth equal to the viewport. The saved state and the named groups are covered by `main-path.spec.ts` and smoke, both green.
   - **Removed:** `@utility bg-cosmic` and the unused `LibBadge.astro`. The grep for old-look classes in `src/` is empty.
 
+- Phase 4:
+  - **First break check:** `account-phone.spec.ts` first checked only headings, links, buttons, fields, radios and checkboxes. With the survey cards widened to 420 px it stayed green, because the cards' titles are divs and the radio and checkbox circles sit at the left. The walk now also checks every question group (`role=group`), and with the same break it fails on "What are you training for?". It passes twice in a row with the break removed.
+  - **Scroll:** ticking scrolls the page, so the walk goes back to the top before its second "fits" check.
+  - **Test plan:** it gained risk #10 (phone layout of sign-in and the survey) and the updated known gap.
+  - **Roadmap:** S-09's stale "form stays folded for today" line was corrected.
+
 ## Progress
 
 > Convention: `- [ ]` pending, `- [x]` done. Append ` — <commit sha>` when a step lands. Do not rename step titles. See `references/progress-format.md`.
@@ -436,23 +442,23 @@ All seven were chosen by the owner on 2026-12-21, each as the recommended option
 
 #### Automated
 
-- [x] 3.1 Lint, types and unit tests pass
-- [x] 3.2 Smoke passes, including reading the saved survey back
-- [x] 3.3 All browser walks pass
-- [x] 3.4 The grep for old-look classes is empty
+- [x] 3.1 Lint, types and unit tests pass — 1a249a3
+- [x] 3.2 Smoke passes, including reading the saved survey back — 1a249a3
+- [x] 3.3 All browser walks pass — 1a249a3
+- [x] 3.4 The grep for old-look classes is empty — 1a249a3
 
 #### Manual
 
-- [x] 3.5 At 360 and 1280 px the survey matches the approved mockup in each state, with no sideways scroll
-- [x] 3.6 Every question is a named group, every option is reachable and announces its state, and focus is visible
-- [x] 3.7 Checked marks and borders measure at least 3:1
+- [x] 3.5 At 360 and 1280 px the survey matches the approved mockup in each state, with no sideways scroll — 1a249a3
+- [x] 3.6 Every question is a named group, every option is reachable and announces its state, and focus is visible — 1a249a3
+- [x] 3.7 Checked marks and borders measure at least 3:1 — 1a249a3
 
 ### Phase 4: Phone walk, docs and release
 
 #### Automated
 
-- [ ] 4.1 The phone walk passes twice in a row, and fails when the survey card is wider than the screen
-- [ ] 4.2 All walks and the release build pass
+- [x] 4.1 The phone walk passes twice in a row, and fails when the survey card is wider than the screen
+- [x] 4.2 All walks and the release build pass
 - [ ] 4.3 CI jobs ci and smoke pass for the pushed commit
 
 #### Manual

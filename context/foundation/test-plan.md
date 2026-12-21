@@ -48,6 +48,7 @@ research's job, see §1 principle #3).
 | 7   | A person who forgot their password cannot get back in, or the session from the emailed link stays visible in the address bar              | High   | Medium     | the owner was locked out of production on 2026-12-20 (password-reset change); its known gap that the link's script was checked only by hand; roadmap S-10 will change these pages |
 | 8   | On a phone, today's answer is pushed below other content or the page scrolls sideways                                                     | Medium | Medium     | roadmap S-08; the dashboard redesign (dashboard-redesign)                                                                                                                         |
 | 9   | A click logs to the wrong day, or a day can't be reached on a phone or by keyboard                                                        | High   | Medium     | roadmap S-09; the clickable week calendar (clickable-week-calendar), which replaced the day dropdown; a Monday's yesterday is in last week                                        |
+| 10  | On a phone, sign-in or the survey is cut off, scrolls sideways or cannot be filled in                                                     | Medium | Medium     | roadmap S-10; the survey and account pages redesign (survey-and-account-pages-redesign)                                                                                           |
 
 ### Risk Response Guidance
 
@@ -62,6 +63,7 @@ research's job, see §1 principle #3).
 | #7   | The emailed link leads to a new password that signs in, nothing of the session stays in the address, and a used link is explained                                                                                                                                                                                                             | A passing HTTP test means the link works in a browser  | What the link carries, what reads it, and which step only a browser performs                                              | e2e, with endpoint tests for the failures | Posting the session by hand, which skips the script being tested   |
 | #8   | At phone width, today's answer is the first content after the header, on the first screen, and nothing is wider than the screen                                                                                                                                                                                                               | Fine on a computer means fine on a phone               | Which content comes before today's answer; which elements can be wider than a phone                                       | e2e at phone width                        | Screenshot snapshots, which break on every change of look          |
 | #9   | Each day link selects its own date, in the person's zone and on Mondays too, the form logs to that day, and every shown day can be reached at phone width. Tests: the `selectedDate` and `calendarDates` unit tests (`session-confirmation.test.ts`), smoke's day-link date check, `dashboard-calendar.spec.ts` and `dashboard-phone.spec.ts` | A link that opens the right form logs to the right day | Which dates the calendar shows; how `?day=` is checked; the local-day and week boundaries                                 | unit + smoke + e2e at phone width         | Checking only the link's address, not where the workout was stored |
+| #10  | At phone width, sign-in and the survey show their heading on the first screen, every heading, field, choice, question and button ends inside the screen, and the survey saves as ticked. Tests: `account-phone.spec.ts`                                                                                                                       | Fine on a computer means fine on a phone               | Which elements can be wider than a phone; the survey's rows and question groups                                           | e2e at phone width                        | Screenshot snapshots, which break on every change of look          |
 
 ## 3. Phased Rollout
 
@@ -598,8 +600,9 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   them. The whole job took 151 seconds, against 120 in the last run before (one run each).
 - A branch with a deliberately failing walk turned `smoke` red, so `main` would refuse such a commit.
 - Known gaps:
-  - Chromium only. `dashboard-phone.spec.ts` (2026-12-21, `dashboard-redesign`) checks the dashboard at 360 px;
-    every other page is walked on a desktop screen only.
+  - Chromium only. `dashboard-phone.spec.ts` (2026-12-21, `dashboard-redesign`) checks the dashboard at 360 px, and
+    `account-phone.spec.ts` (2026-12-21, `survey-and-account-pages-redesign`) sign-in and the survey; the other
+    account pages are walked on a desktop screen only.
   - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
   - Unplanned days and session answers have no walk. `smoke` covers them without a browser. Own workouts have one,
     `dashboard-calendar.spec.ts` (2026-12-21, `clickable-week-calendar`): yesterday is clicked, logged and seen Done at

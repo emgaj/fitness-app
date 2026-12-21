@@ -64,14 +64,13 @@ Auth POST endpoints read `formData()`, then redirect: failures to `/auth/<page>?
 
 ## Visual style
 
-HomeFit's look is opt-in until S-10. A page opts in with `<Layout homefit>` (`@src/layouts/Layout.astro`), which puts `theme-homefit` on `<body>`; that class in `@src/styles/global.css` redefines the shadcn variables and adds `--highlight`. The dashboard (`@src/pages/dashboard.astro`) is opted in, with today's answer first. `:root` and `.dark` keep the old look for the survey and account pages.
+Every page has HomeFit's look. Its values live in `:root` in `@src/styles/global.css`, including `--highlight`; there is no dark mode. Pages share `@src/components/SiteHeader.astro` (the light-blue band with the brand link; a page slots its own links or a Sign out form into it), and the account pages render through `@src/components/auth/AuthCard.astro` (a white card with the kettlebell). The reset-link page's script uses the page's first `<form>`, so the account pages' header never holds one.
 
 - Use the theme's names (`bg-primary`, `text-muted-foreground`, `bg-highlight`, `font-display` for headings, `font-body` for text). Never type in a colour; hex values are allowed only inside the drawings.
 - Drawings live in `src/components/illustrations/`: `Dumbbell.astro` is strength, `SkippingRope.astro` cardio, `Moon.astro` rest, and `Kettlebell.astro` is HomeFit's character (`@public/favicon.svg` is the same drawing, so change both together). They are `aria-hidden` and sized by `class`, so always put the word beside a strength, cardio or rest drawing.
 - Two colour limits: never primary (raspberry) text on accent (pink), and form fields only on white, because their border fails contrast on light blue.
-- Buttons are links or buttons styled with `buttonVariants` from `@src/components/ui/button.tsx`. Its own focus ring is faint on the pastel backgrounds, and its `outline-none` blocks an outline, so add `focusRing` from `@src/lib/styles.ts` (with `mainButton` and `otherButton`), including `focus-visible:outline-solid`, for the navy outline.
+- Buttons are links or buttons styled with `buttonVariants` from `@src/components/ui/button.tsx`. Its own focus ring is faint on the pastel backgrounds, and its `outline-none` blocks an outline, so add `focusRing` from `@src/lib/styles.ts` (with `mainButton` and `otherButton`), including `focus-visible:outline-solid`, for the navy outline. A link inside text on white uses `textLink`.
 - Motion is short: it plays on opening or on pointing and tapping, never constantly, ends within five seconds, animates only `transform`, and stops under `prefers-reduced-motion: reduce`.
-- S-10 moves the theme to `:root` and deletes `bg-cosmic`.
 
 ## Cloudflare Workers
 
