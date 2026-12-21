@@ -359,30 +359,30 @@ None: no schema or data change. Rollback is `wrangler rollback`.
 
 #### Automated
 
-- [x] 1.1 The mockup uses no colour outside the theme's values and the drawings' own hex
+- [x] 1.1 The mockup uses no colour outside the theme's values and the drawings' own hex — 36c8488
 
 #### Manual
 
-- [x] 1.2 The owner approves the mockup, or the changes made to it, at 360 px and 1280 px
-- [x] 1.3 The owner approves the wording list
+- [x] 1.2 The owner approves the mockup, or the changes made to it, at 360 px and 1280 px — 36c8488
+- [x] 1.3 The owner approves the wording list — 36c8488
 
 ### Phase 2: The dashboard in the new look
 
 #### Automated
 
-- [ ] 2.1 Lint passes
-- [ ] 2.2 Types check
-- [ ] 2.3 Unit tests pass with no file in src/lib/services/ or src/pages/api/ changed
-- [ ] 2.4 Browser walks pass
-- [ ] 2.5 Smoke passes against the production preview
-- [ ] 2.6 No typed-in palette colour is left on the dashboard
-- [ ] 2.7 Release build passes
+- [x] 2.1 Lint passes
+- [x] 2.2 Types check
+- [x] 2.3 Unit tests pass with no file in src/lib/services/ or src/pages/api/ changed
+- [x] 2.4 Browser walks pass
+- [x] 2.5 Smoke passes against the production preview
+- [x] 2.6 No typed-in palette colour is left on the dashboard
+- [x] 2.7 Release build passes
 
 #### Manual
 
-- [ ] 2.8 At 360, 768 and 1280 px the page matches the approved mockup in every listed state
-- [ ] 2.9 Keyboard: Tab reaches every control in DOM order with a visible navy outline
-- [ ] 2.10 Every visible string matches the approved wording list
+- [x] 2.8 At 360, 768 and 1280 px the page matches the approved mockup in every listed state
+- [x] 2.9 Keyboard: Tab reaches every control in DOM order with a visible navy outline
+- [x] 2.10 Every visible string matches the approved wording list
 
 ### Phase 3: Phone walk, docs and release
 

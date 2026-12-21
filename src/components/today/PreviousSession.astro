@@ -1,4 +1,5 @@
 ---
+import { buttonVariants } from "@/components/ui/button";
 import { slotLine, WEEKDAY_NAMES } from "@/lib/copy";
 import { cn } from "@/lib/utils";
 import type { PastSessions } from "@/types";
@@ -11,30 +12,34 @@ interface Props {
 const { past } = Astro.props;
 const previous = past.kind === "loaded" ? past.previous : null;
 
+// The home page's buttons and focus ring (src/pages/index.astro): the button's own ring is faint on the pastel
+// backgrounds.
+const focusRing =
+  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
 const buttonClass = (highlighted: boolean) =>
-  cn(
-    "rounded-lg border px-4 py-2 text-sm text-white transition-colors",
-    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
-    highlighted
-      ? "border-purple-300/40 bg-purple-500/30 hover:bg-purple-500/45"
-      : "border-white/20 bg-white/10 hover:bg-white/20",
-  );
+  highlighted
+    ? cn(buttonVariants(), focusRing, "h-10 px-4 text-[15px] font-bold")
+    : cn(
+        buttonVariants({ variant: "outline" }),
+        focusRing,
+        "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
+      );
 ---
 
 {past.kind === "unavailable" && (
-  <p role="alert" class="mt-6 text-left text-sm text-red-200">
+  <p role="alert" class="mt-7 font-bold text-destructive">
     We couldn't load your past sessions. Refresh the page to try again.
   </p>
 )}
 {previous && (
-  <section class="mt-6 rounded-xl border border-white/10 bg-white/5 p-5 text-left">
-    <h2 class="text-lg font-semibold text-white">
+  <section class="mt-7 rounded-3xl bg-secondary px-5 py-[18px] text-secondary-foreground">
+    <h2 class="font-display text-xl leading-tight font-semibold">
       {previous.happened === null
         ? `Did you do ${WEEKDAY_NAMES[previous.weekday]}'s session?`
         : `${WEEKDAY_NAMES[previous.weekday]}'s session: ${previous.happened ? "done" : "not done"}`}
     </h2>
-    {previous.happened === null && <p class="mt-1 text-sm text-blue-100/80">{slotLine(previous.slot)}</p>}
-    <form method="POST" action="/api/session-confirmation" class="mt-4 flex flex-wrap gap-3">
+    {previous.happened === null && <p class="mt-0.5 text-[15px]">{slotLine(previous.slot)}</p>}
+    <form method="POST" action="/api/session-confirmation" class="mt-3 flex flex-wrap gap-2.5">
       <input type="hidden" name="local_date" value={previous.date} />
       {previous.happened === null ? (
         <>

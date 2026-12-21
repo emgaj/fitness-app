@@ -1,10 +1,15 @@
 ---
+import Dumbbell from "@/components/illustrations/Dumbbell.astro";
+import Moon from "@/components/illustrations/Moon.astro";
+import SkippingRope from "@/components/illustrations/SkippingRope.astro";
 import DayPaths from "@/components/today/DayPaths.astro";
 import OwnWorkout from "@/components/today/OwnWorkout.astro";
 import PreviousSession from "@/components/today/PreviousSession.astro";
 import VideoCard from "@/components/today/VideoCard.astro";
 import WeekStrip from "@/components/today/WeekStrip.astro";
+import { buttonVariants } from "@/components/ui/button";
 import { choiceLine, movedAway, nextUp, REST_REASONS, slotLine, UNDO_CHOICE_BUTTON } from "@/lib/copy";
+import { slotToCatalogue } from "@/lib/services/coaching-week";
 import { weekdayOf } from "@/lib/services/local-date";
 import { cn } from "@/lib/utils";
 import type { TodayResult } from "@/types";
@@ -14,24 +19,45 @@ interface Props {
 }
 
 const { today } = Astro.props;
-const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
+
+// A training day and a logged day show their type's drawing, both kinds of rest the moon. The word stands beside it:
+// the slot line, or the card's heading.
+const todayType = today.kind === "training_day" || today.kind === "logged" ? slotToCatalogue(today.slot).type : null;
+const drawing = "h-14 w-[76px] flex-none";
+
+// The home page's focus ring (src/pages/index.astro): the button's own ring is faint on the pastel backgrounds.
+const focusRing =
+  "rounded-full focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
+const noteClass = "mt-0.5 text-[15px]";
+const labelClass = "mt-[26px] mb-2.5 font-display text-[15px] font-extrabold";
+const cardClass = "mt-[18px] rounded-[28px] px-6 py-[22px]";
+const cardHeading = "font-display text-2xl leading-tight font-semibold";
 ---
 
-<PreviousSession past={today.past} />
-<section class="mt-6 text-left">
-  <h2 class="text-2xl font-bold text-white">Today</h2>
+<section class="pt-7">
+  <div class="flex items-center gap-4">
+    {todayType === "strength" && <Dumbbell class:list={drawing} />}
+    {todayType === "cardio" && <SkippingRope class:list={drawing} />}
+    {todayType === null && <Moon class:list={drawing} />}
+    {/* smoke.mjs reads today's slot line as the <p> right after this heading. */}
+    <div>
+      <h2 class="font-display text-[34px] leading-tight font-semibold">Today</h2>
+      {today.kind === "training_day" && <p class="text-[19px] font-bold">{slotLine(today.slot)}</p>}
+      {today.kind === "training_day" && today.choice && <p class:list={noteClass}>{choiceLine(today.choice)}</p>}
+      {today.kind === "training_day" && today.adjusted && (
+        <p class:list={noteClass}>Adjusted to your recent sessions.</p>
+      )}
+    </div>
+  </div>
   {today.kind === "training_day" && (
     <>
-      <p class="mt-1 text-blue-100/80">{slotLine(today.slot)}</p>
-      {today.choice && <p class="mt-1 text-sm text-blue-100/80">{choiceLine(today.choice)}</p>}
-      {today.adjusted && <p class="mt-1 text-sm text-blue-100/80">Adjusted to your recent sessions.</p>}
-      <div class="mt-4">
+      <div class="mt-[18px]">
         <VideoCard video={today.pick} highlighted />
       </div>
       {today.alternatives.length > 0 && (
-        <div class="mt-6">
-          <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">Or try one of these</h3>
-          <ul class="flex flex-col gap-3">
+        <div>
+          <h3 class:list={labelClass}>Or try one of these</h3>
+          <ul class="flex flex-col gap-2.5">
             {today.alternatives.map((video) => (
               <li>
                 <VideoCard video={video} />
@@ -47,8 +73,9 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
           <button
             type="submit"
             class:list={cn(
-              "rounded-lg border border-white/20 bg-white/10 px-4 py-2 text-sm text-white transition-colors hover:bg-white/20",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+              buttonVariants({ variant: "outline" }),
+              focusRing,
+              "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
             )}
           >
             {UNDO_CHOICE_BUTTON}
@@ -59,12 +86,12 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
   )}
   {today.kind === "advised_rest" && (
     <>
-      <div class:list={cardClass}>
-        <h3 class="text-lg font-semibold text-white">Rest day</h3>
-        <p class="mt-1 text-sm text-blue-100/80">{REST_REASONS[today.reason]}</p>
+      <div class:list={cn(cardClass, "bg-muted text-muted-foreground")}>
+        <h3 class:list={cardHeading}>Rest day</h3>
+        <p class="mt-1.5">{REST_REASONS[today.reason]}</p>
       </div>
-      <p class="mt-6 mb-3 text-sm text-blue-100/80">If you still want to move, try something light:</p>
-      <ul class="flex flex-col gap-3">
+      <p class:list={labelClass}>If you still want to move, try something light:</p>
+      <ul class="flex flex-col gap-2.5">
         {today.videos.map((video) => (
           <li>
             <VideoCard video={video} />
@@ -74,17 +101,17 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
     </>
   )}
   {today.kind === "logged" && (
-    <div class:list={cardClass}>
-      <h3 class="text-lg font-semibold text-white">Done for today</h3>
-      <p class="mt-1 text-sm text-blue-100/80">{`You logged: ${slotLine(today.slot)}.`}</p>
-      {today.next && <p class="mt-1 text-sm text-blue-100/80">{nextUp(today.next)}</p>}
+    <div class:list={cn(cardClass, "bg-highlight text-foreground")}>
+      <h3 class:list={cardHeading}>Done for today</h3>
+      <p class="mt-1.5">{`You logged: ${slotLine(today.slot)}.`}</p>
+      {today.next && <p class="mt-1.5">{nextUp(today.next)}</p>}
     </div>
   )}
   {today.kind === "rest_day" && (
     <>
-      <div class:list={cardClass}>
-        <h3 class="text-lg font-semibold text-white">Rest day</h3>
-        <p class="mt-1 text-sm text-blue-100/80">
+      <div class:list={cn(cardClass, "bg-muted text-muted-foreground")}>
+        <h3 class:list={cardHeading}>Rest day</h3>
+        <p class="mt-1.5">
           {today.movedTo ? movedAway(today.movedTo) : "Today isn't one of your training days."}
           {today.next && ` ${nextUp(today.next)}`}
         </p>
@@ -92,6 +119,7 @@ const cardClass = "mt-4 rounded-xl border border-white/10 bg-white/5 p-5";
       {today.paths && <DayPaths date={today.date} paths={today.paths} />}
     </>
   )}
-  <OwnWorkout today={today.date} past={today.past} />
-  {today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
 </section>
+<PreviousSession past={today.past} />
+{today.week && <WeekStrip week={today.week} today={weekdayOf(today.date)} past={today.past} />}
+<OwnWorkout today={today.date} past={today.past} />

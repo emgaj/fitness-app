@@ -1,4 +1,5 @@
 ---
+import { buttonVariants } from "@/components/ui/button";
 import { Constants } from "@/db/database.types";
 import { INTENSITY_LABELS, slotLine, TYPE_LABELS, WEEKDAY_NAMES } from "@/lib/copy";
 import { shiftDate, weekdayOf } from "@/lib/services/local-date";
@@ -32,13 +33,29 @@ const groups = [
   },
 ];
 
-const focusClass = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-const labelClass = "text-sm font-semibold text-white";
+// The home page's focus outline (src/pages/index.astro), in each control's own shape: the button's own ring is faint
+// on the pastel backgrounds.
+const focusOutline =
+  "focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring focus-visible:outline-solid";
+const focusRing = cn("rounded-full", focusOutline);
+const labelClass = "text-[15px] font-extrabold";
 ---
 
-<section class="mt-8 rounded-xl border border-white/10 bg-white/5 p-5">
-  <h3 class="text-lg font-semibold text-white">Log your own workout</h3>
-  <form method="POST" action="/api/own-workout" class="mt-4 flex flex-col gap-4">
+{/* Folded by default and opened without a script: a native <details>. */}
+<details class="group mt-7 rounded-3xl border-2 border-secondary bg-card text-card-foreground">
+  <summary
+    class:list={cn(
+      "flex cursor-pointer list-none items-center justify-between gap-4 rounded-[22px] px-5 py-4 font-display text-xl leading-tight font-semibold [&::-webkit-details-marker]:hidden",
+      focusOutline,
+    )}
+  >
+    Log your own workout
+    <span aria-hidden="true" class="text-[26px] leading-none">
+      <span class="group-open:hidden">+</span>
+      <span class="hidden group-open:inline">–</span>
+    </span>
+  </summary>
+  <form method="POST" action="/api/own-workout" class="flex flex-col gap-4 px-5 pb-5">
     <input type="hidden" name="action" value="save" />
     <div>
       <label for="own-workout-day" class:list={labelClass}>
@@ -48,8 +65,8 @@ const labelClass = "text-sm font-semibold text-white";
         id="own-workout-day"
         name="local_date"
         class:list={cn(
-          "mt-2 block w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-sm text-white sm:w-56",
-          focusClass,
+          "mt-1.5 block min-h-11 w-full max-w-60 rounded-xl border-2 border-input bg-card px-3 text-foreground",
+          focusOutline,
         )}
       >
         {days.map(({ date, label }) => (
@@ -60,36 +77,32 @@ const labelClass = "text-sm font-semibold text-white";
     {groups.map(({ name, legend, options }) => (
       <fieldset>
         <legend class:list={labelClass}>{legend}</legend>
-        <div class="mt-2 flex flex-wrap gap-2">
+        <div class="mt-1.5 flex flex-wrap gap-2">
           {options.map(({ value, label }) => (
-            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-sm text-white transition-colors hover:bg-white/20 has-checked:border-purple-300/60 has-checked:bg-purple-500/30">
-              <input type="radio" name={name} value={value} required class:list={cn("accent-purple-400", focusClass)} />
+            <label class="flex cursor-pointer items-center gap-2 rounded-full border-2 border-input px-3.5 py-1.5 text-[15px] has-checked:border-primary has-checked:bg-accent has-checked:text-accent-foreground">
+              <input type="radio" name={name} value={value} required class:list={cn("accent-primary", focusRing)} />
               {label}
             </label>
           ))}
         </div>
       </fieldset>
     ))}
-    <p class="text-sm text-blue-100/80">
+    <p class="text-[15px]">
       One workout per day. Logging a day again replaces it, and it counts instead of that day's proposed session.
       Already trained today? Log that first, because adding an earlier day can change today's session.
     </p>
-    <button
-      type="submit"
-      class:list={cn(
-        "self-start rounded-lg border border-purple-300/40 bg-purple-500/30 px-4 py-2 text-sm text-white transition-colors hover:bg-purple-500/45",
-        focusClass,
-      )}
-    >
-      Save workout
-    </button>
+    <div>
+      <button type="submit" class:list={cn(buttonVariants(), focusRing, "h-11 px-5 text-base font-bold")}>
+        Save workout
+      </button>
+    </div>
   </form>
   {entries.length > 0 && (
-    <div class="mt-6 border-t border-white/10 pt-4">
-      <h4 class:list={labelClass}>Your logged workouts</h4>
-      <ul class="mt-2 flex flex-col gap-2">
+    <div class="mx-5 border-t-2 border-secondary pt-3.5 pb-5">
+      <h3 class="font-display text-[17px] leading-tight font-semibold">Your logged workouts</h3>
+      <ul class="mt-1 flex flex-col gap-2">
         {entries.map(({ date, weekday, slot }) => (
-          <li class="flex items-center justify-between gap-3 text-sm text-blue-100/80">
+          <li class="flex items-center justify-between gap-3 text-[15px]">
             <span>{`${WEEKDAY_NAMES[weekday]}: ${slotLine(slot)}`}</span>
             <form method="POST" action="/api/own-workout">
               <input type="hidden" name="action" value="remove" />
@@ -98,8 +111,9 @@ const labelClass = "text-sm font-semibold text-white";
                 type="submit"
                 aria-label={`Remove ${WEEKDAY_NAMES[weekday]}'s workout`}
                 class:list={cn(
-                  "rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:bg-white/20",
-                  focusClass,
+                  buttonVariants({ variant: "outline" }),
+                  focusRing,
+                  "h-10 border-2 border-foreground bg-transparent px-4 text-[15px] font-bold shadow-none hover:bg-background/60",
                 )}
               >
                 Remove
@@ -110,4 +124,4 @@ const labelClass = "text-sm font-semibold text-white";
       </ul>
     </div>
   )}
-</section>
+</details>

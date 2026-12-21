@@ -85,9 +85,16 @@ async function dashboard() {
 // page's only new-tab links, listed in order: the pick, then the two alternatives.
 let firstVideos = null;
 
+// A tag's attributes, read up to the tag's own ">". A quoted value may hold ">" too: the buttons' classes contain
+// `has-[>svg]:px-3` (buttonVariants), so `[^>]*` would stop inside the class and miss the rest of the tag.
+const ATTRIBUTES = String.raw`(?:[^>"]|"[^"]*")*`;
+// Video links open in a new tab, and they are the only links on the dashboard that do.
+const VIDEO_LINK = new RegExp(`<a${ATTRIBUTES}?\\shref="([^"]+)"${ATTRIBUTES}?\\starget="_blank"`, "g");
+const BUTTON = new RegExp(`<button(${ATTRIBUTES})>([\\s\\S]*?)</button>`, "g");
+
 async function dashboardToday() {
   const actual = await dashboard();
-  const videos = [...actual.body.matchAll(/<a[^>]*href="([^"]+)"[^>]*target="_blank"/g)].map((match) => match[1]);
+  const videos = [...actual.body.matchAll(VIDEO_LINK)].map((match) => match[1]);
   const today = actual.body.includes("Today's pick") && actual.body.includes("This week") && videos.length === 3;
   return { ...actual, videos, today };
 }
@@ -294,9 +301,7 @@ function requireAskedDate() {
 async function pressSessionButton(label, storedAnswer) {
   requireAskedDate();
   const { body } = await request("/dashboard");
-  const button = [...readSessionForm(body).matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].find(
-    ([, , text]) => unescapeHtml(text).trim() === label,
-  );
+  const button = [...readSessionForm(body).matchAll(BUTTON)].find(([, , text]) => unescapeHtml(text).trim() === label);
   if (!button) throw new Error(`the previous session's form has no "${label}" button`);
   const [name, value] = ["name", "value"].map(
     (attribute) => button[1].match(new RegExp(`\\s${attribute}="([^"]*)"`))?.[1],

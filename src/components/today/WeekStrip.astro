@@ -1,5 +1,9 @@
 ---
-import { slotLine, WEEKDAY_LABELS } from "@/lib/copy";
+import Dumbbell from "@/components/illustrations/Dumbbell.astro";
+import Moon from "@/components/illustrations/Moon.astro";
+import SkippingRope from "@/components/illustrations/SkippingRope.astro";
+import { TYPE_LABELS, WEEKDAY_LABELS } from "@/lib/copy";
+import { slotToCatalogue } from "@/lib/services/coaching-week";
 import { cn } from "@/lib/utils";
 import { WEEKDAY_ORDER, type PastDay, type PastSessions, type TodayWeek, type Weekday } from "@/types";
 
@@ -16,47 +20,51 @@ const MARK_LABELS: Record<NonNullable<PastDay["mark"]>, string> = { done: "Done"
 // A past day, and today once a workout is logged, shows what it held. Other days show what they ask for now.
 const days = WEEKDAY_ORDER.map((day) => {
   const pastDay = past.kind === "loaded" ? past.marks[day] : undefined;
+  const slot = pastDay ? pastDay.slot : (week[day]?.slot ?? null);
   return {
     day,
     isToday: day === today,
-    slot: pastDay ? pastDay.slot : (week[day]?.slot ?? null),
+    session: slot ? slotToCatalogue(slot) : null,
     mark: pastDay?.mark ?? null,
   };
 });
+
+const drawing = "h-[30px] w-full md:h-11";
 ---
 
 <section class="mt-8">
-  <h3 class="mb-3 text-sm font-semibold tracking-wide text-blue-100/80 uppercase">This week</h3>
+  <h2 class="mb-3 font-display text-[22px] leading-tight font-semibold">This week</h2>
   {/* One day per row on a phone: seven columns there are narrower than the words in them. */}
-  <ol class="grid grid-cols-1 gap-1.5 sm:grid-cols-7">
-    {days.map(({ day, isToday, slot, mark }) => (
+  <ol class="grid grid-cols-1 gap-2 md:grid-cols-7 md:gap-2.5">
+    {days.map(({ day, isToday, session, mark }) => (
       <li
         aria-current={isToday ? "date" : undefined}
         class:list={cn(
-          "flex items-center gap-3 rounded-lg border px-3 py-2 sm:flex-col sm:gap-1 sm:px-1 sm:text-center",
-          isToday ? "border-purple-300/60 bg-purple-500/30" : "border-white/10 bg-white/5",
+          "grid grid-cols-[44px_44px_1fr_auto] items-center gap-x-2 rounded-[22px] border-2 px-3.5 py-2 md:flex md:flex-col md:gap-1.5 md:px-1.5 md:py-3.5 md:text-center",
+          isToday
+            ? "border-accent bg-accent text-accent-foreground outline-3 outline-primary"
+            : "border-secondary bg-card text-card-foreground",
         )}
       >
-        <span class:list={cn("w-8 text-xs font-semibold sm:w-auto", isToday ? "text-white" : "text-blue-100/80")}>
-          {WEEKDAY_LABELS[day]}
-        </span>
-        <span
-          class:list={cn(
-            "flex-1 text-xs leading-tight sm:flex-none sm:text-[0.65rem]",
-            slot ? "text-white/90" : "text-blue-100/50",
+        <b>{WEEKDAY_LABELS[day]}</b>
+        {session?.type === "strength" && <Dumbbell class:list={drawing} />}
+        {session?.type === "cardio" && <SkippingRope class:list={drawing} />}
+        {!session && <Moon class:list={drawing} />}
+        {/* The same words as slotLine() in copy.ts, split so that the wide layout can put the intensity below. */}
+        <span>
+          {session ? TYPE_LABELS[session.type] : "Rest"}
+          {session && (
+            <small class="text-[15px] md:block md:text-sm">
+              <span class="md:hidden"> · </span>
+              {session.intensity}
+            </small>
           )}
-        >
-          {slot ? slotLine(slot) : "Rest"}
         </span>
         {mark && (
-          <span
-            class:list={cn(
-              "text-xs leading-tight font-semibold sm:text-[0.65rem]",
-              mark === "done" ? "text-green-200" : "text-blue-100/80",
-            )}
-          >
+          // Never raspberry text on today's pink: it fails the contrast limit (AGENTS.md, "Visual style").
+          <em class:list={cn("text-sm font-extrabold not-italic", isToday ? "text-accent-foreground" : "text-primary")}>
             {MARK_LABELS[mark]}
-          </span>
+          </em>
         )}
       </li>
     ))}
