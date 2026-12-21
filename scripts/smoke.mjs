@@ -334,6 +334,19 @@ const surveyC = {
 };
 const saveSurveyC = () => submitSurvey(surveyForm({ ...surveyC, timezone: "Europe/Warsaw" }), surveyC);
 
+// Survey C's steps expect a person with no past sessions. The time zone steps leave one on the first account: between
+// 10:00 and 11:00 UTC the dashboard in Kiritimati asks about Warsaw's today, so the strength shown yesterday in Pago Pago
+// stays unanswered, counts as done (P8) and rules out strength today (H1). A new account has no past at any hour.
+const coachingEmail = `smoke-coaching-${Date.now()}@example.com`;
+
+async function signInToNewAccount() {
+  await signOut();
+  const signup = await request("/api/auth/signup", { method: "POST", form: { email: coachingEmail, password } });
+  const actual = await request("/api/auth/signin", { method: "POST", form: { email: coachingEmail, password } });
+  const problems = signup.location.startsWith("/auth/confirm-email") ? [] : [`signup went to "${signup.location}"`];
+  return { ...actual, problems };
+}
+
 const ADJUSTED = "Adjusted to your recent sessions.";
 const WORKOUT_REFUSED = "You can only log workouts for today and the last 6 days, so nothing was changed.";
 
@@ -512,8 +525,8 @@ async function undoPath() {
 }
 
 // Whether a move is offered depends on the weekday: on a Sunday the week has no later session. The step before this
-// one checks the explanation that then replaces the move. Run it after the extra session was undone: today can already
-// hold the "no" from the time zone steps, which would keep the source day planned, and that undo removes it.
+// one checks the explanation that then replaces the move. Run it after the extra session was undone: a chosen path
+// leaves only the undo button.
 async function moveAndUndo() {
   const { forms, week } = await readPaths();
   if (!forms.move) return { status: 302, location: "/dashboard", problems: [] };
@@ -755,6 +768,11 @@ const steps = [
     "an answer for a session 30 days earlier is refused and changes nothing",
     refuseOldSession,
     { status: 302, location: "/dashboard?error=", cacheControl: "no-store" },
+  ],
+  [
+    "a new account starts without past sessions",
+    signInToNewAccount,
+    { status: 302, exactLocation: "/dashboard", cacheControl: "no-store" },
   ],
   [
     "survey of a regularly active person is stored",
