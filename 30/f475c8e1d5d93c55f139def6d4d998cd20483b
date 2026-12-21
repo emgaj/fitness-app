@@ -1,0 +1,41 @@
+AGENTS.md
+  s_0ef364abb8a246::t_c2926fa6b5fcd1 67
+context/changes/survey-and-account-pages-redesign/change.md
+  s_0ef364abb8a246::t_793c02ac446a02 4
+context/changes/survey-and-account-pages-redesign/plan.md
+  s_0ef364abb8a246::t_aa133c330456e8 415
+context/changes/survey-and-account-pages-redesign/reviews/impl-review.md
+  s_0ef364abb8a246::t_93c4b9c645962c 1-108
+src/components/SiteHeader.astro
+  s_0ef364abb8a246::t_59784216ed4c6d 2,12
+src/components/auth/FormField.tsx
+  s_0ef364abb8a246::t_2860253e7278ff 8
+src/components/auth/PasswordToggle.tsx
+  s_0ef364abb8a246::t_15653ca8a86a59 17
+src/lib/styles.ts
+  s_0ef364abb8a246::t_a53df6a65b3851 13-15
+src/pages/dashboard.astro
+  s_0ef364abb8a246::t_ff58efb9367624 7,29-30
+src/pages/survey.astro
+  s_0ef364abb8a246::t_44d11ea097baa3 6-7,67
+src/styles/global.css
+  s_0ef364abb8a246::t_1e5be26b1e6446 7-10
+tests/e2e/account-phone.spec.ts
+  s_0ef364abb8a246::t_59345f3b8c1580 6-9,32,43-44,97-121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "30f475c8e1d5d93c55f139def6d4d998cd20483b",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
