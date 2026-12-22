@@ -9,7 +9,7 @@ main_goal: quality
 top_blocker: decisions
 milestone_id: homefits-own-look
 milestone_seq: 2
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: HomeFit
@@ -21,7 +21,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-2: HomeFit looks and feels like its own product** — Status: open
+**M-2: HomeFit looks and feels like its own product** — Status: done
 
 - **Intent:** A person meets HomeFit, not the starter it was built from, and keeps their week up to date by clicking the day. Tests protect what already works while its look changes.
 - **Source materials:** user description (anchors below)
@@ -205,6 +205,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 (Append-only. Empty on the first milestone.)
 
 - **M-1: First adaptive training week** (`first-adaptive-week`) — closed 2026-12-20. A signed-in person completes the survey once, gets an answer on any day, and what they log changes what the remaining days propose; live in production.
+- **M-2: HomeFit looks and feels like its own product** (`homefits-own-look`) — closed 2026-12-22. Every page has HomeFit's own look, a person logs, changes or removes a workout by clicking the day, and mutation tests and browser walks protect it; live in production.
 
 ## Done
 
