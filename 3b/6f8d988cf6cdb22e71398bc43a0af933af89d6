@@ -1,0 +1,29 @@
+context/changes/password-reset/change.md
+  s_0ef364abb8a246::t_31c814b6cc0c39 4
+context/changes/password-reset/reviews/impl-review.md
+  s_0ef364abb8a246::t_9f8e1b08c70aa3 1-137
+src/lib/services/testing/fake-session.ts
+  s_0ef364abb8a246::t_f98b17db427a9e 20-21,23-27
+src/lib/supabase.ts
+  s_0ef364abb8a246::t_c020e0353573b7 93-95
+src/pages/api/auth/_password-reset.test.ts
+  s_0ef364abb8a246::t_75579261c1695d 268-270,279-280,295-337,339
+src/pages/api/auth/reset-link.ts
+  s_0ef364abb8a246::t_9e1fd464b9c8c6 5-10,25-26,39-52,54-55,57,59-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3b6f8d988cf6cdb22e71398bc43a0af933af89d6",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
