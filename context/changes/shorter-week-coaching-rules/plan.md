@@ -256,13 +256,13 @@ None. No stored data changes. `S-11` needs a database change before the survey a
 
 #### Automated
 
-- [x] 2.1 Week check passes over all 525 choices of days: `npm run week-check`
-- [x] 2.2 The week check still finishes within 10 seconds
-- [x] 2.3 The 43 five-day examples are still unchanged compared with `c6902af`
-- [x] 2.4 All tests pass: `npm test`
-- [x] 2.5 All release checks and the build pass: `npm run release-build`
+- [x] 2.1 Week check passes over all 525 choices of days: `npm run week-check` — 8c8c0c4
+- [x] 2.2 The week check still finishes within 10 seconds — 8c8c0c4
+- [x] 2.3 The 43 five-day examples are still unchanged compared with `c6902af` — 8c8c0c4
+- [x] 2.4 All tests pass: `npm test` — 8c8c0c4
+- [x] 2.5 All release checks and the build pass: `npm run release-build` — 8c8c0c4
 
 #### Manual
 
-- [x] 2.6 Breaking T9 in the checker's rules makes `npm run week-check` fail
-- [x] 2.7 The three-day rules read clearly and match the owner's decisions
+- [x] 2.6 Breaking T9 in the checker's rules makes `npm run week-check` fail — 8c8c0c4
+- [x] 2.7 The three-day rules read clearly and match the owner's decisions — 8c8c0c4
