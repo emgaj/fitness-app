@@ -1,0 +1,19 @@
+tests/e2e/dashboard-calendar.spec.ts
+  s_0ef364abb8a246::t_2b7db5906a7271 38-39,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "7b89f961cc8ac4166fa9825f96ca28ce88b430bf",
+  "prompts": {},
+  "sessions": {
+    "s_0ef364abb8a246": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3c64777-4275-4341-b539-23320c211209",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
