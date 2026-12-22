@@ -1,0 +1,27 @@
+context/foundation/coaching-week-fixtures.json
+  s_e4547e9ef6f330::t_76ce75c03b4745 12,1597-1959
+context/foundation/coaching-week-spec.md
+  s_e4547e9ef6f330::t_584275387a071c 15,22-24,50,67-68,167-168,174-185,213-214,221-227,261,402,409-412,415-416,450,468-469,561-575,583-584,587
+scripts/week-check.mjs
+  s_e4547e9ef6f330::t_d34c76ffa4be7d 2,41-42,44,91,109-126,128,492,501-503,579,777,967-970,1000-1008,1021-1023,1098-1104,1182-1185,1217,1219
+src/lib/services/coaching-week.test.ts
+  s_e4547e9ef6f330::t_df29189348f949 29
+context/changes/shorter-week-coaching-rules/plan.md
+  s_e4547e9ef6f330::t_0a3602bd62707e 244-248,252-253,259-263,267-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "8c8c0c4cd921d611a21135558240b615269017a2",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
