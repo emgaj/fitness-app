@@ -1,10 +1,10 @@
 ---
 change_id: password-reset
 title: Let a person who forgot their password set a new one
-status: impl_reviewed
+status: archived
 created: 2026-12-20
 updated: 2026-12-22
-archived_at: null
+archived_at: 2026-12-22T09:03:51Z
 ---
 
 ## Notes
