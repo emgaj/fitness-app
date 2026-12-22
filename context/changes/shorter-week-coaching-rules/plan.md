@@ -241,28 +241,28 @@ None. No stored data changes. `S-11` needs a database change before the survey a
 
 #### Automated
 
-- [x] 1.1 Week check passes with the four-day examples: `npm run week-check`
-- [x] 1.2 The 43 existing examples are unchanged compared with `c6902af`
-- [x] 1.3 All tests pass, and the 43 five-day examples still run: `npm test`
-- [x] 1.4 All release checks and the build pass: `npm run release-build`
-- [x] 1.5 Only `src/lib/services/coaching-week.test.ts` changed under `src/`
+- [x] 1.1 Week check passes with the four-day examples: `npm run week-check` — 4c549a0
+- [x] 1.2 The 43 existing examples are unchanged compared with `c6902af` — 4c549a0
+- [x] 1.3 All tests pass, and the 43 five-day examples still run: `npm test` — 4c549a0
+- [x] 1.4 All release checks and the build pass: `npm run release-build` — 4c549a0
+- [x] 1.5 Only `src/lib/services/coaching-week.test.ts` changed under `src/` — 4c549a0
 
 #### Manual
 
-- [x] 1.6 Breaking T10 or U8 in the checker's rules makes `npm run week-check` fail
-- [x] 1.7 The four-day rules read clearly and match the owner's decisions
+- [x] 1.6 Breaking T10 or U8 in the checker's rules makes `npm run week-check` fail — 4c549a0
+- [x] 1.7 The four-day rules read clearly and match the owner's decisions — 4c549a0
 
 ### Phase 2: Three-day week
 
 #### Automated
 
-- [ ] 2.1 Week check passes over all 525 choices of days: `npm run week-check`
-- [ ] 2.2 The week check still finishes within 10 seconds
-- [ ] 2.3 The 43 five-day examples are still unchanged compared with `c6902af`
-- [ ] 2.4 All tests pass: `npm test`
-- [ ] 2.5 All release checks and the build pass: `npm run release-build`
+- [x] 2.1 Week check passes over all 525 choices of days: `npm run week-check`
+- [x] 2.2 The week check still finishes within 10 seconds
+- [x] 2.3 The 43 five-day examples are still unchanged compared with `c6902af`
+- [x] 2.4 All tests pass: `npm test`
+- [x] 2.5 All release checks and the build pass: `npm run release-build`
 
 #### Manual
 
-- [ ] 2.6 Breaking T9 in the checker's rules makes `npm run week-check` fail
-- [ ] 2.7 The three-day rules read clearly and match the owner's decisions
+- [x] 2.6 Breaking T9 in the checker's rules makes `npm run week-check` fail
+- [x] 2.7 The three-day rules read clearly and match the owner's decisions

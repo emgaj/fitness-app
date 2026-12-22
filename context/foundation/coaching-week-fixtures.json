@@ -9,6 +9,7 @@
     "T6",
     "T7",
     "T8",
+    "T9",
     "T10",
     "G1",
     "G2",
@@ -1593,6 +1594,369 @@
         }
       },
       "expected": { "highlight": "one_off", "one_off_slot": "C-M" }
+    },
+    {
+      "id": "WE-6",
+      "covers": ["T9", "P9"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "S-M" },
+        "tue": null,
+        "wed": { "kind": "session", "slot": "C-I" },
+        "thu": null,
+        "fri": { "kind": "session", "slot": "S-M" },
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-TPL-INTENSE-STRENGTH",
+      "covers": ["T9"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "tue", "sat"],
+          "intense_days": ["sat"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "C-M" },
+        "tue": { "kind": "session", "slot": "S-M" },
+        "wed": null,
+        "thu": null,
+        "fri": null,
+        "sat": { "kind": "session", "slot": "S-I" },
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-TPL-THREE-DAYS-IN-A-ROW",
+      "covers": ["T9", "T10"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "tue", "wed"],
+          "intense_days": ["tue"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "S-M" },
+        "tue": { "kind": "session", "slot": "C-I" },
+        "wed": { "kind": "session", "slot": "S-L" },
+        "thu": null,
+        "fri": null,
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-TPL-GATE-WEEK-1-NO-I",
+      "covers": ["G1", "G4", "T9"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "0",
+          "cardio_experience": "occasional",
+          "strength_experience": "occasional",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 1,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "S-M" },
+        "tue": null,
+        "wed": { "kind": "session", "slot": "C-M" },
+        "thu": null,
+        "fri": { "kind": "session", "slot": "S-M" },
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-TPL-SINGLE-I-KEEPS-STRENGTH",
+      "covers": ["G4", "G5", "T9"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "0",
+          "cardio_experience": "occasional",
+          "strength_experience": "occasional",
+          "training_days": ["mon", "tue", "sat"],
+          "intense_days": ["sat"]
+        },
+        "progression_week": 3,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "C-M" },
+        "tue": { "kind": "session", "slot": "S-M" },
+        "wed": null,
+        "thu": null,
+        "fri": null,
+        "sat": { "kind": "session", "slot": "S-I" },
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-TPL-CAPPED-STRENGTH-LOSES-ONLY-I",
+      "covers": ["G2", "G5", "T9"],
+      "kind": "template",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "none",
+          "training_days": ["mon", "tue", "sat"],
+          "intense_days": ["sat"]
+        },
+        "progression_week": 1,
+        "today": "2026-10-05",
+        "history": []
+      },
+      "expected": {
+        "mon": { "kind": "session", "slot": "C-M" },
+        "tue": { "kind": "session", "slot": "S-M" },
+        "wed": null,
+        "thu": null,
+        "fri": null,
+        "sat": { "kind": "session", "slot": "S-M" },
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-OWN-STRENGTH-RECOMPUTES",
+      "covers": ["T9", "P2", "M4", "M8"],
+      "kind": "recompute",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-06",
+        "history": [
+          { "date": "2026-10-05", "type": "S", "intensity": "M", "origin": "planned" },
+          { "date": "2026-10-06", "type": "S", "intensity": "M", "origin": "own" }
+        ],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-M" },
+          "tue": null,
+          "wed": { "kind": "session", "slot": "C-I" },
+          "thu": null,
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": {
+        "mon": null,
+        "tue": null,
+        "wed": { "kind": "session", "slot": "C-M" },
+        "thu": null,
+        "fri": { "kind": "session", "slot": "C-M" },
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-MOVE-RELEASES-SOURCE-DAY",
+      "covers": ["T9", "P2", "P6"],
+      "kind": "recompute",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-06",
+        "history": [
+          { "date": "2026-10-05", "type": "S", "intensity": "M", "origin": "planned" },
+          { "date": "2026-10-06", "type": "C", "intensity": "I", "origin": "moved", "moved_from": "2026-10-07" }
+        ],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-M" },
+          "tue": null,
+          "wed": { "kind": "session", "slot": "C-I" },
+          "thu": null,
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": {
+        "mon": null,
+        "tue": null,
+        "wed": null,
+        "thu": null,
+        "fri": { "kind": "session", "slot": "S-M" },
+        "sat": null,
+        "sun": null
+      }
+    },
+    {
+      "id": "3D-MOVE-THE-LEGAL-SESSION",
+      "covers": ["T9", "U3", "U4"],
+      "kind": "unplanned_day",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-06",
+        "history": [{ "date": "2026-10-05", "type": "S", "intensity": "M", "origin": "planned" }],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-M" },
+          "tue": null,
+          "wed": { "kind": "session", "slot": "C-I" },
+          "thu": null,
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": { "highlight": "move", "move_from": "2026-10-07" }
+    },
+    {
+      "id": "3D-REST-WHILE-A-SESSION-IS-AHEAD",
+      "covers": ["T9", "U3", "U6", "U8"],
+      "kind": "unplanned_day",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "tue", "sat"],
+          "intense_days": ["sat"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-07",
+        "history": [
+          { "date": "2026-10-05", "type": "C", "intensity": "M", "origin": "planned" },
+          { "date": "2026-10-06", "type": "S", "intensity": "M", "origin": "planned" }
+        ],
+        "plan": {
+          "mon": { "kind": "session", "slot": "C-M" },
+          "tue": { "kind": "session", "slot": "S-M" },
+          "wed": null,
+          "thu": null,
+          "fri": null,
+          "sat": { "kind": "session", "slot": "S-I" },
+          "sun": null
+        }
+      },
+      "expected": { "highlight": "rest", "reason": "weekly_cap" }
+    },
+    {
+      "id": "3D-REST-WHEN-THREE-ARE-DONE",
+      "covers": ["T9", "U6", "U8"],
+      "kind": "unplanned_day",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-10",
+        "history": [
+          { "date": "2026-10-05", "type": "S", "intensity": "M", "origin": "planned" },
+          { "date": "2026-10-07", "type": "C", "intensity": "I", "origin": "planned" },
+          { "date": "2026-10-09", "type": "S", "intensity": "M", "origin": "planned" }
+        ],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-M" },
+          "tue": null,
+          "wed": { "kind": "session", "slot": "C-I" },
+          "thu": null,
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": { "highlight": "rest", "reason": "weekly_cap" }
+    },
+    {
+      "id": "3D-ONE-OFF-AFTER-A-MISSED-DAY",
+      "covers": ["T9", "P8", "U5", "U8"],
+      "kind": "unplanned_day",
+      "input": {
+        "answers": {
+          "goal": "weight_loss",
+          "activity_last_month": "5_plus",
+          "cardio_experience": "regular_6m_plus",
+          "strength_experience": "regular_6m_plus",
+          "training_days": ["mon", "wed", "fri"],
+          "intense_days": ["wed"]
+        },
+        "progression_week": 5,
+        "today": "2026-10-10",
+        "history": [
+          { "date": "2026-10-05", "type": "S", "intensity": "M", "origin": "planned" },
+          { "date": "2026-10-09", "type": "S", "intensity": "M", "origin": "planned" }
+        ],
+        "declined": ["2026-10-07"],
+        "plan": {
+          "mon": { "kind": "session", "slot": "S-M" },
+          "tue": null,
+          "wed": { "kind": "session", "slot": "C-I" },
+          "thu": null,
+          "fri": { "kind": "session", "slot": "S-M" },
+          "sat": null,
+          "sun": null
+        }
+      },
+      "expected": { "highlight": "one_off", "one_off_slot": "C-L" }
     }
   ]
 }

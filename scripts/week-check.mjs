@@ -1,5 +1,5 @@
 // Week check: re-asserts the coaching-week spec's invariants on every fixture case and replays every template,
-// 210 for five training days and 210 for four, through the counterbalancing map (D9). Dependency-free, no
+// 210 for five training days, 210 for four and 105 for three, through the counterbalancing map (D9). Dependency-free, no
 // Supabase, no secrets:
 //   npm run week-check
 // Spec: context/foundation/coaching-week-spec.md · Fixtures: context/foundation/coaching-week-fixtures.json
@@ -38,10 +38,10 @@ const SLOT_PATTERN = /^[CS]-[LMI]$/;
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKLY_SESSION_CAP = 6;
 const FULL_WEEK = 5;
-// T1, T8: the sessions of a week, by its number of training days. Any other number is refused.
-const COMPOSITION = { 4: { C: 2, S: 2 }, 5: { C: 3, S: 2 } };
+// T1, T8, T9: the sessions of a week, by its number of training days. Any other number is refused.
+const COMPOSITION = { 3: { C: 1, S: 2 }, 4: { C: 2, S: 2 }, 5: { C: 3, S: 2 } };
 const WEEK_LENGTHS = Object.keys(COMPOSITION).map(Number);
-const INTENSE_DAYS = 2;
+const intenseDaysIn = (weekLength) => (weekLength === 3 ? 1 : 2);
 const SPEC_VERSION = 5;
 const NO_DAYS = new Set();
 
@@ -88,7 +88,7 @@ const parseSlot = (slot) => ({ type: slot[0], intensity: slot[2] });
 const lower = (intensity, ceiling) => (RANK[intensity] > RANK[ceiling] ? ceiling : intensity);
 
 // ---------------------------------------------------------------------------------------------------------
-// Profile: gates (G1, G2, G4), template placement (T1-T4, T8), the gated base slots and T10.
+// Profile: gates (G1, G2, G4), template placement (T1-T4, T8, T9), the gated base slots and T10.
 // ---------------------------------------------------------------------------------------------------------
 
 function gateOf(answers, w) {
@@ -106,7 +106,26 @@ function gateOf(answers, w) {
   };
 }
 
+// T9: one intense day. Its type is whatever leaves two days that can both hold strength.
+function placeThreeDays(training, day) {
+  const others = training.filter((other) => other !== day);
+  const [a, b] = others;
+  const cardioDay = new Map([
+    [day, { type: "C", intensity: "I" }],
+    [a, { type: "S", intensity: "M" }],
+    [b, { type: "S", intensity: "M" }],
+  ]);
+  if (cdist(a, b) >= 2 && !others.includes(successor(day))) return cardioDay;
+  const strength = others.filter((k) => cdist(k, day) >= 2).sort((x, y) => cdist(y, day) - cdist(x, day) || x - y)[0];
+  if (strength === undefined) return cardioDay;
+  return new Map([
+    [day, { type: "S", intensity: "I" }],
+    ...others.map((k) => [k, { type: k === strength ? "S" : "C", intensity: "M" }]),
+  ]);
+}
+
 function placeTemplate(training, intense) {
+  if (training.length === 3) return placeThreeDays(training, intense[0]);
   const [first, second] = intense;
   const assignments =
     cdist(first, second) === 1
@@ -470,7 +489,7 @@ function checkTemplateInvariants(p, start) {
   const composition = COMPOSITION[p.training.size];
   if (count((s) => s.type === "C") !== composition.C || count((s) => s.type === "S") !== composition.S) {
     errors.push(
-      `${full ? "T1" : "T8"}: ${p.training.size} days hold ${composition.C} cardio and ${composition.S} strength sessions`,
+      `${{ 3: "T9", 4: "T8", 5: "T1" }[p.training.size]}: ${p.training.size} days hold ${composition.C} cardio and ${composition.S} strength sessions`,
     );
   }
   if (full && slots.some((s) => s.intensity === "L")) errors.push("T5: no slot of a five-day template is L");
@@ -479,7 +498,9 @@ function checkTemplateInvariants(p, start) {
       errors.push(`T1: I on ${WEEKDAYS[s.day]}, not an intense day`);
   }
   const intenseTypes = slots.filter((s) => s.intensity === "I").map((s) => s.type);
-  const wanted = TYPES.filter((type) => !p.gate.capped[type]).slice(0, p.gate.B);
+  // Three days have a single I slot (T9), so the budget and caps can only keep or demote that one.
+  const placed = p.training.size === 3 ? [placeThreeDays([...p.training], p.intense[0]).get(p.intense[0]).type] : TYPES;
+  const wanted = TYPES.filter((type) => placed.includes(type) && !p.gate.capped[type]).slice(0, p.gate.B);
   if (intenseTypes.sort().join() !== wanted.sort().join()) {
     errors.push(`G5: I slots are [${intenseTypes.join()}], the budget and caps allow [${wanted.join()}]`);
   }
@@ -555,7 +576,7 @@ function validateAnswers(answers, errors) {
     return valid ? value : null;
   };
   const training = days("training_days", WEEK_LENGTHS);
-  const intense = days("intense_days", [INTENSE_DAYS]);
+  const intense = days("intense_days", [intenseDaysIn(training?.length)]);
   if (training && intense && !intense.every((d) => training.includes(d))) {
     errors.push("schema: intense_days must be within training_days");
   }
@@ -753,7 +774,7 @@ function checkTemplateCase(c, p, start) {
   for (const [index, slot] of p.base) {
     if (canon(slot) !== canon(slots.get(index))) {
       errors.push(
-        `ref: ${WEEKDAYS[index]} is ${slotOfSession(slots.get(index))}, T1-T4, T8, G1-G5 and T10 give ${slotOfSession(slot)}`,
+        `ref: ${WEEKDAYS[index]} is ${slotOfSession(slots.get(index))}, T1-T4, T8, T9, G1-G5 and T10 give ${slotOfSession(slot)}`,
       );
     }
   }
@@ -943,6 +964,10 @@ function allChoices(size) {
   for (let mask = 0; mask < 128; mask++) {
     const training = WEEKDAYS.map((_day, index) => index).filter((index) => (mask >> index) & 1);
     if (training.length !== size) continue;
+    if (intenseDaysIn(size) === 1) {
+      choices.push(...training.map((day) => ({ training, intense: [day] })));
+      continue;
+    }
     for (let i = 0; i < size; i++) {
       for (let j = i + 1; j < size; j++) choices.push({ training, intense: [training[i], training[j]] });
     }
@@ -972,7 +997,15 @@ function followWeek(p, start) {
 }
 
 function checkAllTemplates(size) {
-  const result = { errors: [], followErrors: [], choices: 0, replays: 0, light: 0 };
+  const result = {
+    errors: [],
+    followErrors: [],
+    choices: 0,
+    replays: 0,
+    light: 0,
+    intenseCardio: 0,
+    intenseStrength: 0,
+  };
   const states = gateStates();
   const start = toDay("2026-10-05");
   const names = (days) => days.map((d) => WEEKDAYS[d]).join("/");
@@ -985,6 +1018,9 @@ function checkAllTemplates(size) {
       result.errors.push(`T6: ${error.message}`);
       continue;
     }
+    const placedIntense = [...placed.values()].filter((slot) => slot.intensity === "I").map((slot) => slot.type);
+    if (placedIntense.includes("C")) result.intenseCardio++;
+    if (placedIntense.includes("S")) result.intenseStrength++;
     let light = false;
     for (const gate of states) {
       result.replays++;
@@ -1059,8 +1095,13 @@ if (headerErrors.length > 0) {
   process.exit(1);
 }
 
-// The number of choices, and of the choices that need light strength on the day after C-I (T5, T8, T10).
-const EXHAUSTIVE = { 5: { choices: 210, light: 0 }, 4: { choices: 210, light: 21 } };
+// The number of choices, of those with a C-I and with an S-I, and of those that need light strength on the day
+// after C-I (T5, T8, T9, T10).
+const EXHAUSTIVE = {
+  5: { choices: 210, intenseCardio: 210, intenseStrength: 210, light: 0 },
+  4: { choices: 210, intenseCardio: 210, intenseStrength: 210, light: 21 },
+  3: { choices: 105, intenseCardio: 49, intenseStrength: 56, light: 7 },
+};
 for (const size of [...WEEK_LENGTHS].reverse()) {
   const run = checkAllTemplates(size);
   const wanted = { ...EXHAUSTIVE[size], states: 11 };
@@ -1138,6 +1179,10 @@ function checkSelfTests() {
   expect("T8", "T8", checkTemplateInvariants(withSlot(1, "S-M"), monday));
   expect("T10 strength after C-I is not light", "T10", checkTemplateInvariants(withSlot(3, "S-M"), monday));
   expect("T10 a light slot elsewhere", "T10", checkTemplateInvariants(withSlot(1, "C-L"), monday));
+  const three = buildProfile({ ...we1.input.answers, training_days: ["mon", "wed", "fri"], intense_days: ["wed"] }, 5);
+  const cardioFriday = new Map(three.base).set(4, parseSlot("C-M"));
+  expect("control: a three-day template is accepted", null, checkTemplateInvariants(three, monday));
+  expect("T9", "T9", checkTemplateInvariants({ ...three, base: cardioFriday }, monday));
   const oneOff = { highlight: "one_off", one_off_slot: "C-L" };
   const threeDone = [session(0, "S-I"), session(1, "C-M"), session(2, "C-I")];
   const allDone = [...threeDone, session(3, "S-L")];
@@ -1169,9 +1214,9 @@ for (const c of fixtures.cases) {
   report(`${c.id} [${c.kind}]`, errors.length === 0, errors);
 }
 
-const worked = ["WE-1", "WE-2", "WE-3", "WE-4", "WE-5"].filter((id) => !seenIds.has(id));
+const worked = ["WE-1", "WE-2", "WE-3", "WE-4", "WE-5", "WE-6"].filter((id) => !seenIds.has(id));
 report(
-  "the worked examples are cases WE-1..WE-5 (D4)",
+  "the worked examples are cases WE-1..WE-6 (D4)",
   worked.length === 0,
   worked.map((id) => `missing ${id}`),
 );

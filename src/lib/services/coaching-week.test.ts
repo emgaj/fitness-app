@@ -26,7 +26,7 @@ interface FixtureCase {
 
 const fixturesPath = path.resolve(import.meta.dirname, "../../../context/foundation/coaching-week-fixtures.json");
 const fixtures = JSON.parse(readFileSync(fixturesPath, "utf8")) as { cases: FixtureCase[] };
-// The fixtures also hold shorter weeks, which the app cannot plan yet. Roadmap item S-11 adds 4 here.
+// The fixtures also hold shorter weeks, which the app cannot plan yet. Roadmap items S-11 and S-12 add 4 and 3 here.
 const SUPPORTED_WEEK_LENGTHS = [5];
 const supportedCases = fixtures.cases.filter((c) =>
   SUPPORTED_WEEK_LENGTHS.includes(c.input.answers.training_days.length),
