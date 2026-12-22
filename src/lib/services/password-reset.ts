@@ -52,6 +52,13 @@ export function isRecoverySession(accessToken: string, now: Date): boolean {
   }
 }
 
+// For failures whose cause the person is not told, so Workers Logs are the only sign of it. Only the status and the code:
+// never the address, the token or the error's message. No error at all means that Supabase's answer was incomplete.
+export function logResetFailure(step: "request" | "link check" | "save", error: AuthError | null): void {
+  // eslint-disable-next-line no-console -- deliberate: see above
+  console.error(`[password-reset] ${step} failed: status ${error?.status ?? "none"}, code ${error?.code ?? "none"}`);
+}
+
 // Whether a reset request failed in a way that cannot depend on the address. Supabase sends an email, and so can fail to
 // send one or take too long, only when the address has an account: those failures must look like a success.
 export function failedForAnyAddress(error: AuthError): boolean {

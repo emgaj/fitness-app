@@ -7,7 +7,7 @@ import {
   RESET_SAVE_UNCONFIRMED,
   RESET_SESSION_UNCHECKED,
 } from "@/lib/copy";
-import { isRecoverySession, newPasswordErrors } from "@/lib/services/password-reset";
+import { isRecoverySession, logResetFailure, newPasswordErrors } from "@/lib/services/password-reset";
 
 export const POST: APIRoute = async (context) => {
   const back = (message: string) => context.redirect(`/auth/new-password?error=${encodeURIComponent(message)}`);
@@ -37,9 +37,13 @@ export const POST: APIRoute = async (context) => {
     if (error.code === "weak_password") return back(PASSWORD_TOO_WEAK);
     const sessionEnded =
       isAuthSessionMissingError(error) || (isAuthApiError(error) && (error.status === 401 || error.status === 403));
-    return sessionEnded ? startOver() : back(RESET_SAVE_UNCONFIRMED);
+    if (sessionEnded) return startOver();
+    logResetFailure("save", error);
+    return back(RESET_SAVE_UNCONFIRMED);
   }
   // The types promise a user, but an empty answer from Supabase also arrives without an error.
   const saved = data.user as { id?: string } | null;
-  return saved?.id ? context.redirect("/auth/password-changed") : back(RESET_SAVE_UNCONFIRMED);
+  if (saved?.id) return context.redirect("/auth/password-changed");
+  logResetFailure("save", null);
+  return back(RESET_SAVE_UNCONFIRMED);
 };

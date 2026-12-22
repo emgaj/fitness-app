@@ -1,7 +1,7 @@
 import { AuthRetryableFetchError, type AuthResponse } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { RESET_LINK_REJECTED, RESET_LINK_UNCHECKED } from "@/lib/copy";
-import { isRecoverySession } from "@/lib/services/password-reset";
+import { isRecoverySession, logResetFailure } from "@/lib/services/password-reset";
 import { AUTH_TIMEOUT_MS, createResetRequestClient, withTimeout } from "@/lib/supabase";
 
 const unchecked = (): AuthResponse => ({
@@ -66,7 +66,10 @@ export const POST: APIRoute = async (context) => {
   if (status >= 400 && status < 500 && status !== 429) {
     return rejected();
   }
-  if (error || !data.session) return back(RESET_LINK_UNCHECKED);
+  if (error || !data.session) {
+    logResetFailure("link check", error);
+    return back(RESET_LINK_UNCHECKED);
+  }
 
   return context.redirect("/auth/new-password");
 };

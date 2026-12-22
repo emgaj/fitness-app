@@ -66,6 +66,8 @@ interface Result {
   status: number;
   path: string;
   params: Record<string, string>;
+  // The part behind the #, only when there is one. A redirect that loses it loses the session from the link.
+  hash?: string;
 }
 
 function submit(path: string, endpoint: APIRoute, form: Record<string, string>, cookie?: string) {
@@ -89,7 +91,12 @@ function submit(path: string, endpoint: APIRoute, form: Record<string, string>, 
     if (!response) throw new Error("no response");
     expect(response.headers.get("Cache-Control")).toContain("no-store");
     const target = new URL(response.headers.get("Location") ?? "", url);
-    settled({ status: response.status, path: target.pathname, params: Object.fromEntries(target.searchParams) });
+    settled({
+      status: response.status,
+      path: target.pathname,
+      params: Object.fromEntries(target.searchParams),
+      ...(target.hash && { hash: target.hash }),
+    });
   });
   return { settled, setCookie, waitUntil };
 }
@@ -221,22 +228,24 @@ describe("using the emailed link", () => {
     );
   });
 
-  it.each<[string, Answer, Result]>([
+  it.each<[string, Answer, Result, string | null]>([
     [
       "expired, used or invented",
       refusal(403, "otp_expired"),
       redirect("/auth/forgot-password", { error: LINK_REJECTED }),
+      null,
     ],
-    ["too many attempts", refusal(429, "over_request_rate_limit"), retry],
-    ["a 500", refusal(500, "unexpected_failure"), retry],
-    ["a 503", answer(503), retry],
-    ["no response", unreachable, retry],
-    ["an answer without a session", answer(200), retry],
-  ])("explains %s and stores no session", async (_, response, expected) => {
+    ["too many attempts", refusal(429, "over_request_rate_limit"), retry, "status 429, code over_request_rate_limit"],
+    ["a 500", refusal(500, "unexpected_failure"), retry, "status 500, code none"],
+    ["a 503", answer(503), retry, "status 503, code none"],
+    ["no response", unreachable, retry, "status 0, code none"],
+    ["an answer without a session", answer(200), retry, "status none, code none"],
+  ])("explains %s, stores no session and logs only the cause", async (_, response, expected, logged) => {
     stubAuth({ [ROUTE]: response });
     const submission = press();
     expect(await resultOf(submission)).toEqual(expected);
     expect(submission.setCookie).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual(logged ? [[`[password-reset] link check failed: ${logged}`]] : []);
   });
 
   it("gives up after 5 seconds", async () => {
@@ -258,7 +267,11 @@ describe("using Supabase's default link, which brings a finished session", () =>
   const fromLink = () => ({ access_token: accessToken("otp", 60), refresh_token: "fake-refresh-token" });
   const press = (form: Record<string, string> = fromLink()) => submit("/api/auth/reset-link", useLink, form);
   const rejected = redirect("/auth/forgot-password", { error: LINK_REJECTED });
-  const retry = redirect("/auth/reset-link", { error: LINK_UNCHECKED });
+  // Back to the page with the same session, so that Continue can be pressed again.
+  const retry = (form: Record<string, string>): Result => ({
+    ...redirect("/auth/reset-link", { error: LINK_UNCHECKED }),
+    hash: `#${new URLSearchParams(form).toString()}`,
+  });
 
   it("has Supabase check the session, stores it and opens the new-password page", async () => {
     const sent = stubAuth({ [ROUTE]: answer(200, FAKE_USER) });
@@ -275,21 +288,33 @@ describe("using Supabase's default link, which brings a finished session", () =>
     );
   });
 
-  it.each<[string, Answer, Result]>([
-    ["a forged session", refusal(403, "bad_jwt"), rejected],
-    ["a session that has ended", refusal(403, "session_not_found"), rejected],
-    ["a 503", answer(503), retry],
-    ["no response", unreachable, retry],
-  ])("explains %s and stores no session", async (_, response, expected) => {
+  it.each<[string, Answer]>([
+    ["a forged session", refusal(403, "bad_jwt")],
+    ["a session that has ended", refusal(403, "session_not_found")],
+  ])("refuses %s and stores no session", async (_, response) => {
     stubAuth({ [ROUTE]: response });
     const submission = press();
-    expect(await resultOf(submission)).toEqual(expected);
+    expect(await resultOf(submission)).toEqual(rejected);
     expect(submission.setCookie).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Answer, string]>([
+    ["a 503", answer(503), "status 503, code none"],
+    ["no response", unreachable, "status 0, code none"],
+  ])("keeps the link's session for another try after %s, and logs only the cause", async (_, response, logged) => {
+    stubAuth({ [ROUTE]: response });
+    const form = fromLink();
+    const submission = press(form);
+    expect(await resultOf(submission)).toEqual(retry(form));
+    expect(submission.setCookie).not.toHaveBeenCalled();
+    expect(log.mock.calls).toEqual([[`[password-reset] link check failed: ${logged}`]]);
   });
 
   it("gives up after 5 seconds", async () => {
     stubAuth({ [ROUTE]: hangs });
-    expect(await expectAnswerAt(5000, press())).toEqual(retry);
+    const form = fromLink();
+    expect(await expectAnswerAt(5000, press(form))).toEqual(retry(form));
   });
 
   // Without this check, the client would trade the refresh token for whatever session it belongs to.
@@ -327,8 +352,9 @@ describe("using Supabase's default link, which brings a finished session", () =>
   it("stores nothing when the check answers after the 5 seconds", async () => {
     let finish: (response: Response) => void = () => undefined;
     const sent = stubAuth({ [ROUTE]: () => new Promise((resolve) => (finish = resolve)) });
-    const submission = press();
-    expect(await expectAnswerAt(5000, submission)).toEqual(retry);
+    const form = fromLink();
+    const submission = press(form);
+    expect(await expectAnswerAt(5000, submission)).toEqual(retry(form));
     finish(Response.json(FAKE_USER));
     await vi.advanceTimersByTimeAsync(1000);
     expect(sent).toHaveLength(1);
@@ -377,13 +403,26 @@ describe("saving the new password", () => {
     ["the same password", refusal(422, "same_password"), tryAgain(SAME_PASSWORD)],
     ["a weak password", refusal(422, "weak_password"), tryAgain("Choose a stronger password.")],
     ["a session that has ended", refusal(403, "session_not_found"), startOver],
-    ["a 500", refusal(500, "unexpected_failure"), tryAgain(SAVE_UNCONFIRMED)],
-    ["a 503", answer(503), tryAgain(SAVE_UNCONFIRMED)],
-    ["no response", unreachable, tryAgain(SAVE_UNCONFIRMED)],
-    ["an empty answer", answer(200), tryAgain(SAVE_UNCONFIRMED)],
   ])("explains %s", async (_, response, expected) => {
     stubAuth({ ...signedIn, [SAVE]: response });
     expect(await resultOf(save())).toEqual(expected);
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it.each<[string, Answer, string]>([
+    [
+      "a setting that asks for more",
+      refusal(400, "reauthentication_needed"),
+      "status 400, code reauthentication_needed",
+    ],
+    ["a 500", refusal(500, "unexpected_failure"), "status 500, code none"],
+    ["a 503", answer(503), "status 503, code none"],
+    ["no response", unreachable, "status 0, code none"],
+    ["an empty answer", answer(200), "status none, code none"],
+  ])("does not claim an outcome after %s, and logs only the cause", async (_, response, logged) => {
+    stubAuth({ ...signedIn, [SAVE]: response });
+    expect(await resultOf(save())).toEqual(tryAgain(SAVE_UNCONFIRMED));
+    expect(log.mock.calls).toEqual([[`[password-reset] save failed: ${logged}`]]);
   });
 
   it("gives up after 5 seconds", async () => {

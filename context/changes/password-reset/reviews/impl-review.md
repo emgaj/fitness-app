@@ -66,7 +66,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
 - **Location**: src/pages/api/auth/_password-reset.test.ts:91
 - **Detail**: The test helper drops the part of the address behind `#`, so nothing would notice if a failed check stopped giving the session back and the link was lost. Also untested: that no token is logged by the reset-link endpoint, the page `/auth/reset-link?token_hash=…`, and the new-password page's guard against an ordinary session.
 - **Fix**: Record the `#` part in the helper and assert it on the retry; add the log assertion and the two page checks.
-- **Decision**: PENDING
+- **Decision**: FIXED — endpoint tests assert the part behind `#` and every log line; smoke opens both pages
 
 ### F5 — Failures after the email step leave no log line
 
@@ -76,7 +76,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
 - **Location**: src/pages/api/auth/reset-link.ts:49, src/pages/api/auth/new-password.ts:40
 - **Detail**: Only the request for an email logs failures. If a hosted setting made every save fail, people would see "We couldn't confirm that your password was changed" and Workers Logs would show nothing.
 - **Fix**: Log status and code in the two "unknown outcome" branches, never the token or the address.
-- **Decision**: PENDING
+- **Decision**: FIXED — `logResetFailure` writes step, status and code only
 
 ### F6 — A hand-made request can cause a 500
 
@@ -86,7 +86,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
 - **Location**: src/pages/api/auth/reset-link.ts:12, 40; forgot-password.ts:13; new-password.ts:16
 - **Detail**: `formData()` throws on a body that is not a form, and `setSession` throws a plain `SyntaxError` on a malformed token header. Neither is caught. No form in the app sends such a request. Sign-in and sign-up have the same older pattern.
 - **Fix**: Catch both in the three reset endpoints and use their existing refusal redirects.
-- **Decision**: PENDING
+- **Decision**: SKIPPED — left for later on 2026-12-22; does not block the release or the archive
 
 ### F7 — A good link is called invalid without JavaScript or after a reload
 
@@ -100,7 +100,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
   - Tradeoff: The dead end stays for the few people without JavaScript.
   - Confidence: MEDIUM — read from the code, not run.
   - Blind spot: How often a phone drops the tab while the person is elsewhere.
-- **Decision**: PENDING
+- **Decision**: SKIPPED — left for later on 2026-12-22; does not block the release or the archive
 
 ### F8 — "Password changed" can be opened without changing anything
 
@@ -110,7 +110,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
 - **Location**: src/pages/auth/password-changed.astro:7
 - **Detail**: Opening the address directly, even signed out, shows "You're signed in here and signed out on your other devices."
 - **Fix**: Redirect to sign-in when nobody is signed in and the sign-in check did not fail.
-- **Decision**: PENDING
+- **Decision**: SKIPPED — left for later on 2026-12-22; does not block the release or the archive
 
 ### F9 — The Continue page does not name the account
 
@@ -124,7 +124,7 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
   - Tradeoff: A person who leaves at "Set a new password" stays in the other account.
   - Confidence: MEDIUM — depends on who will use the app.
   - Blind spot: None significant.
-- **Decision**: PENDING
+- **Decision**: SKIPPED — left for later on 2026-12-22; does not block the release or the archive
 
 ### F10 — Notes that no longer match the app
 
@@ -134,4 +134,4 @@ Checks at fd298c2: `release-build`, `rls-check`, `catalogue-check` and `smoke` p
 - **Location**: README.md:298, AGENTS.md:52, context/foundation/test-plan.md:48, src/pages/auth/new-password.astro:9, plan.md:33, 37
 - **Detail**: README leaves out that Site URL must have no slash at the end, the approved email subject for the custom template, and that "require the current password" must stay off. AGENTS.md says the endpoint logs only failures of existing accounts; it logs every failure. test-plan.md says S-10 "will" change these pages. The comment in new-password.astro says the page explains missing configuration on opening; it does so only after a submit. The plan still lists the default link as out of scope, and "the wording is unchanged" is not true of the email: people get Supabase's default text, not the approved one.
 - **Fix**: Correct each statement. The approved email can be sent only once custom SMTP is set up.
-- **Decision**: PENDING
+- **Decision**: SKIPPED — left for later on 2026-12-22; does not block the release or the archive

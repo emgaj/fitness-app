@@ -1,7 +1,7 @@
 import { AuthUnknownError, type AuthError } from "@supabase/supabase-js";
 import type { APIRoute } from "astro";
 import { RESET_NOT_SENT } from "@/lib/copy";
-import { emailError, failedForAnyAddress } from "@/lib/services/password-reset";
+import { emailError, failedForAnyAddress, logResetFailure } from "@/lib/services/password-reset";
 import { createResetRequestClient } from "@/lib/supabase";
 
 // Supabase answers sooner for an address without an account, so every answer is given at this moment.
@@ -32,9 +32,7 @@ export const POST: APIRoute = async (context) => {
     .then((error) => {
       if (!error) return;
       outcome.error = error;
-      // The person is not told about most failures, so this is the only sign of them. Never log the address.
-      // eslint-disable-next-line no-console -- deliberate: see above
-      console.error(`[password-reset] request failed: status ${error.status ?? "none"}, code ${error.code ?? "none"}`);
+      logResetFailure("request", error);
     });
   // The email may take longer than the answer. Without this, the Worker stops the request once it has answered.
   context.locals.cfContext.waitUntil(request);

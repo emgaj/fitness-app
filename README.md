@@ -303,7 +303,7 @@ Keep the email link expiry at 3600 seconds, because the app promises one hour, a
 
 Limits of the built-in sender: it emails **only members of the project's Supabase team**, 2 messages an hour. Before other people use the app, enable custom SMTP under **Authentication → Emails → SMTP Settings**. That also unlocks the templates. The content of `supabase/templates/recovery.html` is then the better choice for **Reset password**: an email scanner that opens its link does not use it up. The app accepts both links.
 
-A person is never told that an email could not be sent to their address, because that would reveal that the address has an account. Look for `[password-reset] request failed` in Workers Logs. `over_email_send_rate_limit` means that the address asked again too soon or the project's hourly limit was reached; `email_address_not_authorized` means that the address is not in the Supabase team; `status 500` usually means that SMTP is set up wrongly.
+A person is never told that an email could not be sent to their address, because that would reveal that the address has an account. Look for `[password-reset] request failed` in Workers Logs. `over_email_send_rate_limit` means that the address asked again too soon or the project's hourly limit was reached; `email_address_not_authorized` means that the address is not in the Supabase team; `status 500` usually means that SMTP is set up wrongly. `link check failed` and `save failed` are the later steps, logged only when the app could not tell the person what went wrong.
 
 ### Rollback
 

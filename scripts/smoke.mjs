@@ -719,6 +719,16 @@ async function newPasswordPage() {
   return { ...actual, problems };
 }
 
+// The link in supabase/templates/recovery.html, for a project that may change its emails. The page hands the token to the
+// Continue form instead of using it: an invented one is still there, and is refused only after the button.
+async function openTemplateLink() {
+  const actual = await request("/auth/reset-link?token_hash=smoke-invented-token");
+  const input = actual.body.match(/<input[^>]*name="token_hash"[^>]*>/)?.[0] ?? "";
+  const problems = attributeOf(input, "value") === "smoke-invented-token" ? [] : ["the form does not carry the token"];
+  if (cookieHeader() !== "") problems.push("opening the link signed someone in");
+  return { ...actual, problems };
+}
+
 const saveNewPassword = (value, confirmPassword = value) =>
   request("/api/auth/new-password", { method: "POST", form: { password: value, confirmPassword } });
 
@@ -925,9 +935,10 @@ const steps = [
     "a signed-in person without a reset link cannot set a new password",
     async () => {
       await signIn(password);
+      const page = await expectRefusal(await request("/auth/new-password"), RESET_LINK_REFUSED);
       const actual = await expectRefusal(await saveNewPassword(newPassword), RESET_LINK_REFUSED);
       await signOut();
-      return actual;
+      return { ...actual, problems: [...page.problems.map((problem) => `the page: ${problem}`), ...actual.problems] };
     },
     { status: 302, location: "/auth/forgot-password?error=", cacheControl: "no-store" },
   ],
@@ -935,6 +946,11 @@ const steps = [
     "a reset request gives the same answer for a known and an unknown address",
     requestResets,
     { status: 302, exactLocation: "/auth/reset-sent", cacheControl: "no-store" },
+  ],
+  [
+    "a link from a custom email template waits for Continue",
+    openTemplateLink,
+    { status: 200, cacheControl: "no-store" },
   ],
   ["the emailed link leads to the app", openResetLink, { status: 200, cacheControl: "no-store" }],
   [
