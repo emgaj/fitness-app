@@ -521,6 +521,10 @@ async function refuseOldWorkout() {
   if (message !== WORKOUT_REFUSED) problems.push(`refused for another reason: "${message}"`);
   const page = await request(actual.location);
   if (!unescapeHtml(page.body).includes(WORKOUT_REFUSED)) problems.push("the dashboard does not show the refusal");
+  // The refusal brings the day back. This one is not in the calendar, so the form must be for today again.
+  if (new URL(actual.location, BASE_URL).searchParams.get("day") !== form.local_date) problems.push("the day is lost");
+  const formDate = readDayForms(page.body).save.date;
+  if (formDate !== days[0]) problems.push(`the form is for ${formDate} instead of ${days[0]}`);
   return { ...actual, problems };
 }
 

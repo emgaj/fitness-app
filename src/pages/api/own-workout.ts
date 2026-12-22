@@ -21,7 +21,10 @@ export const POST: APIRoute = async (context) => {
     return context.redirect(`/auth/signin?error=${encodeURIComponent(message)}`);
   }
 
-  const failed = (message: string) => context.redirect(`/dashboard?error=${encodeURIComponent(message)}`);
+  // `day` keeps the day the person chose in the week, so that trying again is for the same day. The dashboard checks it.
+  // No #log-day here: it would scroll past the message at the top of the page.
+  const failed = (message: string, day?: string) =>
+    context.redirect(`/dashboard?error=${encodeURIComponent(message)}${day ? `&day=${encodeURIComponent(day)}` : ""}`);
 
   let form: FormData;
   try {
@@ -35,14 +38,15 @@ export const POST: APIRoute = async (context) => {
     return failed(WORKOUT_NOT_PROCESSED);
   }
 
+  const date = change.action === "save" ? change.workout.local_date : change.local_date;
   const result = await changeOwnWorkout(supabase, user.id, change, new Date());
   switch (result.kind) {
     case "done":
       return context.redirect("/dashboard");
     case "read_failed":
-      return failed(WORKOUT_NOT_PROCESSED);
+      return failed(WORKOUT_NOT_PROCESSED, date);
     case "outside_window":
-      return failed(WORKOUT_OUTSIDE_WINDOW);
+      return failed(WORKOUT_OUTSIDE_WINDOW, date);
     case "unconfirmed":
       // The person sees only the approved message, so this line is the only record of the cause. Never log the
       // error's message or details: they can contain the workout.
@@ -50,6 +54,6 @@ export const POST: APIRoute = async (context) => {
       console.error(
         `[own-workout] ${change.action} not confirmed: status ${result.status}, code "${result.code ?? "none"}"`,
       );
-      return failed(change.action === "save" ? WORKOUT_SAVE_UNCONFIRMED : WORKOUT_REMOVAL_UNCONFIRMED);
+      return failed(change.action === "save" ? WORKOUT_SAVE_UNCONFIRMED : WORKOUT_REMOVAL_UNCONFIRMED, date);
   }
 };

@@ -69,7 +69,13 @@ const redirect = (location: string) => new Response(null, { status: 302, headers
 function destination(response: Response) {
   expect(response.status).toBe(302);
   const url = new URL(response.headers.get("Location") ?? "", "http://localhost:4321");
-  return { path: url.pathname, error: url.searchParams.get("error") };
+  return {
+    path: url.pathname,
+    error: url.searchParams.get("error"),
+    day: url.searchParams.get("day") ?? undefined,
+    // The link must not skip the message, which is at the top of the page.
+    hash: url.hash || undefined,
+  };
 }
 
 beforeEach(() => {
@@ -140,7 +146,7 @@ describe.each(ACTIONS)("the log window: $action", ({ form, route, confirmed }) =
     ["7 days ago", "2026-12-09"],
   ])("refuses %s and writes nothing", async (_, date) => {
     const result = await submit(READABLE, form(date));
-    expect(result).toMatchObject({ path: "/dashboard", error: OUTSIDE_WINDOW, sent: [PROFILE] });
+    expect(result).toMatchObject({ path: "/dashboard", error: OUTSIDE_WINDOW, day: date, sent: [PROFILE] });
   });
 
   it.each([
@@ -183,8 +189,9 @@ describe("a write that is not confirmed", () => {
       ["an empty 200", { status: 200, body: null }],
       ["an empty 404", { status: 404, body: null }],
     ])("%s is never reported as success, and shows only the approved message", async (_, answer) => {
-      const { path, error, sent } = await submit({ ...READABLE, [route]: [answer] }, form(TODAY));
-      expect({ path, error }).toEqual({ path: "/dashboard", error: unconfirmed });
+      const { path, error, day, hash, sent } = await submit({ ...READABLE, [route]: [answer] }, form(YESTERDAY));
+      // Back on the day the person chose, so that trying again is for the same day.
+      expect({ path, error, day, hash }).toEqual({ path: "/dashboard", error: unconfirmed, day: YESTERDAY });
       expect(sent).toEqual([PROFILE, route]);
       expect(log).toHaveBeenCalledTimes(1);
     });
@@ -217,7 +224,7 @@ describe("a submission that is refused writes nothing", () => {
     ["a body that is not a form", "{}", { "Content-Type": "application/json" }],
   ])("%s", async (_, body, headers) => {
     const result = await submit({}, body, headers);
-    expect(result).toMatchObject({ path: "/dashboard", error: NOT_PROCESSED, sent: [] });
+    expect(result).toMatchObject({ path: "/dashboard", error: NOT_PROCESSED, day: undefined, sent: [] });
   });
 
   describe.each(ACTIONS)("a profile that cannot be read: $action", ({ form }) => {
@@ -227,8 +234,8 @@ describe("a submission that is refused writes nothing", () => {
       ["a missing row", singleRow(null)],
       ["an empty reply", { status: 200, body: null }],
     ])("%s", async (_, answer) => {
-      const result = await submit({ [PROFILE]: [answer] }, form(TODAY));
-      expect(result).toMatchObject({ path: "/dashboard", error: NOT_PROCESSED, sent: [PROFILE] });
+      const result = await submit({ [PROFILE]: [answer] }, form(YESTERDAY));
+      expect(result).toMatchObject({ path: "/dashboard", error: NOT_PROCESSED, day: YESTERDAY, sent: [PROFILE] });
     });
   });
 });
