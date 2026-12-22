@@ -1,10 +1,10 @@
 ---
 change_id: survey-and-account-pages-redesign
 title: Give the sign-in, sign-up, password reset and survey pages HomeFit's look
-status: impl_reviewed
+status: archived
 created: 2026-12-21
-updated: 2026-12-21
-archived_at: null
+updated: 2026-12-22
+archived_at: 2026-12-22T07:16:41Z
 ---
 
 ## Notes

@@ -3,7 +3,7 @@ project: HomeFit
 version: 2
 status: draft
 created: 2026-12-20
-updated: 2026-12-21
+updated: 2026-12-22
 prd_version: —
 main_goal: quality
 top_blocker: decisions
@@ -46,14 +46,14 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status      |
-| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | ----------- |
-| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | done        |
-| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done        |
-| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | done        |
-| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | done        |
-| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | done        |
-| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | in-progress |
+| ID   | Change ID                           | Outcome (user can …)                                                                           | Prerequisites | PRD refs     | Status |
+| ---- | ----------------------------------- | ---------------------------------------------------------------------------------------------- | ------------- | ------------ | ------ |
+| F-04 | `browser-test-foundation`           | (foundation) a real browser checks sign-in, the survey and today's answer before every release | —             | MS-02        | done   |
+| F-05 | `mutation-testing-baseline`         | (foundation) deliberate faults in the coaching rules show which ones the tests miss            | —             | MS-01        | done   |
+| S-07 | `home-page-and-visual-style`        | open the home page and see what HomeFit does, in its own look                                  | —             | MS-03, MS-04 | done   |
+| S-08 | `dashboard-redesign`                | see today's answer first, on a dashboard in the new look                                       | S-07, F-04    | MS-02, MS-03 | done   |
+| S-09 | `clickable-week-calendar`           | click a day in the week to log, change or remove their workout                                 | S-08, F-05    | MS-02, MS-05 | done   |
+| S-10 | `survey-and-account-pages-redesign` | sign up, reset a password and fill in the survey in the new look                               | S-07, F-04    | MS-02, MS-03 | done   |
 
 ## Streams
 
@@ -162,7 +162,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Last, because these pages are visited least often; until then the app has two looks. The questions, the wording and what the survey saves must not change.
-- **Status:** in-progress
+- **Status:** done
 
 ## Backlog Handoff
 
@@ -215,3 +215,4 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **S-07: user can open the home page, understand what HomeFit does for them, and sign up or sign in, in a look that belongs to HomeFit.** — Archived 2026-12-20 → `context/archive/2026-12-20-home-page-and-visual-style/`. Lesson: —.
 - **S-08: user can open the dashboard, on a phone or a computer, and see today's answer first, with the week and everything else clearly secondary.** — Archived 2026-12-21 → `context/archive/2026-12-20-dashboard-redesign/`. Lesson: —.
 - **S-09: user can click today or a recent day in the calendar to log, change or remove their own workout there, and click a future day to see what is planned.** — Archived 2026-12-21 → `context/archive/2026-12-21-clickable-week-calendar/`. Lesson: —.
+- **S-10: user can sign up, sign in, reset their password and fill in the survey in the same look as the rest of the app.** — Archived 2026-12-22 → `context/archive/2026-12-21-survey-and-account-pages-redesign/`. Lesson: —.
