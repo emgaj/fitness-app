@@ -35,9 +35,10 @@ const lastWeek = today === "mon";
 const todayIndex = WEEKDAYS.indexOf(today);
 
 // A day link's name starts with its short weekday; last week's add ", last week" for screen readers. On a Monday this
-// week's Sunday has the same short name, so a this-week name must not go on with ", last week".
+// week's Sunday has the same short name, so a this-week name must not go on with ", last week". The browser puts a space
+// before the comma, because the hidden words are a box of their own.
 const dayLinkName = (label: string, inLastWeek: boolean) =>
-  new RegExp(`^${label}${inLastWeek ? ", last week" : "(?!, last week)"}\\b`);
+  new RegExp(`^${label}${inLastWeek ? "\\s*, last week" : "(?!\\s*, last week)"}\\b`);
 const yesterdayName = dayLinkName(LABELS[yesterdayIndex], lastWeek);
 const yesterdayHeading = lastWeek ? `${NAMES[yesterdayIndex]}, last week` : NAMES[yesterdayIndex];
 
