@@ -265,7 +265,9 @@ describe("using Supabase's default link, which brings a finished session", () =>
     const form = fromLink();
     const submission = press(form);
     expect(await resultOf(submission)).toEqual(redirect("/auth/new-password"));
-    expect(sent).toEqual([{ route: ROUTE, body: null, authorization: `Bearer ${form.access_token}` }]);
+    // Once before the browser's session is touched, and once by the client as it stores the new one.
+    const check = { route: ROUTE, body: null, authorization: `Bearer ${form.access_token}` };
+    expect(sent).toEqual([check, check]);
     expect(submission.setCookie).toHaveBeenCalledWith(
       "sb-supabase-auth-token",
       expect.stringMatching(/^base64-/),
@@ -274,7 +276,8 @@ describe("using Supabase's default link, which brings a finished session", () =>
   });
 
   it.each<[string, Answer, Result]>([
-    ["a session that has ended or is forged", refusal(403, "bad_jwt"), rejected],
+    ["a forged session", refusal(403, "bad_jwt"), rejected],
+    ["a session that has ended", refusal(403, "session_not_found"), rejected],
     ["a 503", answer(503), retry],
     ["no response", unreachable, retry],
   ])("explains %s and stores no session", async (_, response, expected) => {
@@ -289,8 +292,51 @@ describe("using Supabase's default link, which brings a finished session", () =>
     expect(await expectAnswerAt(5000, press())).toEqual(retry);
   });
 
+  // Without this check, the client would trade the refresh token for whatever session it belongs to.
+  it.each([
+    ["has expired", -60],
+    ["has no expiry", null],
+  ])("does not use the refresh token when Supabase refuses the access token, which %s", async (_, expiresIn) => {
+    const other = { access_token: accessToken("password", 60), refresh_token: "other", token_type: "bearer" };
+    const sent = stubAuth({
+      [ROUTE]: refusal(403, "bad_jwt"),
+      "POST /token?grant_type=refresh_token": answer(200, { ...other, expires_in: 3600, user: FAKE_USER }),
+    });
+    const submission = press({ ...fromLink(), access_token: accessToken("otp", 60, expiresIn) });
+    expect(await resultOf(submission)).toEqual(rejected);
+    expect(sent.map(({ route }) => route)).toEqual([ROUTE]);
+    expect(submission.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("leaves the person signed in when the link's session has ended", async () => {
+    const existing = accessToken("password", 60);
+    const form = fromLink();
+    const sent: (string | null)[] = [];
+    // The middleware's check of the existing session succeeds; only the link's session is refused.
+    vi.stubGlobal("fetch", async (_: string, init?: RequestInit) => {
+      const authorization = new Headers(init?.headers).get("Authorization");
+      sent.push(authorization);
+      return authorization === `Bearer ${existing}` ? answer(200, FAKE_USER)() : refusal(403, "session_not_found")();
+    });
+    const submission = submit("/api/auth/reset-link", useLink, form, sessionCookie(3600, existing));
+    expect(await resultOf(submission)).toEqual(rejected);
+    expect(sent).toEqual([`Bearer ${existing}`, `Bearer ${form.access_token}`]);
+    expect(submission.setCookie).not.toHaveBeenCalled();
+  });
+
+  it("stores nothing when the check answers after the 5 seconds", async () => {
+    let finish: (response: Response) => void = () => undefined;
+    const sent = stubAuth({ [ROUTE]: () => new Promise((resolve) => (finish = resolve)) });
+    const submission = press();
+    expect(await expectAnswerAt(5000, submission)).toEqual(retry);
+    finish(Response.json(FAKE_USER));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(sent).toHaveLength(1);
+    expect(submission.setCookie).not.toHaveBeenCalled();
+  });
+
   it("refuses a malformed session", async () => {
-    stubAuth({});
+    stubAuth({ [ROUTE]: refusal(403, "bad_jwt") });
     const malformed = `header.${accessToken("otp", 60).split(".")[1]}.signature`;
     expect(await resultOf(press({ ...fromLink(), access_token: malformed }))).toEqual(rejected);
   });

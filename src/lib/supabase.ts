@@ -90,8 +90,9 @@ export function createClient(
   });
 }
 
-// Only for asking Supabase to send a reset email. The client above would set a cookie and remove it again when Supabase
-// reports an error, and some errors happen only for an address that has an account. This one never touches cookies.
+// For asking Supabase to send a reset email, and for checking the session that a reset link brings. This client never
+// touches cookies. The one above would set a cookie and remove it again when Supabase reports an error, and some errors
+// happen only for an address that has an account. It would also remove the browser's session when a link is refused.
 export function createResetRequestClient(): SupabaseClient<Database> | null {
   const config = readConfig();
   if (!config) return null;
