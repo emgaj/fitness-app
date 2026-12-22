@@ -281,4 +281,4 @@ No database migration. Hosted changes can be made before the release: nothing us
 #### Manual
 
 - [x] 3.4 The whole flow works in a browser, opening the link in a browser without the first one's cookies — 70530e3
-- [ ] 3.5 The owner has made the hosted changes and reset a password in production after the release
+- [x] 3.5 The owner has made the hosted changes and reset a password in production after the release — 70530e3
