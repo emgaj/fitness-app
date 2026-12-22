@@ -1,0 +1,21 @@
+context/changes/shorter-week-coaching-rules/change.md
+  s_e4547e9ef6f330::t_dcfaec2054d045 4
+context/changes/shorter-week-coaching-rules/plan.md
+  s_e4547e9ef6f330::t_b1331c60a04746 259-263,267-268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "395f15d31d39b4193bddfc2d16e2dc3b44775e1c",
+  "prompts": {},
+  "sessions": {
+    "s_e4547e9ef6f330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96558203-26b5-4e60-871b-f19b792caf80",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
