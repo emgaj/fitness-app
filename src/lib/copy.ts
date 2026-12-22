@@ -36,7 +36,7 @@ export const AUTH_CHECK_FAILED = "We couldn't check your sign-in. Wait a moment,
 // The sign-in form could not reach Supabase Auth (approved in context/changes/auth-check-timeout/plan.md).
 export const SIGN_IN_UNAVAILABLE = "We couldn't sign you in. Wait a moment, then try again.";
 
-// Password reset (approved in context/changes/password-reset/plan.md). Supabase reports an invalid, an expired and a used
+// Password reset (approved in context/archive/2026-12-20-password-reset/plan.md). Supabase reports an invalid, an expired and a used
 // link in the same way. Only RESET_SAVE_UNCONFIRMED follows a change that was attempted and may have been stored.
 export const RESET_NOT_SENT = "We couldn't send a link. Wait a moment, then try again.";
 export const RESET_LINK_REJECTED = "This link is invalid, has expired or was already used. Request a new one below.";
