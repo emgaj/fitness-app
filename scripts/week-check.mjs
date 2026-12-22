@@ -1,11 +1,12 @@
-// Week check: re-asserts the coaching-week spec's invariants on every fixture case and replays all 210
-// templates through the counterbalancing map (D9). Dependency-free, no Supabase, no secrets:
+// Week check: re-asserts the coaching-week spec's invariants on every fixture case and replays every template,
+// 210 for five training days and 210 for four, through the counterbalancing map (D9). Dependency-free, no
+// Supabase, no secrets:
 //   npm run week-check
 // Spec: context/foundation/coaching-week-spec.md · Fixtures: context/foundation/coaching-week-fixtures.json
 //
 // Two layers on purpose. The invariants (H1-H3 over recorded history + proposed answers, caps, composition,
 // forward-only recompute, unplanned-day legality, reason codes, coverage) stand on their own. The compact
-// reference implementation of the spec (T, G, M, P, U) is used for the exhaustive 210-template replay and to
+// reference implementation of the spec (T, G, M, P, U) is used for the exhaustive template replay and to
 // cross-check fixture outputs for exact equality; it never decides an invariant. Negative self-tests call the
 // invariant functions directly on hand-built violations, so a disabled invariant cannot hide behind the reference.
 
@@ -36,7 +37,12 @@ const UNPLANNED_REASONS = ["after_intense", "run_before_today", "gate_week_recov
 const SLOT_PATTERN = /^[CS]-[LMI]$/;
 const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const WEEKLY_SESSION_CAP = 6;
-const SPEC_VERSION = 4;
+const FULL_WEEK = 5;
+// T1, T8: the sessions of a week, by its number of training days. Any other number is refused.
+const COMPOSITION = { 4: { C: 2, S: 2 }, 5: { C: 3, S: 2 } };
+const WEEK_LENGTHS = Object.keys(COMPOSITION).map(Number);
+const INTENSE_DAYS = 2;
+const SPEC_VERSION = 5;
 const NO_DAYS = new Set();
 
 let failed = 0;
@@ -82,7 +88,7 @@ const parseSlot = (slot) => ({ type: slot[0], intensity: slot[2] });
 const lower = (intensity, ceiling) => (RANK[intensity] > RANK[ceiling] ? ceiling : intensity);
 
 // ---------------------------------------------------------------------------------------------------------
-// Profile: gates (G1, G2, G4), template placement (T1-T4) and the gated base slots.
+// Profile: gates (G1, G2, G4), template placement (T1-T4, T8), the gated base slots and T10.
 // ---------------------------------------------------------------------------------------------------------
 
 function gateOf(answers, w) {
@@ -109,19 +115,25 @@ function placeTemplate(training, intense) {
           [first, second],
           [second, first],
         ];
-  let best = null;
-  for (const [strongDay, cardioDay] of assignments) {
-    for (const k of training) {
-      if (intense.includes(k) || cdist(k, strongDay) < 2 || k === successor(cardioDay)) continue;
-      const candidate = { strongDay, cardioDay, k, dist: cdist(k, strongDay) };
-      const better =
-        !best ||
-        candidate.dist > best.dist ||
-        (candidate.dist === best.dist &&
-          (candidate.strongDay < best.strongDay || (candidate.strongDay === best.strongDay && candidate.k < best.k)));
-      if (better) best = candidate;
+  const pick = (allowAfterCardio) => {
+    let best = null;
+    for (const [strongDay, cardioDay] of assignments) {
+      for (const k of training) {
+        if (intense.includes(k) || cdist(k, strongDay) < 2) continue;
+        if (k === successor(cardioDay) && !allowAfterCardio) continue;
+        const candidate = { strongDay, cardioDay, k, dist: cdist(k, strongDay) };
+        const better =
+          !best ||
+          candidate.dist > best.dist ||
+          (candidate.dist === best.dist &&
+            (candidate.strongDay < best.strongDay || (candidate.strongDay === best.strongDay && candidate.k < best.k)));
+        if (better) best = candidate;
+      }
     }
-  }
+    return best;
+  };
+  // T8: only a shorter week may put strength on the day after C-I, and only when nothing else fits.
+  const best = pick(false) ?? (training.length < FULL_WEEK ? pick(true) : null);
   if (!best) throw new Error(`no S-M candidate for training ${training.join()} intense ${intense.join()}`);
   const slots = new Map(training.map((day) => [day, { type: "C", intensity: "M" }]));
   slots.set(best.strongDay, { type: "S", intensity: "I" });
@@ -146,6 +158,22 @@ function applyGates(base, gate) {
   return gated;
 }
 
+// T10: in a shorter week, strength on the day after a C-I that survived the gates is light.
+function lightenAfterCardio(base) {
+  const lightened = new Map(base);
+  for (const [day, slot] of base) {
+    const next = base.get(successor(day));
+    if (slot.type === "C" && slot.intensity === "I" && next?.type === "S")
+      lightened.set(successor(day), { type: "S", intensity: lower(next.intensity, "L") });
+  }
+  return lightened;
+}
+
+function gatedBase(placed, gate) {
+  const base = applyGates(placed, gate);
+  return base.size < FULL_WEEK ? lightenAfterCardio(base) : base;
+}
+
 // `declined` holds the days whose planned session the person said did not happen (P10).
 function buildProfile(answers, w, declined = NO_DAYS) {
   const training = answers.training_days.map((day) => WEEKDAYS.indexOf(day));
@@ -156,7 +184,7 @@ function buildProfile(answers, w, declined = NO_DAYS) {
     intense,
     w,
     gate,
-    base: applyGates(placeTemplate(training, intense), gate),
+    base: gatedBase(placeTemplate(training, intense), gate),
     declined,
   };
 }
@@ -234,7 +262,7 @@ function strengthCapacity(p, sessions, day) {
 const budgetLeft = (p, sessions, day) => p.gate.B - countInWeekBefore(sessions, day, (s) => s.intensity === "I");
 
 // ---------------------------------------------------------------------------------------------------------
-// Reference implementation: counterbalancing map (M1-M12), recompute (P2-P5), unplanned day (U1-U6).
+// Reference implementation: counterbalancing map (M1-M12), recompute (P2-P5), unplanned day (U1-U6, U8).
 // ---------------------------------------------------------------------------------------------------------
 
 const restAnswer = (reason) => ({ kind: "rest", reason, offer: "C-L" });
@@ -355,6 +383,14 @@ function legalMoveCandidates(p, recorded, today, plan) {
   return candidates;
 }
 
+// U5, U6 and U8: may the app argue for an extra session today?
+function oneOffHasRoom(p, recorded, today, plan) {
+  const done = countInWeekBefore(recorded, today, () => true);
+  if (p.training.size === FULL_WEEK) return done < WEEKLY_SESSION_CAP;
+  const ahead = laterPlanned(p, recorded, today).filter((e) => plan.get(e)?.kind === "session");
+  return done + ahead.length < p.training.size;
+}
+
 function unplannedDecision(p, recorded, today, plan) {
   const reason = unplannedRestReason(p, recorded, today);
   if (reason) return decidedBy({ highlight: "rest", reason }, ["U2"]);
@@ -365,11 +401,12 @@ function unplannedDecision(p, recorded, today, plan) {
     const pick = candidates.find((c) => c.type === corrective) ?? candidates[0];
     return decidedBy({ highlight: "move", move_from: toIso(pick.day) }, ["U4", ...filtered]);
   }
-  if (countInWeekBefore(recorded, today, () => true) < WEEKLY_SESSION_CAP) {
+  const roomRule = p.training.size < FULL_WEEK ? ["U8"] : [];
+  if (oneOffHasRoom(p, recorded, today, plan)) {
     const slot = hasSession(recorded, today - 1) ? "C-L" : "C-M";
-    return decidedBy({ highlight: "one_off", one_off_slot: slot }, ["U5", ...filtered]);
+    return decidedBy({ highlight: "one_off", one_off_slot: slot }, ["U5", ...roomRule, ...filtered]);
   }
-  return decidedBy({ highlight: "rest", reason: "weekly_cap" }, ["U6", ...filtered]);
+  return decidedBy({ highlight: "rest", reason: "weekly_cap" }, ["U6", ...roomRule, ...filtered]);
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -429,10 +466,14 @@ function checkTemplateInvariants(p, start) {
   const errors = [];
   const slots = [...p.base.entries()].map(([day, slot]) => ({ day, ...slot }));
   const count = (predicate) => slots.filter(predicate).length;
-  if (count((s) => s.type === "C") !== 3 || count((s) => s.type === "S") !== 2) {
-    errors.push("T1: a template is three cardio and two strength sessions");
+  const full = p.training.size === FULL_WEEK;
+  const composition = COMPOSITION[p.training.size];
+  if (count((s) => s.type === "C") !== composition.C || count((s) => s.type === "S") !== composition.S) {
+    errors.push(
+      `${full ? "T1" : "T8"}: ${p.training.size} days hold ${composition.C} cardio and ${composition.S} strength sessions`,
+    );
   }
-  if (slots.some((s) => s.intensity === "L")) errors.push("T5: no template slot is L");
+  if (full && slots.some((s) => s.intensity === "L")) errors.push("T5: no slot of a five-day template is L");
   for (const s of slots) {
     if (s.intensity === "I" && !p.intense.includes(s.day))
       errors.push(`T1: I on ${WEEKDAYS[s.day]}, not an intense day`);
@@ -450,7 +491,10 @@ function checkTemplateInvariants(p, start) {
     }
   }
   if (cardioI && slots.some((s) => s.type === "S" && s.intensity === "M" && s.day === successor(cardioI.day))) {
-    errors.push("T7: S-M sits on the cyclic successor of the C-I day");
+    errors.push(`${full ? "T7" : "T10"}: S-M sits on the cyclic successor of the C-I day`);
+  }
+  if (!full && slots.some((s) => s.intensity === "L" && !(s.type === "S" && s.day === successor(cardioI?.day)))) {
+    errors.push("T10: a light slot that is not strength on the cyclic successor of the C-I day");
   }
   const previous = slots.map((s) => ({ ...s, day: s.day + start - 7, origin: "planned" }));
   const proposed = slots.map((s) => ({ ...s, day: s.day + start, origin: "planned", assumed: true }));
@@ -500,18 +544,18 @@ function validateAnswers(answers, errors) {
   if (answers.goal !== "weight_loss") errors.push("schema: only weight_loss has a template in v1");
   if ("age_band" in answers && answers.age_band !== null)
     errors.push("schema: age_band is not read in v1, omit it or use null");
-  const days = (key, size) => {
+  const days = (key, sizes) => {
     const value = answers[key];
     const valid =
       Array.isArray(value) &&
-      value.length === size &&
-      new Set(value).size === size &&
+      sizes.includes(value.length) &&
+      new Set(value).size === value.length &&
       value.every((d) => WEEKDAYS.includes(d));
-    if (!valid) errors.push(`schema: answers.${key} must be ${size} distinct weekday values`);
+    if (!valid) errors.push(`schema: answers.${key} must be ${sizes.join(" or ")} distinct weekday values`);
     return valid ? value : null;
   };
-  const training = days("training_days", 5);
-  const intense = days("intense_days", 2);
+  const training = days("training_days", WEEK_LENGTHS);
+  const intense = days("intense_days", [INTENSE_DAYS]);
   if (training && intense && !intense.every((d) => training.includes(d))) {
     errors.push("schema: intense_days must be within training_days");
   }
@@ -709,7 +753,7 @@ function checkTemplateCase(c, p, start) {
   for (const [index, slot] of p.base) {
     if (canon(slot) !== canon(slots.get(index))) {
       errors.push(
-        `ref: ${WEEKDAYS[index]} is ${slotOfSession(slots.get(index))}, T1-T4 + G1-G5 give ${slotOfSession(slot)}`,
+        `ref: ${WEEKDAYS[index]} is ${slotOfSession(slots.get(index))}, T1-T4, T8, G1-G5 and T10 give ${slotOfSession(slot)}`,
       );
     }
   }
@@ -803,6 +847,18 @@ function checkPlannedDayCase(c, p, recorded, today) {
 
 const isPlannedDayWithoutRecord = (p, recorded, today) => isPlanned(p, recorded, today) && !hasSession(recorded, today);
 
+// U5, U6, U8: a one-off needs room in the week, and `weekly_cap` needs the lack of it.
+function checkRoom(p, recorded, today, plan, expected) {
+  const room = oneOffHasRoom(p, recorded, today, plan);
+  const rule = p.training.size === FULL_WEEK ? "U6" : "U8";
+  const done = countInWeekBefore(recorded, today, () => true);
+  if (expected.highlight === "one_off" && !room)
+    return [`${rule}: one_off without room, ${done} sessions in a week of ${p.training.size} training days`];
+  if (expected.reason === "weekly_cap" && room)
+    return [`${rule}: weekly_cap with room, ${done} sessions in a week of ${p.training.size} training days`];
+  return [];
+}
+
 function checkUnplannedDayCase(c, p, recorded, today) {
   const errors = [];
   validateUnplanned(c.expected, errors);
@@ -816,17 +872,15 @@ function checkUnplannedDayCase(c, p, recorded, today) {
   const plan = new Map();
   for (let day = weekStart(today); day <= weekStart(today) + 6; day++) plan.set(day, byWeekday.get(weekdayIndex(day)));
   const expected = c.expected;
-  const sessionsThisWeek = countInWeekBefore(recorded, today, () => true);
   const reason = unplannedRestReason(p, recorded, today);
   const candidates = legalMoveCandidates(p, recorded, today, plan);
+  errors.push(...checkRoom(p, recorded, today, plan, expected));
   const wherePlan = (day) => `${label(day)} ${canon(plan.get(day))}`;
 
   if (expected.highlight === "rest") {
     if (expected.reason === "weekly_cap") {
       if (reason) errors.push(`U1: weekly_cap but ${reason} holds and comes first`);
       if (candidates.length > 0) errors.push("U1: weekly_cap but a legal move exists and comes first");
-      if (sessionsThisWeek < WEEKLY_SESSION_CAP)
-        errors.push(`U6: weekly_cap with ${sessionsThisWeek} sessions, needs ${WEEKLY_SESSION_CAP}`);
     } else if (reason !== expected.reason) {
       errors.push(`U2: rest reason ${expected.reason}, the first reason that holds is ${reason}`);
     }
@@ -843,8 +897,6 @@ function checkUnplannedDayCase(c, p, recorded, today) {
   } else {
     if (candidates.length > 0)
       errors.push(`U1: one_off highlighted but a legal move exists (${label(candidates[0].day)})`);
-    if (sessionsThisWeek >= WEEKLY_SESSION_CAP)
-      errors.push(`U6: one_off with ${sessionsThisWeek} sessions in the week`);
     const wantedSlot = hasSession(recorded, today - 1) ? "C-L" : "C-M";
     if (expected.one_off_slot !== wantedSlot)
       errors.push(`U5: one_off_slot ${expected.one_off_slot}, expected ${wantedSlot}`);
@@ -859,12 +911,13 @@ function checkUnplannedDayCase(c, p, recorded, today) {
   }
   const want = unplannedDecision(p, recorded, today, referencePlan);
   observe(want);
-  if (canon(want) !== canon(expected)) errors.push(`ref: expected ${canon(expected)}, U1-U6 give ${canon(want)}`);
+  if (canon(want) !== canon(expected)) errors.push(`ref: expected ${canon(expected)}, U1-U8 give ${canon(want)}`);
   return errors;
 }
 
 // ---------------------------------------------------------------------------------------------------------
-// Exhaustive template replay: T6 totality, T7 properties and P9 over all 21 x 10 choices and every gate state.
+// Exhaustive checks over every choice of days and every gate state: T6 and T8 totality, T7 properties and P9, and
+// for shorter weeks a whole week of followed recommendations (U8).
 // ---------------------------------------------------------------------------------------------------------
 
 function gateStates() {
@@ -885,40 +938,69 @@ function gateStates() {
   return [...states.values()];
 }
 
-function checkAllTemplates() {
-  const errors = [];
-  const states = gateStates();
-  const start = toDay("2026-10-05");
-  let templates = 0;
-  let replays = 0;
+function allChoices(size) {
+  const choices = [];
   for (let mask = 0; mask < 128; mask++) {
     const training = WEEKDAYS.map((_day, index) => index).filter((index) => (mask >> index) & 1);
-    if (training.length !== 5) continue;
-    for (let i = 0; i < 5; i++) {
-      for (let j = i + 1; j < 5; j++) {
-        templates++;
-        const intense = [training[i], training[j]];
-        let base;
-        try {
-          base = placeTemplate(training, intense);
-        } catch (error) {
-          errors.push(`T6: ${error.message}`);
-          continue;
-        }
-        for (const gate of states) {
-          replays++;
-          const p = { training: new Set(training), intense, gate, base: applyGates(base, gate), declined: NO_DAYS };
-          const found = checkTemplateInvariants(p, start);
-          if (found.length > 0 && errors.length < 10) {
-            errors.push(
-              `${training.map((d) => WEEKDAYS[d]).join("/")} intense ${intense.map((d) => WEEKDAYS[d]).join("/")} gate B=${gate.B}: ${found[0]}`,
-            );
-          }
-        }
-      }
+    if (training.length !== size) continue;
+    for (let i = 0; i < size; i++) {
+      for (let j = i + 1; j < size; j++) choices.push({ training, intense: [training[i], training[j]] });
     }
   }
-  return { errors, templates, replays, states: states.length };
+  return choices;
+}
+
+// Opens the app every day of an otherwise empty week and takes what it recommends.
+function followWeek(p, start) {
+  const sessions = [];
+  for (let day = start; day <= start + 6; day++) {
+    const plan = recompute(p, sessions, referenceAnchor(p, sessions, start, day));
+    if (isPlanned(p, sessions, day)) {
+      const answer = plan.get(day);
+      if (answer.kind === "session") sessions.push({ day, ...parseSlot(answer.slot), origin: "planned" });
+      continue;
+    }
+    const advice = unplannedDecision(p, sessions, day, plan);
+    if (advice.highlight === "move") {
+      const movedFrom = toDay(advice.move_from);
+      sessions.push({ day, ...parseSlot(plan.get(movedFrom).slot), origin: "moved", movedFrom });
+    } else if (advice.highlight === "one_off") {
+      sessions.push({ day, ...parseSlot(advice.one_off_slot), origin: "one_off" });
+    }
+  }
+  return sessions;
+}
+
+function checkAllTemplates(size) {
+  const result = { errors: [], followErrors: [], choices: 0, replays: 0, light: 0 };
+  const states = gateStates();
+  const start = toDay("2026-10-05");
+  const names = (days) => days.map((d) => WEEKDAYS[d]).join("/");
+  for (const { training, intense } of allChoices(size)) {
+    result.choices++;
+    let placed;
+    try {
+      placed = placeTemplate(training, intense);
+    } catch (error) {
+      result.errors.push(`T6: ${error.message}`);
+      continue;
+    }
+    let light = false;
+    for (const gate of states) {
+      result.replays++;
+      const p = { training: new Set(training), intense, gate, base: gatedBase(placed, gate), declined: NO_DAYS };
+      const where = `${names(training)} intense ${names(intense)} gate B=${gate.B}`;
+      if ([...p.base.values()].some((slot) => slot.intensity === "L")) light = true;
+      const found = checkTemplateInvariants(p, start);
+      if (found.length > 0 && result.errors.length < 10) result.errors.push(`${where}: ${found[0]}`);
+      if (size === FULL_WEEK) continue;
+      const followed = followWeek(p, start);
+      if (followed.length > size && result.followErrors.length < 10)
+        result.followErrors.push(`${where}: ${followed.map(slotOfSession).join(", ")}`);
+    }
+    if (light) result.light++;
+  }
+  return { ...result, states: states.length };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -977,17 +1059,26 @@ if (headerErrors.length > 0) {
   process.exit(1);
 }
 
-const exhaustive = checkAllTemplates();
-if (exhaustive.templates !== 210 || exhaustive.states !== 11) {
-  exhaustive.errors.push(
-    `replay ran ${exhaustive.templates} templates x ${exhaustive.states} gate states, expected 210 x 11`,
+// The number of choices, and of the choices that need light strength on the day after C-I (T5, T8, T10).
+const EXHAUSTIVE = { 5: { choices: 210, light: 0 }, 4: { choices: 210, light: 21 } };
+for (const size of [...WEEK_LENGTHS].reverse()) {
+  const run = checkAllTemplates(size);
+  const wanted = { ...EXHAUSTIVE[size], states: 11 };
+  for (const [key, value] of Object.entries(wanted)) {
+    if (run[key] !== value) run.errors.push(`${key}: ${run[key]}, expected ${value}`);
+  }
+  report(
+    `T6/T7/P9: ${size} days, ${run.choices} templates x ${run.states} gate states (${run.replays} replays) pass the map`,
+    run.errors.length === 0,
+    run.errors,
+  );
+  if (size === FULL_WEEK) continue;
+  report(
+    `U8: ${size} days, following every recommendation never gives more than ${size} sessions`,
+    run.followErrors.length === 0,
+    run.followErrors,
   );
 }
-report(
-  `T6/T7/P9: ${exhaustive.templates} templates x ${exhaustive.states} gate states (${exhaustive.replays} replays) pass the map`,
-  exhaustive.errors.length === 0,
-  exhaustive.errors,
-);
 
 // Negative self-tests: each invariant must reject a hand-built violation on its own, and accept a legal proposal.
 function checkSelfTests() {
@@ -1036,6 +1127,24 @@ function checkSelfTests() {
   const fiveCardio = new Map(base.base);
   for (const [index, slot] of fiveCardio) fiveCardio.set(index, { ...slot, type: "C" });
   expect("T1", "T1", checkTemplateInvariants({ ...base, base: fiveCardio }, monday));
+
+  // Mon-Thu with Mon and Wed intense: the only place for the second strength session is the day after C-I.
+  const four = buildProfile(
+    { ...we1.input.answers, training_days: ["mon", "tue", "wed", "thu"], intense_days: ["mon", "wed"] },
+    5,
+  );
+  const withSlot = (index, slot) => ({ ...four, base: new Map(four.base).set(index, parseSlot(slot)) });
+  expect("control: a four-day template is accepted", null, checkTemplateInvariants(four, monday));
+  expect("T8", "T8", checkTemplateInvariants(withSlot(1, "S-M"), monday));
+  expect("T10 strength after C-I is not light", "T10", checkTemplateInvariants(withSlot(3, "S-M"), monday));
+  expect("T10 a light slot elsewhere", "T10", checkTemplateInvariants(withSlot(1, "C-L"), monday));
+  const oneOff = { highlight: "one_off", one_off_slot: "C-L" };
+  const threeDone = [session(0, "S-I"), session(1, "C-M"), session(2, "C-I")];
+  const allDone = [...threeDone, session(3, "S-L")];
+  expect("U8 control: a missed day leaves room", null, checkRoom(four, threeDone, monday + 4, new Map(), oneOff));
+  expect("U8 a one-off without room", "U8", checkRoom(four, allDone, monday + 4, new Map(), oneOff));
+  const cap = { highlight: "rest", reason: "weekly_cap" };
+  expect("U8 rest with room", "U8", checkRoom(four, threeDone, monday + 4, new Map(), cap));
   return results;
 }
 
@@ -1060,14 +1169,14 @@ for (const c of fixtures.cases) {
   report(`${c.id} [${c.kind}]`, errors.length === 0, errors);
 }
 
-const worked = ["WE-1", "WE-2", "WE-3", "WE-4"].filter((id) => !seenIds.has(id));
+const worked = ["WE-1", "WE-2", "WE-3", "WE-4", "WE-5"].filter((id) => !seenIds.has(id));
 report(
-  "the four worked examples are cases WE-1..WE-4 (D4)",
+  "the worked examples are cases WE-1..WE-5 (D4)",
   worked.length === 0,
   worked.map((id) => `missing ${id}`),
 );
 
-const behavioural = specRules.filter((id) => /^M\d+$|^U[2-6]$/.test(id));
+const behavioural = specRules.filter((id) => /^M\d+$|^U[2-68]$/.test(id));
 const unfired = behavioural.filter((id) => !fired.has(id));
 report(
   `coverage: each of the ${behavioural.length} map and unplanned-day rules decides an answer in a passing case`,

@@ -1,23 +1,27 @@
 ---
 project: HomeFit
 doc: coaching-week-spec
-version: 4
+version: 5
 status: ready
 created: 2026-10-04
-updated: 2026-12-20
+updated: 2026-12-22
 prd_version: 1
-roadmap_refs: [F-02, S-02, S-04, S-06]
-research: context/changes/coaching-week-spec/research.md
+roadmap_refs: [F-02, S-02, S-04, S-06, F-06, S-11, S-12]
+research: context/archive/2026-10-04-coaching-week-spec/research.md
 ---
 
 # Coaching week specification
 
-> The five-day weight-loss week and the counterbalancing map, written as one self-consistent rule
-> set. Edit-in-place. This is a living spec, not a research log: the evidence lives in
-> `context/changes/coaching-week-spec/research.md` (E1–E11), and the planning decisions D1–D9 are
+> The five-day and the four-day weight-loss week and the counterbalancing map, written as one
+> self-consistent rule set. Edit-in-place. This is a living spec, not a research log: the evidence lives in
+> `context/archive/2026-10-04-coaching-week-spec/research.md` (E1–E11), and the planning decisions D1–D9 are
 > applied and named at the rule that carries them.
 
 ## Purpose
+
+The app plans five training days a week. The four-day week was added in version 5 for roadmap item
+S-11; until that ships, the survey and the database accept exactly five days. A rule that names no
+number of days holds for both.
 
 PRD Open Questions 1 (the five-day template) and 2 (the counterbalancing map) blocked S-02, S-04
 and S-06. This document answers both with explicit rules that carry stable IDs, so a slice, a
@@ -37,13 +41,14 @@ codes; wording is proposed and confirmed in the slices that render them
 
 ## Consumers
 
-| Reader                            | Reads                                 | What it does with it                                                                        |
-| --------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| S-02 `todays-pick`                | Inputs, T\*, G\*, P7, M\*, Output     | Builds the week-start plan and the answer for a planned day                                 |
-| S-04 `week-reshaping`             | H\*, P\*, M\*                         | Recomputes the remaining planned days after a deviation                                     |
-| S-06 `unplanned-day-paths`        | U\*, Output                           | Chooses the one highlighted path on an unplanned day                                        |
-| F-03 `curated-video-catalogue`    | Output contract (slot vocabulary)     | Coverage check: the template emits `S-I`, `C-I`, `S-M`, `C-M`; the map may emit all six     |
-| Fixtures and `npm run week-check` | every rule ID, D1–D9, worked examples | Checked in CI by the checker; S-02/S-04/S-06 later assert exact output against the fixtures |
+| Reader                            | Reads                                          | What it does with it                                                                                                     |
+| --------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| S-02 `todays-pick`                | Inputs, T\*, G\*, P7, M\*, Output              | Builds the week-start plan and the answer for a planned day                                                              |
+| S-04 `week-reshaping`             | H\*, P\*, M\*                                  | Recomputes the remaining planned days after a deviation                                                                  |
+| S-06 `unplanned-day-paths`        | U\*, Output                                    | Chooses the one highlighted path on an unplanned day                                                                     |
+| S-11 `four-day-week`              | T8, T10, U8 and the examples `WE-5` and `4D-*` | Builds the four-day week                                                                                                 |
+| F-03 `curated-video-catalogue`    | Output contract (slot vocabulary)              | Coverage check: the template emits `S-I`, `C-I`, `S-M`, `C-M`, and `S-L` in some shorter weeks; the map may emit all six |
+| Fixtures and `npm run week-check` | every rule ID, D1–D9, worked examples          | Checked in CI by the checker; S-02/S-04/S-06 later assert exact output against the fixtures                              |
 
 ## Inputs
 
@@ -58,7 +63,7 @@ non-null; what to show an unfinished profile is S-02's soft-gate decision, not t
 | `goal`                                     | `weight_loss` · `healthy_lifestyle` · `strength`; **only `weight_loss` has a template in v1** | whole spec        |
 | `activity_last_month`                      | `0` · `under_1` · `1_2` · `3_4` · `5_plus`                                                    | G1                |
 | `cardio_experience`, `strength_experience` | `none` · `occasional` · `regular_under_6m` · `regular_6m_plus`                                | G1, G2            |
-| `training_days`                            | exactly 5 distinct `weekday` values: `mon` … `sun`                                            | T\*, planned days |
+| `training_days`                            | 5 distinct `weekday` values, `mon` … `sun`; 4 from S-11 on                                    | T\*, planned days |
 | `intense_days`                             | exactly 2 distinct values, both in `training_days`                                            | T2, T3            |
 
 - **Not read:** `age_band` (the survey defers it, so it is always NULL in v1; no rule depends on
@@ -158,18 +163,23 @@ chose it on an unplanned day. It counts towards the progression week only once i
 
 ## Template
 
+T1, T4, T5 and T6 describe the five-day week, T8 and T10 the four-day week. A week with fewer than
+five training days is called a _shorter week_.
+
 The template is a function of `training_days` and `intense_days` only. It is keyed by weekday
 and is the same every week. Placement is cyclic (D3).
 
-| ID  | Rule                                                                                                                                                                                                                                                                                                                                                                       | Basis          |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| T1  | **Composition.** The five training days hold exactly one each of `S-I`, `C-I` and `S-M`, and two `C-M` — three cardio and two strength. `I` appears only on the two `intense_days`                                                                                                                                                                                         | E1, E2, E3, E5 |
-| T2  | **Intense assignment.** One intense day gets `S-I`, the other `C-I`. If the two are adjacent, `S-I` goes on the one that is **earlier in cyclic order** and `C-I` on the later (D2). If they are not adjacent, both assignments are admissible and T3 chooses                                                                                                              | E5, E4; D2     |
-| T3  | **`S-M` placement.** For each admissible assignment, the candidates are the non-intense training days `k` with `cdist(k, S-I day) ≥ 2` and `k` **not** the cyclic successor of the `C-I` day. Over all (assignment, candidate) pairs choose, in order: the largest `cdist(k, S-I day)`; then the `S-I` day earlier in Mon–Sun order; then the earlier `k` in Mon–Sun order | E10, E11       |
-| T4  | **Fill.** The two remaining training days get `C-M`                                                                                                                                                                                                                                                                                                                        | E11            |
-| T5  | **No `L` in the template.** The research's "a day directly after an `I` day becomes `C-L`" has no exact trigger and contradicts WE-1; the exclusion in T3 already keeps `S-M` off the day after `C-I`. `L` arises only from the map (M\*) and as the rest offer (Output)                                                                                                   | E11; D9        |
-| T6  | **Totality.** T1–T4 produce a template for every one of the 21 × 10 = 210 `training_days`/`intense_days` choices (argument below)                                                                                                                                                                                                                                          | —              |
-| T7  | **Properties** that hold for all 210 choices and that the checker re-asserts: composition (T1); no two strength sessions cyclically adjacent (H1 across the Sun→Mon boundary); `S-I` earlier than `C-I` when adjacent (D2); `S-M` never on the cyclic successor of the `C-I` day; no two `I` sessions of the same type (H2); every `I` on an `intense_days` weekday        | E10, E11       |
+| ID  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                             | Basis                                         |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| T1  | **Composition.** The five training days hold exactly one each of `S-I`, `C-I` and `S-M`, and two `C-M` — three cardio and two strength. `I` appears only on the two `intense_days`                                                                                                                                                                                                                                               | E1, E2, E3, E5                                |
+| T2  | **Intense assignment.** One intense day gets `S-I`, the other `C-I`. If the two are adjacent, `S-I` goes on the one that is **earlier in cyclic order** and `C-I` on the later (D2). If they are not adjacent, both assignments are admissible and T3 chooses                                                                                                                                                                    | E5, E4; D2                                    |
+| T3  | **`S-M` placement.** For each admissible assignment, the candidates are the non-intense training days `k` with `cdist(k, S-I day) ≥ 2` and `k` **not** the cyclic successor of the `C-I` day. Over all (assignment, candidate) pairs choose, in order: the largest `cdist(k, S-I day)`; then the `S-I` day earlier in Mon–Sun order; then the earlier `k` in Mon–Sun order                                                       | E10, E11                                      |
+| T4  | **Fill.** The two remaining training days get `C-M`                                                                                                                                                                                                                                                                                                                                                                              | E11                                           |
+| T5  | **No `L` in the template.** The research's "a day directly after an `I` day becomes `C-L`" has no exact trigger and contradicts WE-1; the exclusion in T3 already keeps `S-M` off the day after `C-I`. `L` arises only from the map (M\*) and as the rest offer (Output)                                                                                                                                                         | E11; D9                                       |
+| T6  | **Totality.** T1–T4 produce a template for every one of the 21 × 10 = 210 `training_days`/`intense_days` choices (argument below). The four-day week has its own count in T8                                                                                                                                                                                                                                                     | —                                             |
+| T7  | **Properties** that hold for every choice and that the checker re-asserts: composition (T1, T8); no two strength sessions cyclically adjacent (H1 across the Sun→Mon boundary); `S-I` earlier than `C-I` when adjacent (D2); `S-M` never on the cyclic successor of the `C-I` day; no two `I` sessions of the same type (H2); every `I` on an `intense_days` weekday                                                             | E10, E11                                      |
+| T8  | **Four days.** The four training days hold exactly one each of `S-I`, `C-I`, `S-M` and `C-M` — two strength and two cardio. `I` appears only on the two `intense_days`. T2 and T3 place `S-I`, `C-I` and `S-M`. If T3 has no candidate, repeat T3 without the exclusion of the day after `C-I`. The remaining day gets `C-M`. This gives a template for every one of the 35 × 6 = 210 choices; 21 of them need the repeated step | E3, E5; count _(convention)_                  |
+| T10 | **Light strength after intense cardio.** Shorter weeks only, applied after the gates: an `S-M` on the cyclic successor of a day that still holds `C-I` becomes `S-L`. If the gates reduced that `C-I` to `C-M`, the `S-M` stays. No other slot of a shorter template is `L`                                                                                                                                                      | PRD (light strength after intense cardio); M7 |
 
 ### Totality argument (T6)
 
@@ -192,6 +202,12 @@ its two cyclic neighbours. Five training days therefore leave **at least two tra
 
 So a candidate always exists and T3 is total and deterministic. The same enumeration is run
 exhaustively by the checker.
+
+The argument needs five days. With four, T3 has no candidate for 21 of the 210 choices, for example
+Mon–Thu with Mon and Wed intense: Thu is the only day at `cdist ≥ 2` from either intense day that
+is not itself intense, and it follows Wed. T8 therefore allows that day and T10 makes the strength
+session light. That T8 then always finds a day is proved by enumeration in the checker, which also
+asserts the count of 21.
 
 ## Intensity gates
 
@@ -235,18 +251,19 @@ what P3–P4 derive.
 | P3  | **Anchor.** For a planned day `d` in week `W`, the anchor `a(d)` is the date of the latest deviation in `W` strictly before `d`; if there is none, the **week-start anchor**, the Sunday before `W`                                                                                                                                                                                                                                                                                                                                                                     |
 | P4  | **Forward simulation.** `answer(d)` is read from `recompute(a(d))`: start with the recorded sessions dated ≤ `a(d)`; take the planned days of `W` after `a(d)` in date order; for each day `e`, compute the map answer (M\*) from the base slot `b(e)` and the history so far, then append that answer — a session, or nothing for rest — as an _assumed_ session dated `e`. A day with no record between the anchor and `d` is assumed done, even if its date has passed (P8)                                                                                          |
 | P5  | **Forward only (D1).** `recompute(a)` never changes a day on or before `a`. Those days keep what was recorded or what an earlier anchor answered                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| P6  | **A move releases its source day.** A `moved` session releases `moved_from` from its date onward. The move itself is a deviation (P2b); the day it landed on stays unplanned; the released day is excluded from every later `recompute`, from `later(d)` and from `cap_S`, and behaves like any other unplanned day. The week stays at five sessions. **The release lasts only while the moved session counts (v4):** a "no" to it, or an own workout on the day it landed on, takes it out of the history, and the source day is planned again                         |
+| P6  | **A move releases its source day.** A `moved` session releases `moved_from` from its date onward. The move itself is a deviation (P2b); the day it landed on stays unplanned; the released day is excluded from every later `recompute`, from `later(d)` and from `cap_S`, and behaves like any other unplanned day. The number of sessions in the week stays the same. **The release lasts only while the moved session counts (v4):** a "no" to it, or an own workout on the day it landed on, takes it out of the history, and the source day is planned again       |
 | P7  | **Week-start plan and lookback (D3).** The plan for a new week is `recompute` anchored on the Sunday before it, over the whole history. H1, H2, runs and rest triggers therefore see the previous week. For a template-consistent history it equals the template (P9)                                                                                                                                                                                                                                                                                                   |
 | P8  | **Missed days (PRD Non-Goal).** A planned day with no session is recorded as such and changes nothing: it is not a deviation and the simulation still assumes it done, except in runs when the day is declined (P10). **A day that is still being asked about is not missed (v3):** until it is answered, it counts as done with the slot that was shown, so a "yes" never changes the plan. **A chosen move or one-off (v4)** counts as done from the moment it is chosen until it is answered; once it is no longer asked about without an answer, it is not recorded |
-| P9  | **Template consistency (D9).** For every profile, every `w` and every one of the 210 templates: replaying a template week as history (all sessions `planned`, done as answered, preceded by a template week of the same gate state) through M\* returns each planned day's base slot. Equivalent: no map rule fires on a followed template week                                                                                                                                                                                                                         |
+| P9  | **Template consistency (D9).** For every profile, every `w` and every template (210 for five days, 210 for four): replaying a template week as history (all sessions `planned`, done as answered, preceded by a template week of the same gate state) through M\* returns each planned day's base slot. Equivalent: no map rule fires on a followed template week                                                                                                                                                                                                       |
 | P10 | **A declined day breaks a run (v2).** A declined day is not a session day for `run(d)` or `cs(d)`, so M1, M2, M5 and M9 do not count it or the days before it. Every other rule still assumes its session done (P8). An unanswered day is not declined and still counts                                                                                                                                                                                                                                                                                                 |
 
 P9 holds because: M1, M2, M5 and M9 count only off-plan runs, and a followed template week has none;
 M3 and M8 need strength on consecutive days, which T3 forbids cyclically; M4 and M6 never fire,
 because the second strength day is always still ahead and `cap_S` covers the strength still
-needed; M7 never fires, because T2 and T3 never put strength on the successor of a `C-I` day;
-M10 and M11 find `rb ≥ 1` at every base `I` (the base holds at most `B` of them). The checker replays all 210
-templates to confirm it.
+needed; M7 changes nothing, because strength on the successor of a `C-I` day exists only in a shorter week,
+where T10 has already made it `S-L`;
+M10 and M11 find `rb ≥ 1` at every base `I` (the base holds at most `B` of them). The checker replays every
+template to confirm it.
 
 ## Counterbalancing map
 
@@ -281,15 +298,16 @@ Applies on a date that is an unplanned day with no session recorded yet. The rul
 others stay available** whatever is highlighted (U7). Inputs: history dated before today, and
 `answer(e)` (P4) for the later planned days `e`.
 
-| ID  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| U1  | **First match wins, in this order:** U2 rest → U4 move → U5 one-off → U6 rest                                                                                                                                                                                                                                                                                                                                                                                               |
-| U2  | **Rest triggers.** Highlight `rest` with the first reason that holds: yesterday has an I session → `after_intense`; `n(today) ≥ 3` → `run_before_today`; a gate week (G1) and yesterday has a session → `gate_week_recovery`. The off-plan qualifier of M1/M2 is satisfied by construction (D9): a session taken today is itself off-plan, so the run is counted whatever its origin                                                                                        |
-| U3  | **Legal move candidate.** A planned day `e` after today in today's Mon–Sun week whose `answer(e)` is a session `(t, i)` and which is **legal today under H1–H3**: if `t = S`, no strength dated yesterday (H1); if `i = I`, no `I` of type `t` dated yesterday (H2), `rb(today) ≥ 1` (H3). Only recorded history decides; `answer(e)` already respects the caps                                                                                                             |
-| U4  | **Move (D6).** If U3 yields candidates: the corrective type is `S` while `S_before(today) < 2`, otherwise `C`. Among candidates of the corrective type take the **nearest** (earliest `e`); if none has that type, take the nearest candidate of any type. Highlight `move` with `move_from = e`. The moved session keeps its slot. Nearness only breaks ties between candidates of equal corrective standing                                                               |
-| U5  | **One-off.** If U3 yields no candidate (none left, or none legal) and fewer than 6 sessions are recorded in today's Mon–Sun week, highlight `one_off`. `one_off_slot` is restricted to `C-L` or `C-M`: `C-L` if a session is dated yesterday, otherwise `C-M`                                                                                                                                                                                                               |
-| U6  | **Rest fallback.** Otherwise highlight `rest` with reason `weekly_cap`. Six sessions in the week is the point where the balance stops arguing for a seventh                                                                                                                                                                                                                                                                                                                 |
-| U7  | **Nothing is closed.** The highlight is the only thing U1–U6 decide. The person may take the move, the one-off or rest regardless; the app never grows the week on its own (PRD Non-Goal), and a `moved` choice follows P6. **What is offered (v4):** the move is the one session U4 selects, also when another path is highlighted; when U3 yields no candidate, the move is unavailable and the app says why. A one-off offered beside another highlight uses the U5 slot |
+| ID  | Rule                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| U1  | **First match wins, in this order:** U2 rest → U4 move → U5 one-off → U6 rest                                                                                                                                                                                                                                                                                                                                                                                                      |
+| U2  | **Rest triggers.** Highlight `rest` with the first reason that holds: yesterday has an I session → `after_intense`; `n(today) ≥ 3` → `run_before_today`; a gate week (G1) and yesterday has a session → `gate_week_recovery`. The off-plan qualifier of M1/M2 is satisfied by construction (D9): a session taken today is itself off-plan, so the run is counted whatever its origin                                                                                               |
+| U3  | **Legal move candidate.** A planned day `e` after today in today's Mon–Sun week whose `answer(e)` is a session `(t, i)` and which is **legal today under H1–H3**: if `t = S`, no strength dated yesterday (H1); if `i = I`, no `I` of type `t` dated yesterday (H2), `rb(today) ≥ 1` (H3). Only recorded history decides; `answer(e)` already respects the caps                                                                                                                    |
+| U4  | **Move (D6).** If U3 yields candidates: the corrective type is `S` while `S_before(today) < 2`, otherwise `C`. Among candidates of the corrective type take the **nearest** (earliest `e`); if none has that type, take the nearest candidate of any type. Highlight `move` with `move_from = e`. The moved session keeps its slot. Nearness only breaks ties between candidates of equal corrective standing                                                                      |
+| U5  | **One-off.** If U3 yields no candidate (none left, or none legal) and the week has room (U8), highlight `one_off`. `one_off_slot` is restricted to `C-L` or `C-M`: `C-L` if a session is dated yesterday, otherwise `C-M`                                                                                                                                                                                                                                                          |
+| U6  | **Rest fallback.** Otherwise highlight `rest` with reason `weekly_cap`. In a five-day week, six sessions is the point where the balance stops arguing for a seventh                                                                                                                                                                                                                                                                                                                |
+| U7  | **Nothing is closed.** The highlight is the only thing U1–U6 and U8 decide. The person may take the move, the one-off or rest regardless; the app never grows the week on its own (PRD Non-Goal), and a `moved` choice follows P6. **What is offered (v4):** the move is the one session U4 selects, also when another path is highlighted; when U3 yields no candidate, the move is unavailable and the app says why. A one-off offered beside another highlight uses the U5 slot |
+| U8  | **Room for a one-off.** Five training days: fewer than 6 sessions are recorded in today's Mon–Sun week. A shorter week with `N` training days: the sessions recorded this week before today, plus the days `e` in `later(today)` whose `answer(e)` is a session, are fewer than `N`. A missed day therefore makes room, and a session still ahead takes it. Following every recommendation never gives a shorter week more than `N` sessions                                       |
 
 ## Output contract
 
@@ -313,7 +331,8 @@ An **unplanned-day answer** is one of:
 `slot` matches `[CS]-[LMI]`. `move_from` is an ISO date and the moved session keeps that day's
 slot. `one_off_slot` is `C-L` or `C-M`. `reason` is present only on a rest and is one of this
 **closed list**; adding a code is a spec change. The codes are identifiers for S-02/S-06 to map to
-wording they propose and get confirmed — they are not display text.
+wording they propose and get confirmed — they are not display text. The approved wording of
+`weekly_cap` names six sessions, so S-11 must propose other wording for a shorter week.
 
 | Reason code            | Where                 | Fired by |
 | ---------------------- | --------------------- | -------- |
@@ -322,7 +341,7 @@ wording they propose and get confirmed — they are not display text.
 | `after_intense`        | unplanned day, `rest` | U2       |
 | `run_before_today`     | unplanned day, `rest` | U2       |
 | `gate_week_recovery`   | unplanned day, `rest` | U2       |
-| `weekly_cap`           | unplanned day, `rest` | U6       |
+| `weekly_cap`           | unplanned day, `rest` | U6, U8   |
 
 ## Changes from research
 
@@ -374,27 +393,54 @@ P6, P8 and U7 were extended in `context/changes/unplanned-day-paths/plan.md` (de
 D4–D6 there). They now say how long a chosen move or one-off counts, when a released day is planned
 again, and which session the app offers to move. No fixture answer changed.
 
+### Version 5 (2026-12-22)
+
+T8, T10 and U8 were added in `context/changes/shorter-week-coaching-rules/` (roadmap F-06). No rule
+and no fixture answer changed for five training days.
+
+- **Composition.** The shorter week gives up a cardio session, not a strength session. Two strength
+  sessions a week is the evidence-tagged floor (E3), and the 2026 ACSM position again asks for every
+  major muscle group at least twice a week
+  ([ACSM](https://acsm.org/resistance-training-guidelines-update-2026/)).
+- **Light strength (T10).** Copying T1–T4 left 21 of 210 choices without a week.
+- **Room (U8).** With the five-day limit of 6, a four-day person who follows every recommendation
+  always ended the week with 5 or 6 sessions, against the PRD Non-Goal that the app never grows the
+  week. Counting only finished sessions still added one in 1 of 210 choices, so the sessions still
+  ahead count too.
+
+New evidence, read as abstracts, press releases or search summaries and not as full papers:
+
+| #   | Finding                                                                                                                                                                                                     | Source                                                              |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| E12 | In 109 trials of adults with overweight or obesity, each 30 minutes a week of aerobic exercise goes with 0.52 kg less body weight. More than 150 minutes a week may be needed for clinically important loss | [Jayedi 2024](https://pubmed.ncbi.nlm.nih.gov/39724371/)            |
+| E13 | With matched workload, aerobic, resistance and combined training change fat mass similarly (36 studies, 1,564 people)                                                                                       | [Meta-analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC12107660/) |
+| E14 | 75 minutes of interval training a week reduced fat mass after 16 weeks, done once or in three sessions                                                                                                      | [Trial NCT04887454](https://clinicaltrials.gov/study/NCT04887454)   |
+
+No study was found that compares three, four and five training days directly for weight loss. The
+number of intense days in a shorter week is therefore a convention.
+
 ## Tunable conventions
 
 Every _(convention)_ threshold, with its current value. All are candidates to tune after real use;
 each is a single constant in one rule, so tuning does not restructure the spec. Evidence-tagged
-rules are **not** on this list: strength floor of 2 (E3), the 3 + 2 composition (E1–E3), `I`
+rules are **not** on this list: strength floor of 2 (E3), the 3 + 2 composition (E1–E3), two strength sessions in a shorter week (E3), `I`
 budget of at most 2 (E5), H1–H3.
 
-| Convention                                              | Current value                                                  | Rule   |
-| ------------------------------------------------------- | -------------------------------------------------------------- | ------ |
-| Gate durations for a not-regularly-active profile       | no `I` for `w ≤ 2` (2 weeks); one `I` for `w = 3, 4` (2 weeks) | G1     |
-| `none`-experience cap duration                          | 4 weeks                                                        | G2     |
-| Rest on an off-plan run containing an `I`               | run length ≥ 3                                                 | M1     |
-| Rest on a long off-plan run                             | run length ≥ 4                                                 | M2     |
-| Off-plan cardio streak that turns strength              | 3 consecutive cardio days                                      | M5     |
-| Strength pair cap                                       | strength on 2 consecutive days → next ≤ `M`                    | M8     |
-| Off-plan run with an `I` that lowers the next day       | run length ≥ 2 → `L`                                           | M9     |
-| Unplanned-day rest after a run                          | run length ≥ 3 ending yesterday                                | U2     |
-| Unplanned-day rest in gate weeks                        | `w ≤ 2` and a session yesterday                                | U2, G1 |
-| One-off intensity choice                                | `C-L` after a session yesterday, else `C-M`                    | U5     |
-| Weekly session count at which the one-off is not argued | 6 sessions                                                     | U5, U6 |
-| `S-M` placement ranking                                 | furthest from `S-I`, then earlier `S-I` day, then earlier day  | T3     |
+| Convention                                              | Current value                                                                 | Rule       |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| Gate durations for a not-regularly-active profile       | no `I` for `w ≤ 2` (2 weeks); one `I` for `w = 3, 4` (2 weeks)                | G1         |
+| `none`-experience cap duration                          | 4 weeks                                                                       | G2         |
+| Rest on an off-plan run containing an `I`               | run length ≥ 3                                                                | M1         |
+| Rest on a long off-plan run                             | run length ≥ 4                                                                | M2         |
+| Off-plan cardio streak that turns strength              | 3 consecutive cardio days                                                     | M5         |
+| Strength pair cap                                       | strength on 2 consecutive days → next ≤ `M`                                   | M8         |
+| Off-plan run with an `I` that lowers the next day       | run length ≥ 2 → `L`                                                          | M9         |
+| Unplanned-day rest after a run                          | run length ≥ 3 ending yesterday                                               | U2         |
+| Unplanned-day rest in gate weeks                        | `w ≤ 2` and a session yesterday                                               | U2, G1     |
+| One-off intensity choice                                | `C-L` after a session yesterday, else `C-M`                                   | U5         |
+| Weekly session count at which the one-off is not argued | 6 sessions with five training days; `N` done or still ahead in a shorter week | U5, U6, U8 |
+| Intense days in a four-day week                         | 2                                                                             | T8         |
+| `S-M` placement ranking                                 | furthest from `S-I`, then earlier `S-I` day, then earlier day                 | T3         |
 
 ## Accepted risks
 
@@ -411,6 +457,12 @@ budget of at most 2 (E5), H1–H3.
   H2, so in rare off-plan weeks the last `I` of the week can go unused.
 - **Several sessions on one date** are counted per session but treated as one day for runs; S-03
   and S-05 own whether that situation can be recorded.
+- **A shorter week gives less exercise.** With 45-minute sessions, a four-day week holds 90 minutes of
+  cardio and a five-day week 135. More than 150 may be needed for clinically important loss (E12).
+  The app must not promise the same result as five days.
+- **One four-day choice can lose a strength session.** Mon, Tue, Thu, Sun with Thu and Sun intense: a
+  person who takes every recommendation moves Sunday's `C-I` to Wed, and M1 then answers Thu with
+  rest instead of `S-I`. The week holds one strength session. The recovery rule is kept.
 
 ## Worked examples
 
@@ -482,6 +534,22 @@ deviation), so the week has no strength session yet.
   candidate and wins over the nearer Thu `C-M`.
 - Answer: `{ "highlight": "move", "move_from": "2026-10-09" }`. Taking it releases Fri (P6).
 
+### WE-5 — a four-day week, intense Tue and Sat
+
+`training_days = {mon, tue, thu, sat}`, `intense_days = {tue, sat}`.
+
+| Mon   | Tue   | Wed | Thu   | Fri | Sat   | Sun |
+| ----- | ----- | --- | ----- | --- | ----- | --- |
+| `C-M` | `S-I` | —   | `S-M` | —   | `C-I` | —   |
+
+- T2: Tue and Sat are not adjacent, so both assignments are admissible.
+- T3 with `S-I` on Tue: Mon is `cdist 1` from Tue; Thu is `cdist 2` and not the day after Sat, so it is
+  a candidate. With `S-I` on Sat: Mon and Thu are both `cdist 2` from Sat, and neither is Wed, the day
+  after Tue. All three pairs have distance 2, so the earlier `S-I` day wins: Tue, with `S-M` on Thu.
+- T8: the remaining day, Mon, gets `C-M`. T10 does not apply, because Sun after Sat is not a training
+  day.
+- U8: once Mon, Tue and Thu are done, Fri has no room for a one-off, because Sat is still ahead.
+
 ## Verification
 
 D4: this spec ships with `context/foundation/coaching-week-fixtures.json` and the dependency-free
@@ -489,14 +557,16 @@ D4: this spec ships with `context/foundation/coaching-week-fixtures.json` and th
 vocabulary, T7, H1–H3 with lookback, the budget and caps (G1, G2, G4, G5), the D9 replay (P9),
 forward-only recompute (P5), unplanned-day legality, the closed reason list, and that every rule ID
 and every D1–D9 is covered by a case. A compact reference implementation of T, G, M, P and U
-cross-checks every fixture's exact output and replays all 210 templates. Negative self-tests prove
+cross-checks every fixture's exact output, replays every template (210 for five days and 210 for
+four) and follows the recommendations through a whole week for every shorter choice (U8). Negative self-tests prove
 each invariant rejects a violation on its own. S-02, S-04 and S-06 assert exact equality against the
-same fixtures with their real implementations.
+same fixtures with their real implementations; the app's tests skip the examples with fewer than
+five training days until S-11 supports them.
 
 ## References
 
-- `context/changes/coaching-week-spec/research.md` — evidence E1–E11 and the original rules
-- `context/changes/coaching-week-spec/plan.md` — decisions D1–D9
+- `context/archive/2026-10-04-coaching-week-spec/research.md` — evidence E1–E11 and the original rules
+- `context/archive/2026-10-04-coaching-week-spec/plan.md` — decisions D1–D9
 - `context/foundation/survey-spec.md` — the question set and the `survey_version` constraint
 - `context/foundation/prd.md` — §Business Logic, §Non-Goals, §Open Questions 1–2
 - `supabase/migrations/20260930100000_add_survey_answers_to_profiles.sql` and `src/types.ts` —

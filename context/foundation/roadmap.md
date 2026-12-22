@@ -40,11 +40,11 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status   |
-| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | -------- |
-| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | ready    |
-| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed |
-| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed |
+| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status      |
+| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | ----------- |
+| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | in-progress |
+| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed    |
+| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed    |
 
 ## Baseline
 
@@ -75,7 +75,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - Do moving a session, adding an extra one and advising rest work the same way with more free days? — Owner: user, same research. Block: no.
   - The PRD says "five training days" in several requirements. Is it updated here or with `S-11`? — Owner: user. Block: no.
 - **Risk:** First, because good advice matters most in this milestone, and shortening the five-day week without research would be a guess. It changes documents and examples only, not the app. The five-day rules must stay as they are.
-- **Status:** ready
+- **Status:** in-progress
 
 ## Slices
 

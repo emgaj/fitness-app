@@ -26,7 +26,12 @@ interface FixtureCase {
 
 const fixturesPath = path.resolve(import.meta.dirname, "../../../context/foundation/coaching-week-fixtures.json");
 const fixtures = JSON.parse(readFileSync(fixturesPath, "utf8")) as { cases: FixtureCase[] };
-const templateCases = fixtures.cases.filter((c) => c.kind === "template");
+// The fixtures also hold shorter weeks, which the app cannot plan yet. Roadmap item S-11 adds 4 here.
+const SUPPORTED_WEEK_LENGTHS = [5];
+const supportedCases = fixtures.cases.filter((c) =>
+  SUPPORTED_WEEK_LENGTHS.includes(c.input.answers.training_days.length),
+);
+const templateCases = supportedCases.filter((c) => c.kind === "template");
 
 interface HistoryEntry {
   date: string;
@@ -53,7 +58,7 @@ interface PlanCase {
   expected: unknown;
 }
 
-const casesOf = (kind: string) => (fixtures.cases as unknown as PlanCase[]).filter((c) => c.kind === kind);
+const casesOf = (kind: string) => (supportedCases as unknown as PlanCase[]).filter((c) => c.kind === kind);
 const recomputeCases = casesOf("recompute");
 const plannedDayCases = casesOf("planned_day");
 const unplannedDayCases = casesOf("unplanned_day");
@@ -75,6 +80,12 @@ const planFor = (c: PlanCase) => weekPlan({ ...inputOf(c), weekOf: c.input.today
 
 const cdist = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 const successor = (index: number) => (index + 1) % 7;
+
+describe("supported fixtures", () => {
+  it("keeps all 43 five-day cases, so the filter cannot hide one", () => {
+    expect(supportedCases).toHaveLength(43);
+  });
+});
 
 describe("weekTemplate fixtures", () => {
   it("finds template cases, so the suite cannot pass vacuously", () => {
