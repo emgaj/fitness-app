@@ -399,7 +399,7 @@ again, and which session the app offers to move. No fixture answer changed.
 
 ### Version 5 (2026-12-22)
 
-T8, T9, T10 and U8 were added in `context/changes/shorter-week-coaching-rules/` (roadmap F-06). No rule
+T8, T9, T10 and U8 were added in `context/archive/2026-12-22-shorter-week-coaching-rules/` (roadmap F-06). No rule
 and no fixture answer changed for five training days.
 
 - **Composition.** The shorter week gives up a cardio session, not a strength session. Two strength

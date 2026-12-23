@@ -1,10 +1,10 @@
 ---
 change_id: shorter-week-coaching-rules
 title: Settle the coaching rules for three-day and four-day training weeks
-status: impl_reviewed
+status: archived
 created: 2026-12-22
-updated: 2026-12-22
-archived_at: null
+updated: 2026-12-23
+archived_at: 2026-12-23T06:56:29Z
 ---
 
 ## Notes
