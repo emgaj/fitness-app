@@ -7,7 +7,8 @@
 // Two layers on purpose. The invariants (H1-H3 over recorded history + proposed answers, caps, composition,
 // forward-only recompute, unplanned-day legality, reason codes, coverage) stand on their own. The compact
 // reference implementation of the spec (T, G, M, P, U) is used for the exhaustive template replay and to
-// cross-check fixture outputs for exact equality; it never decides an invariant. Negative self-tests call the
+// cross-check fixture outputs for exact equality; it decides no invariant except G5, which asks T9 for the type of
+// a three-day week's single I slot. Negative self-tests call the
 // invariant functions directly on hand-built violations, so a disabled invariant cannot hide behind the reference.
 
 import { readFileSync } from "node:fs";
@@ -868,9 +869,13 @@ function checkPlannedDayCase(c, p, recorded, today) {
 
 const isPlannedDayWithoutRecord = (p, recorded, today) => isPlanned(p, recorded, today) && !hasSession(recorded, today);
 
-// U5, U6, U8: a one-off needs room in the week, and `weekly_cap` needs the lack of it.
+// U5, U6, U8: a one-off needs room in the week, and `weekly_cap` needs the lack of it. The room is counted here
+// from the stored plan, apart from the reference's `oneOffHasRoom`.
 function checkRoom(p, recorded, today, plan, expected) {
-  const room = oneOffHasRoom(p, recorded, today, plan);
+  const inWeek = recorded.filter((s) => s.day < today && weekStart(s.day) === weekStart(today)).length;
+  const released = new Set(recorded.filter((s) => s.origin === "moved").map((s) => s.movedFrom));
+  const ahead = [...plan].filter(([day, answer]) => day > today && answer?.kind === "session" && !released.has(day));
+  const room = p.training.size === FULL_WEEK ? inWeek < 6 : inWeek + ahead.length < p.training.size;
   const rule = p.training.size === FULL_WEEK ? "U6" : "U8";
   const done = countInWeekBefore(recorded, today, () => true);
   if (expected.highlight === "one_off" && !room)
@@ -975,9 +980,9 @@ function allChoices(size) {
   return choices;
 }
 
-// Opens the app every day of an otherwise empty week and takes what it recommends.
-function followWeek(p, start) {
-  const sessions = [];
+// Opens the app every day of a week and takes what it recommends. `earlier` holds the sessions of the week before.
+function followWeek(p, start, earlier = []) {
+  const sessions = [...earlier];
   for (let day = start; day <= start + 6; day++) {
     const plan = recompute(p, sessions, referenceAnchor(p, sessions, start, day));
     if (isPlanned(p, sessions, day)) {
@@ -993,13 +998,14 @@ function followWeek(p, start) {
       sessions.push({ day, ...parseSlot(advice.one_off_slot), origin: "one_off" });
     }
   }
-  return sessions;
+  return sessions.filter((s) => s.day >= start);
 }
 
 function checkAllTemplates(size) {
   const result = {
     errors: [],
     followErrors: [],
+    lostStrength: { empty: new Set(), template: new Set() },
     choices: 0,
     replays: 0,
     light: 0,
@@ -1030,9 +1036,14 @@ function checkAllTemplates(size) {
       const found = checkTemplateInvariants(p, start);
       if (found.length > 0 && result.errors.length < 10) result.errors.push(`${where}: ${found[0]}`);
       if (size === FULL_WEEK) continue;
-      const followed = followWeek(p, start);
-      if (followed.length > size && result.followErrors.length < 10)
-        result.followErrors.push(`${where}: ${followed.map(slotOfSession).join(", ")}`);
+      const lastWeek = [...p.base].map(([day, slot]) => ({ day: start - 7 + day, ...slot, origin: "planned" }));
+      for (const [before, earlier] of Object.entries({ empty: [], template: lastWeek })) {
+        const followed = followWeek(p, start, earlier);
+        if (followed.length !== size && result.followErrors.length < 10)
+          result.followErrors.push(`${where}, ${before} week before: ${followed.map(slotOfSession).join(", ")}`);
+        if (followed.filter((s) => s.type === "S").length < 2)
+          result.lostStrength[before].add(`${names(training)} intense ${names(intense)}`);
+      }
     }
     if (light) result.light++;
   }
@@ -1102,6 +1113,15 @@ const EXHAUSTIVE = {
   4: { choices: 210, intenseCardio: 210, intenseStrength: 210, light: 21 },
   3: { choices: 105, intenseCardio: 49, intenseStrength: 56, light: 7 },
 };
+// The choices that can end with one strength session although every recommendation is followed (accepted risk in
+// the spec), after an empty week and after a week that followed the template.
+const LOST_STRENGTH = {
+  4: {
+    empty: ["mon/tue/thu/sat intense tue/sat", "mon/tue/thu/sun intense thu/sun"],
+    template: ["mon/tue/thu/sat intense tue/sat", "tue/wed/fri/sun intense wed/sun"],
+  },
+  3: { empty: [], template: [] },
+};
 for (const size of [...WEEK_LENGTHS].reverse()) {
   const run = checkAllTemplates(size);
   const wanted = { ...EXHAUSTIVE[size], states: 11 };
@@ -1115,9 +1135,17 @@ for (const size of [...WEEK_LENGTHS].reverse()) {
   );
   if (size === FULL_WEEK) continue;
   report(
-    `U8: ${size} days, following every recommendation never gives more than ${size} sessions`,
+    `U8: ${size} days, following every recommendation gives exactly ${size} sessions`,
     run.followErrors.length === 0,
     run.followErrors,
+  );
+  const lost = Object.entries(LOST_STRENGTH[size]).filter(
+    ([before, known]) => !sameSet(run.lostStrength[before], known),
+  );
+  report(
+    `accepted risk: only the known ${size}-day choices can lose a strength session`,
+    lost.length === 0,
+    lost.map(([before]) => `${before} week before: [${[...run.lostStrength[before]].join("; ")}]`),
   );
 }
 
@@ -1138,7 +1166,7 @@ function checkSelfTests() {
   const proposal = (offset, slot) => ({ ...session(offset, slot), assumed: true });
   const results = [];
   const expect = (name, tag, errors) => {
-    const fired = tag === null ? errors.length === 0 : errors.some((e) => e.startsWith(tag));
+    const fired = tag === null ? errors.length === 0 : errors.some((e) => e.startsWith(`${tag}:`));
     results.push({ name, ok: fired, details: [`expected ${tag ?? "no error"}, got [${errors.join("; ")}]`] });
   };
 
@@ -1183,12 +1211,25 @@ function checkSelfTests() {
   const cardioFriday = new Map(three.base).set(4, parseSlot("C-M"));
   expect("control: a three-day template is accepted", null, checkTemplateInvariants(three, monday));
   expect("T9", "T9", checkTemplateInvariants({ ...three, base: cardioFriday }, monday));
+  expect("G5", "G5", checkTemplateInvariants({ ...four, gate: { ...four.gate, B: 1 } }, monday));
+  expect("G5 three days", "G5", checkTemplateInvariants({ ...three, gate: { ...three.gate, B: 0 } }, monday));
+  const swapped = new Map(four.base).set(1, parseSlot("C-I")).set(2, parseSlot("C-M"));
+  expect("T1 I on a day that is not intense", "T1", checkTemplateInvariants({ ...four, base: swapped }, monday));
+  const adjacentStrength = new Map(three.base).set(2, parseSlot("S-M")).set(3, parseSlot("S-M"));
+  expect("P9", "P9", checkTemplateInvariants({ ...three, base: adjacentStrength }, monday));
   const oneOff = { highlight: "one_off", one_off_slot: "C-L" };
   const threeDone = [session(0, "S-I"), session(1, "C-M"), session(2, "C-I")];
   const allDone = [...threeDone, session(3, "S-L")];
   expect("U8 control: a missed day leaves room", null, checkRoom(four, threeDone, monday + 4, new Map(), oneOff));
   expect("U8 a one-off without room", "U8", checkRoom(four, allDone, monday + 4, new Map(), oneOff));
   const cap = { highlight: "rest", reason: "weekly_cap" };
+  const thursdayAhead = new Map([[monday + 3, { kind: "session", slot: "S-L" }]]);
+  const threeRecorded = [session(0, "S-I"), session(1, "C-M"), session(1, "C-L", "own")];
+  expect(
+    "U8 a one-off with a session still ahead",
+    "U8",
+    checkRoom(four, threeRecorded, monday + 2, thursdayAhead, oneOff),
+  );
   expect("U8 rest with room", "U8", checkRoom(four, threeDone, monday + 4, new Map(), cap));
   return results;
 }
