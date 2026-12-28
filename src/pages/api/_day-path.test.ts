@@ -244,6 +244,32 @@ describe("a choice that the database confirms", () => {
     ]);
   });
 
+  // U7: the app advises rest in a full week, but never closes the extra session.
+  it("stores the extra session in a full week of four training days", async () => {
+    vi.setSystemTime(at(SATURDAY));
+    const fourDays = singleRow({ ...profile, training_days: ["mon", "tue", "thu", "fri"] });
+    const followed = rows([
+      plannedRow("2026-12-14", "S-I"),
+      plannedRow(YESTERDAY, "C-I"),
+      plannedRow(THURSDAY, "S-M"),
+      plannedRow(FRIDAY, "C-M"),
+    ]);
+    const { path, error, sent, writes } = await submit(
+      { ...CHOOSABLE, [PROFILE]: [fourDays], [PROPOSALS]: [followed, writtenRow] },
+      oneOffForm({ local_date: SATURDAY, slot: "C-L" }),
+    );
+    expect({ path, error }).toEqual(DONE);
+    expect(sent).toEqual(CREATED);
+    expect(writes).toHaveLength(1);
+    expect(writes[0].body).toMatchObject({
+      local_date: SATURDAY,
+      type: "cardio",
+      intensity: "light",
+      origin: "one_off",
+      moved_from: null,
+    });
+  });
+
   it("updates a planned row left for today, and only the row it read", async () => {
     const { path, error, sent, writes } = await submit(UPDATABLE, moveForm());
     expect({ path, error }).toEqual(DONE);

@@ -96,6 +96,20 @@ describe("a valid submission", () => {
     expect(Date.parse(completedAt as string)).toBeGreaterThanOrEqual(startedAt);
     expect(Date.parse(completedAt as string)).toBeLessThanOrEqual(Date.now());
   });
+
+  it("stores four training days", async () => {
+    const form = validForm();
+    form.delete("training_days", "sun");
+    const { path, error, requests } = await submit(
+      { "GET trainers": [TRAINERS], "PATCH profiles": [singleRow({ id: FAKE_USER.id })] },
+      surveyRequest(form),
+    );
+    expect({ path, error }).toEqual({ path: "/dashboard", error: null });
+    expect(requests[1].body).toMatchObject({
+      training_days: ["mon", "tue", "thu", "fri"],
+      intense_days: ["tue", "fri"],
+    });
+  });
 });
 
 describe("a save that fails", () => {

@@ -1,7 +1,7 @@
 ---
 change_id: four-day-week
 title: A person follows a four-day week
-status: implemented
+status: impl_reviewed
 created: 2026-12-23
 updated: 2026-12-28
 archived_at: null

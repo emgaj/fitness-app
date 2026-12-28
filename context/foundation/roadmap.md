@@ -101,7 +101,8 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Prerequisites:** S-11
 - **Parallel with:** —
 - **Blockers:** —
-- **Unknowns:** —
+- **Unknowns:**
+  - What do the survey's note on the number of chosen days and the reason for rest in a full week say for three days? `trainingDaysNote` in `SurveyForm.tsx` and `unplannedRestReason` in `copy.ts` have 4 and 5 typed in, so adding 3 to `TRAINING_DAY_COUNTS` does not update them. New lines need approval. — Owner: user. Block: no.
 - **Risk:** Last, because it differs most from the five-day week: with four free days, most visits can fall on a day without a planned session. It reuses what `S-11` changes in the survey and the plan.
 - **Status:** proposed
 
