@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Tables } from "@/db/database.types";
+import { unplannedRestReason } from "@/lib/copy";
 import { slotToCatalogue, type RestReason, type Slot } from "@/lib/services/coaching-week";
 import {
   createFakeSupabase,
@@ -226,6 +227,7 @@ describe("days without a proposal", () => {
         highlight: { path: "one_off" },
         move: { kind: "unavailable", reason: "none_left" },
         oneOffSlot: "C-M",
+        trainingDays: 5,
       },
       movedTo: null,
       week: WEEK,
@@ -914,6 +916,7 @@ describe("an unplanned day", () => {
           highlight: { path: "move" },
           move: { kind: "available", from: THURSDAY, weekday: "thu", slot: "S-M" },
           oneOffSlot: "C-M",
+          trainingDays: 5,
         },
       },
       {
@@ -924,6 +927,7 @@ describe("an unplanned day", () => {
           highlight: { path: "rest", reason: "after_intense" },
           move: { kind: "available", from: THURSDAY, weekday: "thu", slot: "S-M" },
           oneOffSlot: "C-L",
+          trainingDays: 5,
         },
       },
       {
@@ -942,6 +946,7 @@ describe("an unplanned day", () => {
           highlight: { path: "rest", reason: "run_before_today" },
           move: { kind: "unavailable", reason: "none_left" },
           oneOffSlot: "C-L",
+          trainingDays: 5,
         },
       },
       {
@@ -956,6 +961,7 @@ describe("an unplanned day", () => {
           highlight: { path: "rest", reason: "gate_week_recovery" },
           move: { kind: "unavailable", reason: "none_left" },
           oneOffSlot: "C-L",
+          trainingDays: 5,
         },
       },
     ])("$name", async ({ routes, now, expected }) => {
@@ -964,6 +970,83 @@ describe("an unplanned day", () => {
       expect(result).toHaveProperty("paths", expected);
       // D7: no videos before a choice.
       expect(sent).toEqual(REST_READS);
+    });
+  });
+
+  // U8 and the mid-week change of days in context/changes/four-day-week/plan.md.
+  describe("a week of four training days", () => {
+    const fourDays = { ...profile, training_days: ["mon", "tue", "thu", "fri"] } as typeof profile;
+    const MONDAY = "2026-12-14";
+    const at = (date: string) => new Date(`${date}T08:00:00Z`);
+    const FOLLOWED = proposals(
+      dayRow(MONDAY, "S-I", ["S-I-1"]),
+      dayRow(YESTERDAY, "C-I", ["C-I-1"]),
+      dayRow(THURSDAY, "S-M", ["S-M-1"]),
+      dayRow(FRIDAY, "C-M", ["C-M-1"]),
+    );
+
+    async function onSaturday(thursdayDone: boolean) {
+      const { result } = await open(
+        {
+          ...REST,
+          "GET profiles": [singleRow(fourDays)],
+          ...FOLLOWED,
+          ...answers(answered(MONDAY, true), answered(YESTERDAY, true), answered(THURSDAY, thursdayDone)),
+        },
+        SATURDAY,
+      );
+      if (result.kind !== "rest_day" || !result.paths) throw new Error(`expected open paths, got ${result.kind}`);
+      return result.paths;
+    }
+
+    it("U8: advises rest once the four sessions are done, and still offers an extra one", async () => {
+      const { highlight, oneOffSlot, trainingDays } = await onSaturday(true);
+      expect(highlight).toEqual({ path: "rest", reason: "weekly_cap" });
+      expect(oneOffSlot).toBe("C-L");
+      expect(unplannedRestReason("weekly_cap", trainingDays)).toBe(
+        "Your week already has as many sessions as you planned. Take today to recover.",
+      );
+    });
+
+    it("U8: recommends an extra session when one of the four did not happen", async () => {
+      expect((await onSaturday(false)).highlight).toEqual({ path: "one_off" });
+    });
+
+    it("keeps the reason for a full week of five training days", () => {
+      expect(unplannedRestReason("weekly_cap", 5)).toBe(
+        "You already have at least six sessions this week. Take today to recover.",
+      );
+    });
+
+    it("gives the same other reasons for four days as for five", () => {
+      for (const reason of ["after_intense", "run_before_today", "gate_week_recovery"] as const) {
+        expect(unplannedRestReason(reason, 4)).toBe(unplannedRestReason(reason, 5));
+      }
+    });
+
+    it("takes over a started week at once and keeps the session of the dropped day", async () => {
+      // Monday to Friday until Wednesday, when the person stopped training on Wednesdays.
+      const { result } = await open(
+        {
+          ...CREATE,
+          "GET profiles": [singleRow({ ...fourDays, survey_completed_at: `${TODAY}T20:00:00+00:00` })],
+          "GET day_proposals": [
+            rows([
+              dayRow(MONDAY, "S-I", ["S-I-1"]),
+              dayRow(YESTERDAY, "C-I", ["C-I-1"]),
+              dayRow(TODAY, "C-M", ["C-M-1"]),
+            ]),
+            writtenRow,
+          ],
+          ...answers(answered(MONDAY, true), answered(YESTERDAY, true), answered(TODAY, true)),
+        },
+        at(THURSDAY),
+      );
+      expect(trainingDay(result)).toMatchObject({
+        slot: "S-M",
+        week: { wed: null, thu: session("S-M"), fri: session("C-M") },
+        past: { kind: "loaded", marks: { wed: { slot: "C-M", mark: "done" } } },
+      });
     });
   });
 

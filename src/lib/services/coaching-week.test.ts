@@ -26,8 +26,8 @@ interface FixtureCase {
 
 const fixturesPath = path.resolve(import.meta.dirname, "../../../context/foundation/coaching-week-fixtures.json");
 const fixtures = JSON.parse(readFileSync(fixturesPath, "utf8")) as { cases: FixtureCase[] };
-// The fixtures also hold shorter weeks, which the app cannot plan yet. Roadmap items S-11 and S-12 add 4 and 3 here.
-const SUPPORTED_WEEK_LENGTHS = [5];
+// The fixtures also hold weeks of three days, which the app cannot plan yet. Roadmap item S-12 adds 3 here.
+const SUPPORTED_WEEK_LENGTHS = [4, 5];
 const supportedCases = fixtures.cases.filter((c) =>
   SUPPORTED_WEEK_LENGTHS.includes(c.input.answers.training_days.length),
 );
@@ -82,8 +82,11 @@ const cdist = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a
 const successor = (index: number) => (index + 1) % 7;
 
 describe("supported fixtures", () => {
-  it("keeps all 43 five-day cases, so the filter cannot hide one", () => {
-    expect(supportedCases).toHaveLength(43);
+  it.each([
+    [5, 43],
+    [4, 10],
+  ])("keeps every case of %i training days, so the filter cannot hide one", (length, count) => {
+    expect(supportedCases.filter((c) => c.input.answers.training_days.length === length)).toHaveLength(count);
   });
 });
 
@@ -132,78 +135,116 @@ describe("weekTemplate rules", () => {
       sun: slot("C-I"),
     });
   });
+
+  it.each<[string, Weekday[]]>([
+    ["three", ["mon", "tue", "thu"]],
+    ["six", ["mon", "tue", "wed", "thu", "fri", "sat"]],
+  ])("refuses %s training days, which have no rules here", (_, training_days) => {
+    expect(() => weekTemplate({ ...regular, training_days }, 5)).toThrow("expected four or five training days");
+  });
 });
 
-const choices: { training: Weekday[]; intense: [Weekday, Weekday] }[] = [];
-for (let mask = 0; mask < 128; mask++) {
-  const training = WEEKDAY_ORDER.filter((_day, index) => (mask >> index) & 1);
-  if (training.length !== 5) continue;
-  for (let i = 0; i < 5; i++) {
-    for (let j = i + 1; j < 5; j++) {
-      choices.push({ training, intense: [training[i], training[j]] });
-    }
-  }
+interface Choice {
+  training: Weekday[];
+  intense: [Weekday, Weekday];
 }
 
-// T6/T7: every 5-day training choice x every pair of intense days, ungated (regular profile, B = 2, no caps).
-describe("weekTemplate T7 over all 210 choices", () => {
+// Every set of training days of one length x every pair of intense days.
+function choicesOf(length: number): Choice[] {
+  const choices: Choice[] = [];
+  for (let mask = 0; mask < 128; mask++) {
+    const training = WEEKDAY_ORDER.filter((_day, index) => (mask >> index) & 1);
+    if (training.length !== length) continue;
+    for (let i = 0; i < length; i++) {
+      for (let j = i + 1; j < length; j++) {
+        choices.push({ training, intense: [training[i], training[j]] });
+      }
+    }
+  }
+  return choices;
+}
+
+const choices = choicesOf(5);
+const fourDayChoices = choicesOf(4);
+const ungated = ({ training, intense }: Choice) =>
+  weekTemplate(
+    {
+      activity_last_month: "5_plus",
+      cardio_experience: "regular_6m_plus",
+      strength_experience: "regular_6m_plus",
+      training_days: training,
+      intense_days: intense,
+    },
+    1,
+  );
+
+// T6-T8, T10: every choice, ungated (regular profile, B = 2, no caps).
+describe("weekTemplate T7 over all 210 choices of each length", () => {
   it("enumerates 210 choices", () => {
     expect(choices).toHaveLength(210);
+    expect(fourDayChoices).toHaveLength(210);
   });
 
-  it.each(choices.map((c) => [`${c.training.join("/")} intense ${c.intense.join("/")}`, c] as const))(
-    "%s",
-    (_name, { training, intense }) => {
-      const week = weekTemplate(
-        {
-          activity_last_month: "5_plus",
-          cardio_experience: "regular_6m_plus",
-          strength_experience: "regular_6m_plus",
-          training_days: training,
-          intense_days: intense,
-        },
-        1,
-      );
-      const slots: { day: number; slot: Slot }[] = [];
-      for (const [day, weekday] of WEEKDAY_ORDER.entries()) {
-        const answer = week[weekday];
-        expect(answer !== null).toBe(training.includes(weekday));
-        if (answer) slots.push({ day, slot: answer.slot });
+  it("T10: 21 four-day weeks need light strength, and no five-day week does", () => {
+    const withLight = (all: Choice[]) =>
+      all.filter((choice) => Object.values(ungated(choice)).some((answer) => answer?.slot === "S-L"));
+    expect(withLight(fourDayChoices)).toHaveLength(21);
+    expect(withLight(choices)).toHaveLength(0);
+  });
+
+  it.each(
+    [...choices, ...fourDayChoices].map((c) => [`${c.training.join("/")} intense ${c.intense.join("/")}`, c] as const),
+  )("%s", (_name, { training, intense }) => {
+    const week = ungated({ training, intense });
+    const slots: { day: number; slot: Slot }[] = [];
+    for (const [day, weekday] of WEEKDAY_ORDER.entries()) {
+      const answer = week[weekday];
+      expect(answer !== null).toBe(training.includes(weekday));
+      if (answer) slots.push({ day, slot: answer.slot });
+    }
+    const intenseIndexes = intense.map((weekday) => WEEKDAY_ORDER.indexOf(weekday));
+    const dayOf = (slot: Slot) => slots.find((s) => s.slot === slot)?.day;
+
+    const light = dayOf("S-L");
+    // Composition: one S-I, one C-I, one S-M and two C-M (T1), or one C-M in a four-day week (T8). There S-L may
+    // take the place of S-M (T10).
+    expect(slots.map((s) => s.slot).sort()).toEqual([
+      "C-I",
+      "C-M",
+      ...(training.length === 5 ? ["C-M"] : []),
+      "S-I",
+      light === undefined ? "S-M" : "S-L",
+    ]);
+
+    // No two strength sessions cyclically adjacent (H1 across Sun -> Mon).
+    const strength = slots.filter((s) => s.slot.startsWith("S"));
+    for (const a of strength) {
+      for (const b of strength) {
+        if (a !== b) expect(cdist(a.day, b.day)).toBeGreaterThanOrEqual(2);
       }
-      const intenseIndexes = intense.map((weekday) => WEEKDAY_ORDER.indexOf(weekday));
-      const dayOf = (slot: Slot) => slots.find((s) => s.slot === slot)?.day;
+    }
 
-      // Composition (T1): one S-I, one C-I, one S-M, two C-M.
-      expect(slots.map((s) => s.slot).sort()).toEqual(["C-I", "C-M", "C-M", "S-I", "S-M"]);
+    const strongDay = dayOf("S-I");
+    const cardioDay = dayOf("C-I");
+    if (strongDay === undefined || cardioDay === undefined) throw new Error("composition already asserted");
 
-      // No two strength sessions cyclically adjacent (H1 across Sun -> Mon).
-      const strength = slots.filter((s) => s.slot.startsWith("S"));
-      for (const a of strength) {
-        for (const b of strength) {
-          if (a !== b) expect(cdist(a.day, b.day)).toBeGreaterThanOrEqual(2);
-        }
-      }
+    // S-I earlier than C-I when adjacent (D2).
+    if (cdist(strongDay, cardioDay) === 1) expect(successor(strongDay)).toBe(cardioDay);
 
-      const strongDay = dayOf("S-I");
-      const cardioDay = dayOf("C-I");
-      if (strongDay === undefined || cardioDay === undefined) throw new Error("composition already asserted");
+    // S-M never on the cyclic successor of the C-I day.
+    expect(dayOf("S-M")).not.toBe(successor(cardioDay));
+    // S-L nowhere else (T10).
+    if (light !== undefined) expect(light).toBe(successor(cardioDay));
 
-      // S-I earlier than C-I when adjacent (D2).
-      if (cdist(strongDay, cardioDay) === 1) expect(successor(strongDay)).toBe(cardioDay);
-
-      // S-M never on the cyclic successor of the C-I day.
-      expect(dayOf("S-M")).not.toBe(successor(cardioDay));
-
-      // Every I on an intense day.
-      for (const s of slots) {
-        if (s.slot.endsWith("I")) expect(intenseIndexes).toContain(s.day);
-      }
-    },
-  );
+    // Every I on an intense day.
+    for (const s of slots) {
+      if (s.slot.endsWith("I")) expect(intenseIndexes).toContain(s.day);
+    }
+  });
 });
 
 // P9: no rule fires on a week that is followed, or that is only partly recorded.
-describe("weekPlan P9 over all 210 choices and six progression weeks", () => {
+describe("weekPlan P9 over all 210 choices of each length and six progression weeks", () => {
   const MONDAY = "2026-10-05";
   const profiles = [
     { activity_last_month: "5_plus", cardio_experience: "regular_6m_plus", strength_experience: "regular_6m_plus" },
@@ -213,7 +254,7 @@ describe("weekPlan P9 over all 210 choices and six progression weeks", () => {
   ] as const;
 
   it.each(profiles.map((p) => [Object.values(p).join("/"), p] as const))("%s", (_name, profile) => {
-    for (const { training, intense } of choices) {
+    for (const { training, intense } of [...choices, ...fourDayChoices]) {
       const answers = { ...profile, training_days: training, intense_days: intense };
       for (let w = 1; w <= 6; w++) {
         const template = weekTemplate(answers, w);
@@ -226,6 +267,7 @@ describe("weekPlan P9 over all 210 choices and six progression weeks", () => {
         );
         const plan = (sessions: RecordedSession[]) => weekPlan({ answers, w, sessions, declined: [], weekOf: MONDAY });
         expect(plan(followed)).toEqual(template);
+        // Last week and the first two or three days of this one.
         expect(plan(followed.slice(0, 7))).toEqual(template);
       }
     }
@@ -312,6 +354,35 @@ describe("weekPlan rules", () => {
     });
   const rest = (reason: string) => ({ kind: "rest", reason, offer: "C-L" });
   const slot = (value: Slot) => ({ kind: "session", slot: value });
+
+  // The new days apply at once, and what was done counts (context/changes/four-day-week/plan.md).
+  describe("a change of training days in a started week", () => {
+    const started = [session(0, "S-I"), session(1, "C-I")];
+    const comingDays = ({ wed, thu, fri }: ReturnType<typeof plan>) => ({ wed, thu, fri });
+
+    it.each<[string, RecordedSession[], Weekday[], object]>([
+      [
+        "five to four, without the Wednesday just done",
+        [...started, session(2, "C-M")],
+        ["mon", "tue", "thu", "fri"],
+        { wed: null, thu: slot("S-M"), fri: slot("C-M") },
+      ],
+      [
+        "five to four, without the coming Friday",
+        [...started, session(2, "C-M")],
+        ["mon", "tue", "wed", "thu"],
+        { wed: slot("C-M"), thu: slot("S-M"), fri: null },
+      ],
+      [
+        "four to five, with a new Wednesday",
+        started,
+        ["mon", "tue", "wed", "thu", "fri"],
+        { wed: slot("C-M"), thu: slot("S-M"), fri: slot("C-M") },
+      ],
+    ])("%s", (_, sessions, training_days, expected) => {
+      expect(comingDays(plan(sessions, [], { training_days }))).toEqual(expected);
+    });
+  });
 
   it("M1: three days in a row with an own workout off the plan and an intense session give rest", () => {
     const week = plan([session(-2, "C-M", "own"), session(-1, "C-L", "own"), session(0, "S-I")]);
@@ -458,6 +529,25 @@ describe("unplanned days", () => {
     expect(highlight([done(TUE, "C-M")], 3)).toEqual({ path: "move" });
     // Monday's session is not yesterday's.
     expect(highlight([done(MON, "C-M")], 2)).toEqual({ path: "move" });
+  });
+
+  it("U8: with four training days, a session still ahead takes up room", () => {
+    // Saturday's strength cannot move to the day after Thursday's.
+    const fourDays = {
+      training_days: ["mon", "tue", "wed", "sat"],
+      intense_days: ["mon", "tue"],
+    } satisfies Partial<WeekTemplateAnswers>;
+    const highlight = (sessions: RecordedSession[]) => paths(FRI, sessions, fourDays).highlight;
+    const twoDone = [done(TUE, "C-I"), own(THU, "S-L")];
+    expect(highlight(twoDone)).toEqual({ path: "one_off" });
+    // Three done and one ahead fill the week, although only three are done.
+    expect(highlight([own(MON, "C-M"), ...twoDone])).toEqual({ path: "rest", reason: "weekly_cap" });
+  });
+
+  it("U5, U6: with five training days, the week is full at six sessions, not at five", () => {
+    const five = [done(MON, "C-M"), done(TUE, "S-I"), own(WED, "C-L"), done(FRI, "S-M"), done(SAT, "C-M")];
+    expect(paths(SUN, five).highlight).toEqual({ path: "one_off" });
+    expect(paths(SUN, [...five, own(MON, "C-L")]).highlight).toEqual({ path: "rest", reason: "weekly_cap" });
   });
 
   it("U7: the move stays on offer while rest is highlighted", () => {

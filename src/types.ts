@@ -117,6 +117,8 @@ export interface NextSession {
 
 // What an unplanned day offers. A move that is available also names its source day for display.
 export type TodayPaths = Omit<DayPaths, "move"> & {
+  // How many days a week the person plans to train. The reason for rest in a full week depends on it.
+  trainingDays: number;
   move:
     (Extract<MoveOffer, { kind: "available" }> & { weekday: Weekday }) | Extract<MoveOffer, { kind: "unavailable" }>;
 };

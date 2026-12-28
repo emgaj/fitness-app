@@ -331,21 +331,21 @@ None. The four-day placement does at most one extra pass over four days.
 
 #### Automated
 
-- [x] 1.1 Migrations apply to a clean local database: `npm run db:reset`
-- [x] 1.2 Generated types are up to date: `npm run db:types` leaves no difference in `src/db/database.types.ts`
-- [x] 1.3 Database rules and isolation hold: `npm run rls-check`
-- [x] 1.4 Production lacks only the new migration: `npm run migration-check` is blocked and names only it
-- [x] 1.5 The migration is in a commit of its own
+- [x] 1.1 Migrations apply to a clean local database: `npm run db:reset` — a42ecc7
+- [x] 1.2 Generated types are up to date: `npm run db:types` leaves no difference in `src/db/database.types.ts` — a42ecc7
+- [x] 1.3 Database rules and isolation hold: `npm run rls-check` — a42ecc7
+- [x] 1.4 Production lacks only the new migration: `npm run migration-check` is blocked and names only it — a42ecc7
+- [x] 1.5 The migration is in a commit of its own — 42e504c
 
 ### Phase 2: Coaching code plans four days
 
 #### Automated
 
-- [ ] 2.1 Unit tests pass, with the 10 four-day examples and all 210 four-day choices: `npm test`
-- [ ] 2.2 Examples still satisfy the specification: `npm run week-check`
-- [ ] 2.3 Types and lint are clean: `npx astro check` and `npm run lint`
-- [ ] 2.4 Five-day weeks are unchanged: a throwaway script finds no difference between the old and the new code in `weekTemplate` for all 210 choices, 80 activity and experience answers and progression weeks 1–6
-- [ ] 2.5 Mutation run on the changed lines of `coaching-week.ts` leaves no surviving mutant that a person could notice
+- [x] 2.1 Unit tests pass, with the 10 four-day examples and all 210 four-day choices: `npm test`
+- [x] 2.2 Examples still satisfy the specification: `npm run week-check`
+- [x] 2.3 Types and lint are clean: `npx astro check` and `npm run lint`
+- [x] 2.4 Five-day weeks are unchanged: a throwaway script finds no difference between the old and the new code in `weekTemplate` for all 210 choices, 80 activity and experience answers and progression weeks 1–6
+- [x] 2.5 Mutation run on the changed lines of `coaching-week.ts` leaves no surviving mutant that a person could notice
 
 ### Phase 3: Survey and wording
 

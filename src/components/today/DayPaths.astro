@@ -11,7 +11,7 @@ import {
   OTHER_OPTIONS,
   REST_NOT_RECOMMENDED,
   REST_TITLE,
-  UNPLANNED_REST_REASONS,
+  unplannedRestReason,
 } from "@/lib/copy";
 import type { TodayPaths } from "@/types";
 
@@ -30,7 +30,7 @@ interface Option {
 }
 
 const { date, paths } = Astro.props;
-const { highlight, move, oneOffSlot } = paths;
+const { highlight, move, oneOffSlot, trainingDays } = paths;
 
 // `/api/day-path` refuses a form with other fields than these.
 const moveOption: Option[] =
@@ -59,7 +59,7 @@ const options: Option[] = [
   {
     path: "rest",
     title: REST_TITLE,
-    details: highlight.path === "rest" ? UNPLANNED_REST_REASONS[highlight.reason] : REST_NOT_RECOMMENDED,
+    details: highlight.path === "rest" ? unplannedRestReason(highlight.reason, trainingDays) : REST_NOT_RECOMMENDED,
     form: null,
   },
 ];

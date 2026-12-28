@@ -103,12 +103,18 @@ export const REST_NOT_RECOMMENDED = "Your plan stays as it is.";
 export const UNDO_CHOICE_BUTTON = "Change my choice";
 
 // Why rest is recommended on an unplanned day (same plan).
-export const UNPLANNED_REST_REASONS: Record<UnplannedRestReason, string> = {
+const UNPLANNED_REST_REASONS: Record<UnplannedRestReason, string> = {
   after_intense: "Yesterday's session was intense. Take today to recover.",
   run_before_today: "You've trained at least three days in a row. Take today to recover.",
   gate_week_recovery: "You trained yesterday and are still building up to regular training. Take today to recover.",
   weekly_cap: "You already have at least six sessions this week. Take today to recover.",
 };
+// A shorter week is full before six sessions (approved in context/changes/four-day-week/plan.md).
+const SHORTER_WEEK_FULL = "Your week already has as many sessions as you planned. Take today to recover.";
+
+export function unplannedRestReason(reason: UnplannedRestReason, trainingDays: number): string {
+  return reason === "weekly_cap" && trainingDays < 5 ? SHORTER_WEEK_FULL : UNPLANNED_REST_REASONS[reason];
+}
 
 // Why no session can be moved to today (same plan).
 export const MOVE_UNAVAILABLE_REASONS: Record<Extract<MoveOffer, { kind: "unavailable" }>["reason"], string> = {

@@ -2,8 +2,9 @@ import { previousDate, shiftDate, weekdayOf, weekStart } from "@/lib/services/lo
 import { WEEKDAY_ORDER, type CatalogueVideo, type SurveyAnswers, type SurveyExperience, type Weekday } from "@/types";
 
 // The rules of context/foundation/coaching-week-spec.md, ported from the reference implementation in
-// scripts/week-check.mjs: template placement (T1-T4), intensity gates (G1, G2, G4, G5), the counterbalancing
-// map (M1-M12), the recompute (P2-P7, P10) and the recommendation for an unplanned day (U1-U6).
+// scripts/week-check.mjs: template placement (T1-T4, T8), intensity gates (G1, G2, G4, G5), light strength after
+// intense cardio (T10), the counterbalancing map (M1-M12), the recompute (P2-P7, P10) and the recommendation for an
+// unplanned day (U1-U6, U8). Weeks of five and four training days; T9, the three-day week, is not built.
 
 type SlotType = "C" | "S";
 type SlotIntensity = "L" | "M" | "I";
@@ -34,6 +35,9 @@ interface PlacedSlot {
   intensity: SlotIntensity;
 }
 
+const FULL_WEEK = 5;
+const SHORTER_WEEK = 4;
+
 const cdist = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 const successor = (index: number) => (index + 1) % 7;
 
@@ -55,7 +59,7 @@ function gateOf(answers: WeekTemplateAnswers, w: number): Gate {
   };
 }
 
-// T1-T4: S-I and C-I on the intense days, S-M by the T3 ranking, C-M on the rest.
+// T1-T4, T8: S-I and C-I on the intense days, S-M by the T3 ranking, C-M on the rest.
 function placeTemplate(training: readonly number[], intense: readonly number[]): Map<number, PlacedSlot> {
   const [first, second] = intense;
   const assignments: [number, number][] =
@@ -65,19 +69,25 @@ function placeTemplate(training: readonly number[], intense: readonly number[]):
           [first, second],
           [second, first],
         ];
-  let best: { strongDay: number; cardioDay: number; k: number; dist: number } | null = null;
-  for (const [strongDay, cardioDay] of assignments) {
-    for (const k of training) {
-      if (intense.includes(k) || cdist(k, strongDay) < 2 || k === successor(cardioDay)) continue;
-      const candidate = { strongDay, cardioDay, k, dist: cdist(k, strongDay) };
-      const better =
-        !best ||
-        candidate.dist > best.dist ||
-        (candidate.dist === best.dist &&
-          (candidate.strongDay < best.strongDay || (candidate.strongDay === best.strongDay && candidate.k < best.k)));
-      if (better) best = candidate;
+  const pick = (allowAfterCardio: boolean) => {
+    let best: { strongDay: number; cardioDay: number; k: number; dist: number } | null = null;
+    for (const [strongDay, cardioDay] of assignments) {
+      for (const k of training) {
+        if (intense.includes(k) || cdist(k, strongDay) < 2) continue;
+        if (k === successor(cardioDay) && !allowAfterCardio) continue;
+        const candidate = { strongDay, cardioDay, k, dist: cdist(k, strongDay) };
+        const better =
+          !best ||
+          candidate.dist > best.dist ||
+          (candidate.dist === best.dist &&
+            (candidate.strongDay < best.strongDay || (candidate.strongDay === best.strongDay && candidate.k < best.k)));
+        if (better) best = candidate;
+      }
     }
-  }
+    return best;
+  };
+  // T8: only a shorter week may put strength on the day after C-I, and only when nothing else fits.
+  const best = pick(false) ?? (training.length === SHORTER_WEEK ? pick(true) : null);
   if (!best) throw new Error(`no S-M candidate for training ${training.join()} intense ${intense.join()}`);
   const slots = new Map<number, PlacedSlot>(training.map((day) => [day, { type: "C", intensity: "M" }]));
   slots.set(best.strongDay, { type: "S", intensity: "I" });
@@ -103,11 +113,27 @@ function applyGates(base: Map<number, PlacedSlot>, gate: Gate): Map<number, Plac
   return gated;
 }
 
+// T10: in a shorter week, strength on the day after a C-I that survived the gates is light.
+function lightenAfterCardio(base: Map<number, PlacedSlot>): Map<number, PlacedSlot> {
+  const lightened = new Map(base);
+  for (const [day, slot] of base) {
+    const next = successor(day);
+    if (slot.type === "C" && slot.intensity === "I" && base.get(next)?.type === "S") {
+      lightened.set(next, { type: "S", intensity: "L" });
+    }
+  }
+  return lightened;
+}
+
 function baseSlots(answers: WeekTemplateAnswers, w: number): Map<number, PlacedSlot> {
   const training = answers.training_days.map((day) => WEEKDAY_ORDER.indexOf(day));
   const intense = answers.intense_days.map((day) => WEEKDAY_ORDER.indexOf(day));
+  if (training.length !== FULL_WEEK && training.length !== SHORTER_WEEK) {
+    throw new Error(`expected four or five training days, got ${answers.training_days.join()}`);
+  }
   if (intense.length !== 2) throw new Error(`expected two intense days, got ${answers.intense_days.join()}`);
-  return applyGates(placeTemplate(training, intense), gateOf(answers, w));
+  const base = applyGates(placeTemplate(training, intense), gateOf(answers, w));
+  return training.length === SHORTER_WEEK ? lightenAfterCardio(base) : base;
 }
 
 export function weekTemplate(answers: WeekTemplateAnswers, w: number): Record<Weekday, WeekSlot> {
@@ -378,7 +404,7 @@ export type DayPathsInput = Omit<WeekPlanInput, "weekOf"> & { today: string };
 
 const WEEKLY_SESSION_CAP = 6;
 
-// U1-U6: the three paths for today, which the caller knows to be an unplanned day. Only sessions before today count.
+// U1-U6, U8: the three paths for today, which the caller knows to be an unplanned day. Only sessions before today count.
 export function dayPaths({ answers, w, sessions, declined, today }: DayPathsInput): DayPaths {
   const context = planContext({ answers, w, declined });
   const before = sessions.filter((session) => session.date < today);
@@ -411,13 +437,19 @@ export function dayPaths({ answers, w, sessions, declined, today }: DayPathsInpu
     ? { kind: "available", ...selected }
     : { kind: "unavailable", reason: later.length === 0 ? "none_left" : "none_legal" };
 
+  // U8: a session still ahead takes up room in a shorter week, so that the app never makes it grow.
+  const hasRoom =
+    answers.training_days.length === FULL_WEEK
+      ? earlierThisWeek.length < WEEKLY_SESSION_CAP
+      : earlierThisWeek.length + later.length < answers.training_days.length;
+
   const highlight = (): DayPaths["highlight"] => {
     // U2
     if (yesterday.some((session) => session.intensity === "I")) return { path: "rest", reason: "after_intense" };
     if (runEnding(context, history, today, () => true).length >= 3) return { path: "rest", reason: "run_before_today" };
     if (context.gate.gateWeek && yesterday.length > 0) return { path: "rest", reason: "gate_week_recovery" };
     if (selected) return { path: "move" };
-    if (earlierThisWeek.length < WEEKLY_SESSION_CAP) return { path: "one_off" }; // U5
+    if (hasRoom) return { path: "one_off" }; // U5
     return { path: "rest", reason: "weekly_cap" }; // U6
   };
 

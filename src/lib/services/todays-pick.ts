@@ -398,8 +398,12 @@ export function deriveDay(profile: CompleteProfile, rows: PastRows, today: strin
   return { ...rest, day: { kind: "open", paths: paths(), movedTo } };
 }
 
-function toTodayPaths({ move, ...paths }: DayPaths): TodayPaths {
-  return { ...paths, move: move.kind === "available" ? { ...move, weekday: weekdayOf(move.from) } : move };
+function toTodayPaths({ move, ...paths }: DayPaths, trainingDays: number): TodayPaths {
+  return {
+    ...paths,
+    trainingDays,
+    move: move.kind === "available" ? { ...move, weekday: weekdayOf(move.from) } : move,
+  };
 }
 
 function toChoice(origin: ProposalOrigin): TodayChoice | null {
@@ -483,7 +487,13 @@ async function loadToday(supabase: SupabaseClient<Database>, userId: string, now
   // The paths need no videos either.
   if (derived?.day.kind === "open") {
     const { paths, movedTo } = derived.day;
-    return { kind: "rest_day", ...base, next: derived.next(), paths: toTodayPaths(paths), movedTo };
+    return {
+      kind: "rest_day",
+      ...base,
+      next: derived.next(),
+      paths: toTodayPaths(paths, profile.training_days.length),
+      movedTo,
+    };
   }
   const todayRow = rows?.find((row) => row.local_date === date);
   if (!derived && !isTrainingDay && !isChosen(todayRow)) {
