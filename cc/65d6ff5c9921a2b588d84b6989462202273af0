@@ -1,0 +1,29 @@
+tests/e2e/dashboard-calendar.spec.ts
+  s_252d2ce76f69da::t_384e34ef6f6f9e 4-16,25
+tests/e2e/dashboard-keyboard.spec.ts
+  s_252d2ce76f69da::t_142608c96ef1cc 1-88
+tests/e2e/support/survey.ts
+  s_252d2ce76f69da::t_da1e7a9efbb216 1-19
+tests/e2e/survey-reduce.spec.ts
+  s_252d2ce76f69da::t_e02b28b525afb4 1-85
+context/changes/testing-changed-weeks-and-rollback/plan.md
+  s_252d2ce76f69da::t_1f5319106d0ee5 228-230,236-239
+tests/e2e/support/calendar.ts
+  s_252d2ce76f69da::t_a17da0c61a1d0a 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "cc65d6ff5c9921a2b588d84b6989462202273af0",
+  "prompts": {},
+  "sessions": {
+    "s_252d2ce76f69da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce2b90e1-7c22-4855-b135-5d91f1b87455",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
