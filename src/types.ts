@@ -43,6 +43,9 @@ export const SURVEY_BLOCKING_FIELDS = [
   "impact_allowed",
 ] as const satisfies readonly (keyof SurveyAnswers)[];
 
+// How many training days a person may choose. The database allows the same numbers, and the coaching code plans them.
+export const TRAINING_DAY_COUNTS: readonly number[] = [4, 5];
+
 export const WEEKDAY_ORDER = Constants.public.Enums.weekday;
 export const SURVEY_GOALS = Constants.public.Enums.survey_goal;
 export const SURVEY_ACTIVITY_LEVELS = Constants.public.Enums.survey_activity_level;

@@ -112,15 +112,30 @@ describe("a required answer", () => {
 describe("training days", () => {
   it.each<[string, string[]]>([
     ["missing", []],
-    ["four days", ["mon", "tue", "thu", "fri"]],
+    ["three days", ["tue", "thu", "fri"]],
     ["six days", ["mon", "tue", "wed", "thu", "fri", "sun"]],
-    ["a repeated day", ["mon", "tue", "thu", "fri", "fri"]],
+    ["four different days plus a repeated one", ["mon", "tue", "thu", "fri", "fri"]],
+    ["three different days plus a repeated one", ["tue", "thu", "fri", "fri"]],
     ["five different days plus a repeated one", ["mon", "tue", "thu", "fri", "sun", "sun"]],
-    ["an unknown day", ["mon", "tue", "thu", "fri", "someday"]],
+    ["four different days plus an unknown one", ["mon", "tue", "thu", "fri", "someday"]],
     ["five different days plus an unknown one", ["mon", "tue", "thu", "fri", "sun", "someday"]],
     ["one joined value", ["mon,tue,thu,fri,sun"]],
   ])("%s: refused", (_, training_days) => {
     expect(refusedFields({ training_days })).toContain("training_days");
+  });
+
+  it("four days: accepted and stored", async () => {
+    const training_days = ["mon", "tue", "thu", "fri"];
+    expect(accepted({ training_days }).training_days).toEqual(training_days);
+    expect((await storedBy({ training_days })).training_days).toEqual(training_days);
+  });
+
+  it("names both numbers when it refuses the days", () => {
+    const result = parse({ training_days: ["tue", "thu", "fri"] });
+    expect(result).toEqual({
+      success: false,
+      errors: { training_days: "Choose four or five different training days." },
+    });
   });
 });
 
@@ -134,6 +149,14 @@ describe("intense days", () => {
   ])("%s: refused", (_, intense_days) => {
     expect(refusedFields({ intense_days })).toEqual(["intense_days"]);
   });
+
+  it("a day outside four training days: refused", () => {
+    const result = parse({ training_days: ["mon", "tue", "thu", "fri"], intense_days: ["tue", "sun"] });
+    expect(result).toEqual({
+      success: false,
+      errors: { intense_days: "Intense days must be two of your training days." },
+    });
+  });
 });
 
 describe("the week built from accepted days", () => {
@@ -142,8 +165,8 @@ describe("the week built from accepted days", () => {
       ? [[]]
       : from.flatMap((day, index) => choices(size - 1, from.slice(index + 1)).map((rest) => [day, ...rest]));
 
-  it("has one session on each chosen day, for all 210 choices", () => {
-    const pairs = choices(5, WEEK).flatMap((training) =>
+  it.each([4, 5])("has one session on each of %i chosen days, for all 210 choices", (size) => {
+    const pairs = choices(size, WEEK).flatMap((training) =>
       choices(2, training).map((intense) => ({ training, intense })),
     );
     expect(pairs).toHaveLength(210);

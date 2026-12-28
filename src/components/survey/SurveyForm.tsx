@@ -18,6 +18,7 @@ import {
   SURVEY_EXPERIENCE_LEVELS,
   SURVEY_GOALS,
   SURVEY_SESSION_MINUTES,
+  TRAINING_DAY_COUNTS,
   WEEKDAY_ORDER,
   type SurveyActivityLevel,
   type SurveyAnswers,
@@ -46,17 +47,18 @@ type ImpactAllowedValue = "" | "true" | "false";
 
 const NO_PREFERENCE_LABEL = "No preference";
 const REQUIRED_SECTION_COUNT = 4;
+const MAX_TRAINING_DAYS = Math.max(...TRAINING_DAY_COUNTS);
 
 const QUESTION_TEXT = {
   goal: "What are you training for?",
   activity_last_month: "Over the last month, how many days a week did you actually train?",
   cardio_experience: "How much cardio have you been doing?",
   strength_experience: "How much strength training have you been doing?",
-  training_days: "Which five days do you plan to train?",
+  training_days: "Which four or five days do you plan to train?",
   preferred_trainers: "Any trainers you prefer?",
   session_minutes: "How long is a realistic session for you?",
   impact_allowed: "Can you jump where you train?",
-  intense_days: "Which two of your five days do you have the most in you?",
+  intense_days: "Which two of your training days do you have the most in you?",
 } as const;
 
 const GOAL_LABELS: Record<SurveyGoal, string> = {
@@ -154,8 +156,8 @@ export default function SurveyForm({
   ]);
 
   const progressValue = (completedRequiredSections / REQUIRED_SECTION_COUNT) * 100;
-  const intenseDaysDisabled = trainingDays.length !== 5;
-  const trainingDaysFull = trainingDays.length >= 5;
+  const intenseDaysDisabled = !TRAINING_DAY_COUNTS.includes(trainingDays.length);
+  const trainingDaysFull = trainingDays.length >= MAX_TRAINING_DAYS;
   const intenseDaysFull = intenseDays.length >= 2;
   const errorCount = Object.values(errors).filter(Boolean).length;
 
@@ -185,13 +187,13 @@ export default function SurveyForm({
     }
 
     if (!isValidTrainingDays(trainingDays)) {
-      next.training_days = "Choose exactly five different training days.";
+      next.training_days = "Choose four or five different training days.";
     }
 
     if (intenseDays.length !== 2) {
       next.intense_days = "Choose exactly two intense days.";
     } else if (!isValidIntenseDays(intenseDays, trainingDays)) {
-      next.intense_days = "Intense days must be two of your five training days.";
+      next.intense_days = "Intense days must be two of your training days.";
     }
 
     if (impactAllowed !== "true" && impactAllowed !== "false") {
@@ -380,7 +382,7 @@ export default function SurveyForm({
           id="training_days"
           question={QUESTION_TEXT.training_days}
           error={errors.training_days}
-          note={trainingDaysFull ? "5 of 5 chosen — uncheck a day to swap it." : `${trainingDays.length} of 5 chosen.`}
+          note={trainingDaysNote(trainingDays.length)}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             {WEEKDAY_ORDER.map((day) => (
@@ -407,7 +409,7 @@ export default function SurveyForm({
           error={errors.intense_days}
           disabledReason={
             intenseDaysDisabled
-              ? "Choose exactly five training days first; then pick two of those days for harder sessions."
+              ? "Choose four or five training days first; then pick two of those days for harder sessions."
               : undefined
           }
           note={
@@ -702,7 +704,16 @@ function isEnumValue<Value extends string>(value: string, options: readonly Valu
 }
 
 function isValidTrainingDays(days: Weekday[]) {
-  return days.length === 5 && new Set(days).size === 5 && days.every((day) => WEEKDAY_ORDER.includes(day));
+  return (
+    TRAINING_DAY_COUNTS.includes(days.length) &&
+    new Set(days).size === days.length &&
+    days.every((day) => WEEKDAY_ORDER.includes(day))
+  );
+}
+
+function trainingDaysNote(chosen: number) {
+  if (chosen >= MAX_TRAINING_DAYS) return "5 of 5 chosen — uncheck a day to swap it.";
+  return chosen === 4 ? "4 chosen. You can add one more." : `${chosen} chosen. Choose four or five.`;
 }
 
 function isValidIntenseDays(days: Weekday[], trainingDays: Weekday[]) {

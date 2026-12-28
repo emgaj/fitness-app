@@ -220,10 +220,10 @@ async function saveSurveyA() {
   return submitSurvey(surveyForm(surveyA), surveyA);
 }
 
-// Four training days: the exactly-five rule must refuse this on the server. Both intense days stay valid. The session
+// Three training days: the server must refuse them. Both intense days stay valid. The session
 // length is valid and new, so storing only part of a refused survey would show.
-async function refuseFourDays() {
-  const form = surveyForm({ ...surveyA, training_days: surveyA.training_days.slice(0, 4), session_minutes: "20" });
+async function refuseThreeDays() {
+  const form = surveyForm({ ...surveyA, training_days: surveyA.training_days.slice(1, 4), session_minutes: "20" });
   const actual = await submitSurvey(form, surveyA);
   const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
   // A failed trainer check redirects to the same page, so the message must be about the days.
@@ -536,6 +536,22 @@ const surveyD = {
 };
 const saveSurveyD = () => submitSurvey(surveyForm({ ...surveyD, timezone: "Europe/Warsaw" }), surveyD);
 
+// Four training days, with and without today. As for surveys C and D, the intense days make today's answer the same on
+// any date.
+const surveyE = { ...surveyC, training_days: daysFromToday(0, 1, 2, 3) };
+const surveyF = { ...surveyD, training_days: daysFromToday(1, 2, 3, 4) };
+
+// Saves four training days. The week strip must then show a session on exactly those days.
+async function saveFourDays(survey) {
+  const actual = await submitSurvey(surveyForm({ ...survey, timezone: "Europe/Warsaw" }), survey);
+  const { week } = await readPaths();
+  const restDays = WEEKDAYS.filter((day) => new RegExp(`\\b${day} Rest\\b`, "i").test(week));
+  const expected = WEEKDAYS.filter((day) => !survey.training_days.includes(day));
+  if (restDays.join() !== expected.join())
+    actual.problems.push(`expected rest on ${expected}, got ${restDays}: ${week}`);
+  return actual;
+}
+
 // The approved wording (src/lib/copy.ts).
 const MOVE_UNAVAILABLE = [
   "There's no later session to move this week.",
@@ -789,8 +805,8 @@ const steps = [
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
   [
-    "survey with four training days is refused and changes nothing",
-    refuseFourDays,
+    "survey with three training days is refused and changes nothing",
+    refuseThreeDays,
     { status: 302, location: "/survey?error=", cacheControl: "no-store" },
   ],
   [
@@ -929,6 +945,23 @@ const steps = [
     moveAndUndo,
     { status: 302, exactLocation: "/dashboard" },
   ],
+  [
+    "survey with four training days is stored and plans those four",
+    () => saveFourDays(surveyE),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["four training days offer three videos today", dashboardFirstOpen, { status: 200, loaded: true, today: true }],
+  [
+    "four training days show the same three videos on reload",
+    dashboardReload,
+    { status: 200, loaded: true, today: true, stable: true },
+  ],
+  [
+    "survey with four training days but not today is stored",
+    () => saveFourDays(surveyF),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["an unplanned day of a four-day week shows one recommended path", dashboardOffersPaths, { status: 200 }],
   [
     "signout clears session",
     () => request("/api/auth/signout", { method: "POST" }),

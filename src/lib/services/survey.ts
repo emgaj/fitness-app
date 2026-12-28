@@ -8,6 +8,7 @@ import {
   SURVEY_EXPERIENCE_LEVELS,
   SURVEY_GOALS,
   SURVEY_SESSION_MINUTES,
+  TRAINING_DAY_COUNTS,
   WEEKDAY_ORDER,
   type SurveyActivityLevel,
   type SurveyExperience,
@@ -53,15 +54,15 @@ export function parseSurveySubmission(form: FormData, trainerIds: ReadonlySet<st
   }
 
   const trainingDays = readWeekdays(form, "training_days");
-  if (trainingDays?.length !== 5) {
-    errors.training_days = "Choose exactly five different training days.";
+  if (!trainingDays || !TRAINING_DAY_COUNTS.includes(trainingDays.length)) {
+    errors.training_days = "Choose four or five different training days.";
   }
 
   const intenseDays = readWeekdays(form, "intense_days");
   if (intenseDays?.length !== 2) {
     errors.intense_days = "Choose exactly two intense days.";
   } else if (!trainingDays || intenseDays.some((day) => !trainingDays.includes(day))) {
-    errors.intense_days = "Intense days must be two of your five training days.";
+    errors.intense_days = "Intense days must be two of your training days.";
   }
 
   const impactAllowed = readBoolean(form, "impact_allowed");

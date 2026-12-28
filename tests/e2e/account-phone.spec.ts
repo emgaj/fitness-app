@@ -13,8 +13,8 @@ import { expect, openPage, test } from "./support/test";
 
 const PHONE = { width: 360, height: 800 };
 
-const TRAINING_DAYS = "Which five days do you plan to train?";
-const INTENSE_DAYS = "Which two of your five days do you have the most in you?";
+const TRAINING_DAYS = "Which four or five days do you plan to train?";
+const INTENSE_DAYS = "Which two of your training days do you have the most in you?";
 const SINGLE_ANSWERS = [
   ["What are you training for?", "Weight loss"],
   ["Over the last month, how many days a week did you actually train?", "1–2 days a week"],
@@ -75,7 +75,7 @@ test("on a phone, sign-in and the survey fit the screen and the survey saves as 
   const group = (question: string) => page.getByRole("group", { name: question });
   for (const [question, answer] of SINGLE_ANSWERS)
     await group(question).getByRole("radio", { name: answer, exact: true }).click();
-  for (const day of ["Mon", "Tue", "Wed", "Thu", "Fri"])
+  for (const day of ["Mon", "Tue", "Wed", "Thu"])
     await group(TRAINING_DAYS).getByRole("checkbox", { name: day, exact: true }).click();
   for (const day of ["Tue", "Thu"]) await group(INTENSE_DAYS).getByRole("checkbox", { name: day, exact: true }).click();
 
@@ -91,7 +91,7 @@ test("on a phone, sign-in and the survey fit the screen and the survey saves as 
   await openPage(page, "/survey");
   for (const [question, answer] of SINGLE_ANSWERS)
     await expect(group(question).getByRole("radio", { name: answer, exact: true })).toBeChecked();
-  await expect(group(TRAINING_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(5);
+  await expect(group(TRAINING_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(4);
   await expect(group(INTENSE_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(2);
 });
 
