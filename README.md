@@ -356,11 +356,11 @@ BASE_URL=http://localhost:4321 npm run smoke
 
 It needs a reachable Supabase instance with email confirmation disabled, and its test mailbox, because it resets the password through a real email. Local Supabase has one at `http://localhost:54324`; set `MAILBOX_URL` if yours is elsewhere. After changing `supabase/config.toml`, restart local Supabase with `npx supabase stop` and `npx supabase start`.
 
-> **Note:** this script exists primarily to guard the development of the starter itself — it is a fast sanity check that dependency upgrades did not break the build, the Cloudflare adapter or the Supabase auth flow. It is **not** a substitute for a real test suite. Once you build your own product on top of this starter, add proper tests (unit, integration, end-to-end) suited to your application.
+> **Note:** the smoke test is one of several layers. It also covers the survey, today's plan, own workouts and the paths on an unplanned day. Unit and endpoint tests run with `npm test`, and what only a browser runs is under [Browser tests](#browser-tests). `context/foundation/test-plan.md` says which layer a new test belongs in.
 
 ## Browser tests
 
-`npm run e2e` builds the app, starts it on port 4321 and uses it in Chromium: sign-in, the survey and today's answer, a password reset through a real email, and typing before a form is ready. The tests are in `tests/e2e/`.
+`npm run e2e` builds the app, starts it on port 4321 and uses it in Chromium: sign-in, the survey and today's answer, logging a workout from the week calendar, the dashboard, sign-in and the survey at phone width, a password reset through a real email, and typing before a form is ready. The tests are in `tests/e2e/`.
 
 Install the browser once, and again after an upgrade of `@playwright/test`:
 
@@ -377,7 +377,7 @@ npx playwright install chromium
 GitHub Actions runs two jobs on every push to any branch and on every PR to `main`. Both must pass before a commit can reach `main`; see [Releasing a commit](#releasing-a-commit). **Neither deploys** — production is deployed by Cloudflare Workers Builds (see [Deployment](#deployment)), so the two pipelines never race.
 
 - **ci** — `npm run release-build`, the same script as the deploy build: lint, `astro check`, `week-check`, tests, build and the migration record check. No repository secrets required: `SUPABASE_URL` and `SUPABASE_KEY` are `optional: true` in `astro.config.mjs`, so the build succeeds without them.
-- **smoke** — starts a local Supabase via the Supabase CLI, builds, runs the browser tests, then serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
+- **smoke** — starts a local Supabase via the Supabase CLI, runs `rls-check` and `catalogue-check`, checks that the generated database types are current, builds, runs the browser tests, then serves the production preview on the Cloudflare runtime and runs `npm run smoke` against it. No secrets required.
 
 ## License
 

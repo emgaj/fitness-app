@@ -315,23 +315,23 @@ None. A wrong statement is corrected with another commit.
 
 #### Automated
 
-- [x] 2.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md`
-- [x] 2.2 The corrected §6.2 example passes as a temporary test, and fails at `unexpected` without the two added lines. The temporary file is then deleted
-- [x] 2.3 Each file, function, fixture and npm script that this phase names exists in the repository
-- [x] 2.4 The numbers of the sections, of the rules in §6.5 (1 to 13) and of the rules in §6.8 (1 to 6) still belong to the same rules
-- [x] 2.5 Every finding in `research.md`, sections D and E, is in the test plan or under "What We're NOT Doing" above
+- [x] 2.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md` — b0a1602
+- [x] 2.2 The corrected §6.2 example passes as a temporary test, and fails at `unexpected` without the two added lines. The temporary file is then deleted — b0a1602
+- [x] 2.3 Each file, function, fixture and npm script that this phase names exists in the repository — b0a1602
+- [x] 2.4 The numbers of the sections, of the rules in §6.5 (1 to 13) and of the rules in §6.8 (1 to 6) still belong to the same rules — b0a1602
+- [x] 2.5 Every finding in `research.md`, sections D and E, is in the test plan or under "What We're NOT Doing" above — b0a1602
 
 #### Manual
 
-- [x] 2.6 The owner agrees with the known gaps as they are written
+- [x] 2.6 The owner agrees with the known gaps as they are written — b0a1602
 
 ### Phase 3: README, AGENTS.md and release
 
 #### Automated
 
-- [ ] 3.1 Formatting passes: `npx prettier --check README.md AGENTS.md context/foundation/test-plan.md`
-- [ ] 3.2 All release checks pass: `npm run release-build`
-- [ ] 3.3 `git diff --stat` against the starting commit lists only `README.md`, `AGENTS.md`, `context/foundation/test-plan.md` and this change folder
+- [x] 3.1 Formatting passes: `npx prettier --check README.md AGENTS.md context/foundation/test-plan.md`
+- [x] 3.2 All release checks pass: `npm run release-build`
+- [x] 3.3 `git diff --stat` against the starting commit lists only `README.md`, `AGENTS.md`, `context/foundation/test-plan.md` and this change folder
 - [ ] 3.4 `ci` and `smoke` pass on the branch
 
 #### Manual
