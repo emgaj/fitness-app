@@ -1,0 +1,21 @@
+context/archive/2026-12-28-three-day-week/change.md
+  s_2f6a9efc19c00c::t_1b48cba8e3a35c 4,7
+context/foundation/roadmap.md
+  s_2f6a9efc19c00c::t_737dbede467d75 43-47,107,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "0fc2a7b249851d1cb6507ce37658813eda6a1469",
+  "prompts": {},
+  "sessions": {
+    "s_2f6a9efc19c00c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71a9f484-4294-4037-adaa-f01c2dc06a70",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
