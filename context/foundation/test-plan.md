@@ -27,7 +27,7 @@ Tests follow four non-negotiable principles for this project:
    research disagree about where the failure lives, research is the
    ground truth.
 4. **A check counts only after it has been seen to fail.** Break the thing it
-   protects, see it fail for the right reason, and restore it. Reviews of five
+   protects, see it fail for the right reason, and restore it. Reviews of six
    changes in December 2026 found checks that could not fail or proved too
    little.
 
@@ -70,7 +70,7 @@ research's job, see §1 principle #3).
 | #7   | The emailed link leads to a new password that signs in, nothing of the session stays in the address, and a used link is explained                                                                                                                                                                                                             | A passing HTTP test means the link works in a browser  | What the link carries, what reads it, and which step only a browser performs                                                                                                 | e2e, with endpoint tests for the failures | Posting the session by hand, which skips the script being tested   |
 | #8   | At phone width, today's answer is the first content after the header, on the first screen, and nothing is wider than the screen                                                                                                                                                                                                               | Fine on a computer means fine on a phone               | Which content comes before today's answer; which elements can be wider than a phone                                                                                          | e2e at phone width                        | Screenshot snapshots, which break on every change of look          |
 | #9   | Each day link selects its own date, in the person's zone and on Mondays too, the form logs to that day, and every shown day can be reached at phone width. Tests: the `selectedDate` and `calendarDates` unit tests (`session-confirmation.test.ts`), smoke's day-link date check, `dashboard-calendar.spec.ts` and `dashboard-phone.spec.ts` | A link that opens the right form logs to the right day | Which dates the calendar shows; how `?day=` is checked; the local-day and week boundaries                                                                                    | unit + smoke + e2e at phone width         | Checking only the link's address, not where the workout was stored |
-| #10  | At phone width, sign-in and the survey show their heading on the first screen, every heading, field, choice, question and button ends inside the screen, the survey saves as ticked, and a phone set to dark shows the same light look. Tests: `account-phone.spec.ts`                                                                        | Fine on a computer means fine on a phone               | Which elements can be wider than a phone; the survey's rows and question groups; which styles follow the device's dark setting                                               | e2e at phone width                        | Screenshot snapshots, which break on every change of look          |
+| #10  | At phone width, sign-in and the survey show their heading on the first screen, every heading, field, choice, question and button ends inside the screen, the survey saves as ticked, and a phone set to dark shows the same light look. Tests: `account-phone.spec.ts` (dark: the survey only)                                                | Fine on a computer means fine on a phone               | Which elements can be wider than a phone; the survey's rows and question groups; which styles follow the device's dark setting                                               | e2e at phone width                        | Screenshot snapshots, which break on every change of look          |
 | #11  | Before a rollback, the person doing it learns whether anyone has saved answers that the older version cannot plan                                                                                                                                                                                                                             | Going back to a version that worked is safe            | Which stored values each older version fails on; what can read production without giving a pipeline new credentials                                                          | release check                             | Testing only today's code with today's data                        |
 
 ## 3. Phased Rollout
@@ -92,10 +92,12 @@ Status vocabulary: `not started` → `change opened` → `researched` → `plann
 **Phase 5, in this order.** The owner named a wrong day's plan as what would hurt most, so it comes first.
 
 1. **Changes in the number of days (#4).** No test covers:
-   - a dropped day that was opened but not answered. That the app still asks about it is accepted (rule P10 of
-     `coaching-week-spec.md`; §6.6, "Unplanned day paths"), so a test must expect it;
+   - being asked, on a later day, about a dropped day that was opened but not answered. That the app still asks is
+     accepted (§6.6, "Unplanned day paths"), and until the answer the day counts as done (rule P8 of
+     `coaching-week-spec.md`), so a test must expect both;
    - a moved session whose source day is then dropped;
-   - past days that were never opened, which are filled in from the new plan after such a change;
+   - which session and mark a past day shows that was never opened, because it is filled in from the new plan. `smoke`
+     checks only which days rest;
    - a saved five-day survey that is reopened in the browser and reduced.
 2. **Rollback (#11).** The only protection is a query that a person runs by hand (`README.md`, "Rollback"). Research
    first decides whether it becomes a check or stays an instruction.
@@ -161,7 +163,7 @@ clock, no Astro.
 
 - **Location and naming**: next to the module, `src/lib/services/<module>.test.ts`.
 - **Reference test**: "today's row: create, rebuild or keep" in `src/lib/services/todays-pick.test.ts`.
-- **Local dates**: `local-date.ts` has no test file of its own. Its rules are tested in `todays-pick.test.ts`, "Q2: local date".
+- **Local dates**: `local-date.ts` has no test file of its own. Most of its rules are tested in `todays-pick.test.ts`, "Q2: local date"; `isIsoDate` is tested through the code that reads a submitted date, as in `session-confirmation.test.ts`.
 - **Run**: `npx vitest run src/lib/services/todays-pick.test.ts`, or `npm test` for everything.
 
 1. If the rule sits inside a function that reads the database, extract it as a
@@ -319,7 +321,7 @@ migration before the code that needs it arrives.
 - **Once per clone and per git worktree**: `npm install` activates the git hooks. Then log in and
   link the Supabase CLI (`README.md`, "Applying hosted Supabase migrations"). Without `npm install`, a push
   from a new worktree is **not checked and prints no warning**. With the hooks but without the login or the
-  link, the push is blocked.
+  link, a push to `main` is blocked; other branches are not checked.
 
 **A migration that adds something**
 
@@ -412,6 +414,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
    saved columns and compare them. In the test, answer with `singleRow(…)`; `updated` has no row, so it
    counts as a failed save. A delete ends with `.select("local_date")` alone: an empty list is a success,
    because the row is already gone, and a missing list is not confirmed.
+   The exception is a write where two tabs may race, such as today's row: `storeProposal` writes without
+   `.select()` and then reads the row back, so that both tabs see what was stored (§6.2, step 1).
 5. Assert the exact approved message, written out in the test, so that raw error text or
    changed wording fails. After a network failure or a timeout the save may still have
    happened, so the message must not say that nothing was saved.
@@ -446,7 +450,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 
 14. An endpoint reads the clock itself, so fake only `Date` and let timers run, as
     `src/pages/api/_own-workout.test.ts` does. Cover 23:30 UTC, when Warsaw is already on the next day and New
-    York is not. A test must give the same result on every weekday and at every hour. Two did not: the calendar
+    York is not. A test of a time limit or a delay fakes the timers too, as `src/auth-timeout.test.ts` does.
+    A test must give the same result on every weekday and at every hour. Two did not: the calendar
     walk failed while its zone was on a Monday and blocked releases, and `smoke` failed between 10:00 and 11:00 UTC.
 
 ### 6.6 Per-rollout-phase notes
@@ -661,9 +666,9 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - A branch with a deliberately failing walk turned `smoke` red, so `main` would refuse such a commit.
 - Known gaps:
   - Chromium only. `dashboard-phone.spec.ts` (2026-12-21, `dashboard-redesign`) checks the dashboard at 360 px, and
-    `account-phone.spec.ts` (2026-12-21, `survey-and-account-pages-redesign`) sign-in and the survey; the other
-    account pages are walked on a desktop screen only.
-  - The dashboard at 360 px is checked only on a training day of a new person. A rest day with its paths, advised rest,
+    `account-phone.spec.ts` (2026-12-21, `survey-and-account-pages-redesign`) sign-in and the survey; the password-reset
+    pages are walked on a desktop screen only.
+  - The dashboard at 360 px is checked only on a training day of a new person. A rest day with its paths, advised rest, a workout logged for today,
     the question about the previous session and the load error are not.
   - No walk opens the sign-up page, and none signs out. `smoke` posts both forms.
   - No test opens an address such as `/dashboard?day=<last Sunday>` while the calendar cannot load. The page then shows
@@ -696,7 +701,8 @@ F-06, S-11 and S-12)
   - The new days apply at once and sessions already done count, so the week of the change can hold more sessions than
     the new number. This is accepted.
   - Three choices of four days can end with one strength session in a week. `coaching-week-spec.md` accepts it.
-  - Saving a shorter week was never checked in production. `smoke` saves both on the released commit.
+  - Saving a shorter week was never checked in production, for three days on purpose. `smoke` saves both on the released
+    commit.
 
 ### 6.7 Adding a check that must block a release
 

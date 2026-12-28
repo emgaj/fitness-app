@@ -105,7 +105,7 @@ session, removing a workout and sign-out have HTTP or unit tests, but no browser
 - **No test found:**
   1. A dropped day that was opened but never answered. The app still asks about it (`askableDate`,
      `session-confirmation.ts:67-79`) and counts it as done until it is answered (`recorded-sessions.ts:64-70`). This is
-     already accepted: known gap at TP:576, rule P10 in `coaching-week-spec.md:265`. Only the test is missing.
+     already accepted: the question at TP:576, and counting as done in rule P8, `coaching-week-spec.md:263`. Only the test is missing.
   2. A moved session whose source day is then dropped. `get-today.test.ts:1111` edits the survey without that change.
   3. Past days that were never opened, which are filled in from the new plan (`todays-pick.ts:330`).
   4. A saved five-day survey reopened in a browser and reduced. The walks change the count only in an unsaved form.
