@@ -1,0 +1,19 @@
+supabase/migrations/20261228095240_allow_four_training_days.sql
+  s_d7fca224c2a212::t_4f37becf997c4f 1-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "42e504cd2a0925176dcae9594f274f060dd82f1c",
+  "prompts": {},
+  "sessions": {
+    "s_d7fca224c2a212": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34348adf-96cd-4f04-ad5f-dfe06b5bd46d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
