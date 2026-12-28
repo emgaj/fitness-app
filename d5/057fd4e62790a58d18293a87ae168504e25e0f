@@ -1,0 +1,35 @@
+scripts/smoke.mjs
+  s_d7fca224c2a212::t_63d197d063b7a6 223,225-226,539-554,808-809,948-964
+src/components/survey/SurveyForm.tsx
+  s_d7fca224c2a212::t_7ea3f0114dfca2 21,50,57,61,159-160,190,196,385,412,707-716
+src/lib/services/survey.test.ts
+  s_d7fca224c2a212::t_f4767940a6716c 115,117-118,120,126-139,152-159,168-169
+src/lib/services/survey.ts
+  s_d7fca224c2a212::t_e30d41a2a4325e 11,57-58,65
+src/pages/index.astro
+  s_d7fca224c2a212::t_f3d0bd2635069a 75,108
+src/types.ts
+  s_d7fca224c2a212::t_9c6e45f3855f60 46-48
+tests/e2e/account-phone.spec.ts
+  s_d7fca224c2a212::t_1130320836f88c 16-17,78,94
+tests/e2e/main-path.spec.ts
+  s_d7fca224c2a212::t_0d5473e34ab039 25-26,69-74
+context/changes/four-day-week/plan.md
+  s_d7fca224c2a212::t_f7908c8bd07fbc 344-348,354-358,362-365
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "d5057fd4e62790a58d18293a87ae168504e25e0f",
+  "prompts": {},
+  "sessions": {
+    "s_d7fca224c2a212": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34348adf-96cd-4f04-ad5f-dfe06b5bd46d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
