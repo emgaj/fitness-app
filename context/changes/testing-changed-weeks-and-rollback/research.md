@@ -132,6 +132,8 @@ The planner of older commits was bundled and run on every legal choice of days.
   does not help. Nothing stored is lost, and rolling forward brings the dashboard back.
 - A quieter fault: `97def06` lacks rule U8, so a four-day person can be offered an extra session in a full week. Any four-day
   profile is therefore a reason not to go back past `58eeb44`.
+  (Corrected while building: the first code with four days is `4e474e1`, which the README names. `58eeb44` only records its
+  migration.)
 - Code before `fa9ade3` ignores moved and extra sessions, so it can offer the same session twice.
 - Nothing runs before `wrangler rollback`, and the Cloudflare dashboard can roll back without any local script.
 - GitHub's check run "Workers Builds: home-fit" on a released commit names its Cloudflare version id. The README does not say so.

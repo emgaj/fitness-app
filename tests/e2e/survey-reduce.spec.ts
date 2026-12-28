@@ -13,7 +13,8 @@ const TRAINING_DAYS = "Which three to five days do you plan to train?";
 const INTENSE_DAYS = "Which of your training days do you have the most in you?";
 const TRAINERS = "Any trainers you prefer?";
 
-// Saved before the form is opened, and never touched in it. The second list is how the form shows them.
+// Saved before the form is opened, and never touched in it. The second list is how the form shows them,
+// without the goal: it has only one allowed answer, so the form shows that one even if the saved goal is lost.
 const UNTOUCHED = {
   goal: "weight_loss",
   activity_last_month: "3_4",
@@ -60,10 +61,12 @@ test("a saved five-day survey is reduced to four and then three days", async ({ 
   await expectTicked(page, TRAINING_DAYS, ["Mon", "Tue", "Wed", "Thu", "Fri"]);
   await expectTicked(page, INTENSE_DAYS, ["Mon", "Wed"]);
 
-  // Stop training on an intense day. It no longer counts as one, so there is room for another.
+  // Stop training on an intense day. It no longer counts as one, so another must be chosen.
   await checkbox(page, TRAINING_DAYS, "Wed").click();
   await expect(checkbox(page, INTENSE_DAYS, "Wed")).toHaveCount(0);
   await expect(group(page, INTENSE_DAYS)).toContainText("1 of 2 chosen.");
+  await page.getByRole("button", { name: "Save survey" }).click();
+  await expect(group(page, INTENSE_DAYS).getByRole("alert")).toHaveText("Choose exactly two intense days.");
   await checkbox(page, INTENSE_DAYS, "Fri").click();
   // One other answer changes too. It must survive the next change of days.
   await checkbox(page, TRAINERS, "CodziennieFit").click();

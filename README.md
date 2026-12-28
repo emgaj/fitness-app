@@ -323,6 +323,8 @@ for c in $(git log -50 --format=%h origin/main); do
 done
 ```
 
+If nothing is printed, the commit is unknown: do not roll back to that version until you have found it.
+
 Then count the saved weeks in the Supabase SQL editor:
 
 ```sql
@@ -334,7 +336,13 @@ select cardinality(training_days) as days, count(*) from public.profiles group b
 | 3 days        | `1d215f3`                | their dashboard fails                                                                                  |
 | 4 days        | `4e474e1`                | their dashboard fails for some choices of days, and others are advised more sessions than they planned |
 
-An empty number of days is a person who has not filled in the survey. `git merge-base --is-ancestor 1d215f3 <commit> && echo contains` answers the second column. If the version does not contain what it must, do not roll back: fix forward instead. A version without `fa9ade3` ignores moved and extra sessions, so it can offer the same session twice.
+An empty number of days is a person who has not filled in the survey. This answers the second column, with `<required>` taken from the table and `<commit>` from the search above:
+
+```bash
+git merge-base --is-ancestor <required> <commit> && echo contains || echo "does NOT contain, or unknown commit"
+```
+
+Unless it prints `contains` for every row that applies, do not roll back: fix forward instead. A version without `fa9ade3` ignores moved and extra sessions, so it can offer the same session twice.
 
 **3. Roll back.**
 

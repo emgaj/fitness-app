@@ -7,41 +7,11 @@
 // therefore also checks that every link, button and heading in `main` ends inside the phone's width, and that today's
 // first "Start workout" link is on the first screen.
 
+import { timezoneId, todayTrains } from "./support/calendar";
+import { saveSurvey } from "./support/survey";
 import { expect, signIn, test } from "./support/test";
 
 const PHONE = { width: 360, height: 800 };
-
-// As the survey sends them.
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-
-const now = new Date();
-const weekdayIn = (timeZone: string) =>
-  new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(now).toLowerCase();
-
-// As in main-path.spec.ts: the browser gets a zone where it is another day than in Europe/Warsaw, the app's fallback.
-const fallbackToday = weekdayIn("Europe/Warsaw");
-const timezoneId =
-  ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find((zone) => weekdayIn(zone) !== fallbackToday) ?? "Pacific/Kiritimati";
-const today = weekdayIn(timezoneId);
-
-// Today trains and Warsaw's day does not, so an answer for the wrong day has no videos.
-const [second, third, fourth, fifth] = WEEKDAYS.filter((day) => day !== today && day !== fallbackToday);
-
-// The survey as the form submits it (scripts/smoke.mjs, `surveyA`), with the zone the form reads from the browser.
-const survey = new FormData();
-for (const [field, value] of Object.entries({
-  goal: "weight_loss",
-  activity_last_month: "3_4",
-  cardio_experience: "regular_under_6m",
-  strength_experience: "regular_6m_plus",
-  training_days: [today, second, third, fourth, fifth],
-  intense_days: [second, fourth],
-  session_minutes: "45",
-  impact_allowed: "false",
-  timezone: timezoneId,
-})) {
-  for (const item of [value].flat()) survey.append(field, item);
-}
 
 test.use({ viewport: PHONE, timezoneId });
 
@@ -52,14 +22,7 @@ test("on a phone, today's answer is the first thing on the dashboard and the pag
 }) => {
   await signIn(page, account);
 
-  // The page's own request context sends the browser's cookies. Astro refuses a form from another origin.
-  const saved = await page.request.post("/api/survey", {
-    form: survey,
-    headers: { Origin: baseURL ?? "" },
-    maxRedirects: 0,
-  });
-  expect(saved.headers().location, "the survey must be saved").toBe("/dashboard");
-
+  await saveSurvey(page, baseURL, todayTrains);
   await page.goto("/dashboard");
 
   // Today's real answer, not an error or an empty page.

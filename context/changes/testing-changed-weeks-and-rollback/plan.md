@@ -136,7 +136,9 @@ Make the check the first step of a rollback.
 forward undoes it.
 
 **Contract**: The commit is found through GitHub's check "Workers Builds: home-fit" (Version ID). The rule: anyone with three days, not
-before `1d215f3`; anyone with four, not before `58eeb44`; before `fa9ade3`, moved and extra sessions are misread. The warnings about
+before `1d215f3`; anyone with four, not before `58eeb44`; before `fa9ade3`, moved and extra sessions are misread.
+(Corrected while building: the README names `4e474e1` for four days, the first code that plans them. `58eeb44` only records the
+migration.) The warnings about
 secrets, migrations and settings stay.
 
 #### 2. Release guidance
