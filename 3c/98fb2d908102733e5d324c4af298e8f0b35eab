@@ -1,0 +1,27 @@
+context/changes/three-day-week/change.md
+  s_2aa6aa0854d12b::t_27482d9d508ca1 4
+context/changes/three-day-week/reviews/impl-review.md
+  s_2aa6aa0854d12b::t_918d7689b4f7e8 1-68
+src/lib/services/coaching-week.ts
+  s_2aa6aa0854d12b::t_9593f622887041 2-9,166
+src/lib/services/survey.test.ts
+  s_2aa6aa0854d12b::t_1ec9fcca239b58 183-187
+tests/e2e/account-phone.spec.ts
+  s_2aa6aa0854d12b::t_e3a9db53301501 104-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "3c98fb2d908102733e5d324c4af298e8f0b35eab",
+  "prompts": {},
+  "sessions": {
+    "s_2aa6aa0854d12b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24da004a-b09a-4042-ab55-673d50bbebb0",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
