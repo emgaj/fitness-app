@@ -250,10 +250,10 @@ Record what shipped, and prove the whole set on a pushed branch.
 
 #### Automated
 
-- [x] 4.1 `npm run release-build` passes
-- [x] 4.2 `npm run e2e` passes
-- [x] 4.3 `npm run smoke` passes against the production preview
-- [ ] 4.4 `ci` and `smoke` pass on GitHub for the pushed branch
+- [x] 4.1 `npm run release-build` passes — d066250
+- [x] 4.2 `npm run e2e` passes — d066250
+- [x] 4.3 `npm run smoke` passes against the production preview — d066250
+- [x] 4.4 `ci` and `smoke` pass on GitHub for the pushed branch — d066250
 
 #### Manual
 
