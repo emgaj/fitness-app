@@ -366,13 +366,13 @@ None. T9 looks at three days once.
 
 #### Automated
 
-- [ ] 4.1 All checks without Supabase pass: `npm run release-build`
-- [ ] 4.2 Production has every migration: `npm run migration-check`
-- [ ] 4.3 `ci` and `smoke` pass for the commit that goes to `main`
-- [ ] 4.4 "Workers Builds: home-fit" succeeds for that commit
-- [ ] 4.5 The live home page shows the two new lines
+- [x] 4.1 All checks without Supabase pass: `npm run release-build` — 43724a3
+- [x] 4.2 Production has every migration: `npm run migration-check` — 43724a3
+- [x] 4.3 `ci` and `smoke` pass for the commit that goes to `main` — 43724a3
+- [x] 4.4 "Workers Builds: home-fit" succeeds for that commit — 43724a3
+- [x] 4.5 The live home page shows the two new lines — 43724a3
 
 #### Manual
 
-- [ ] 4.6 The owner approves the production migration before it is applied
-- [ ] 4.7 The owner approves the push to `main`
+- [x] 4.6 The owner approves the production migration before it is applied — 43724a3
+- [x] 4.7 The owner approves the push to `main` — 43724a3

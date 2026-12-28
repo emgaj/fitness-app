@@ -1,7 +1,7 @@
 ---
 change_id: three-day-week
 title: Three day week
-status: implementing
+status: implemented
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null
