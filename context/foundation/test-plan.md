@@ -565,7 +565,7 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 
 **Unplanned day paths** (2026-12-20, `unplanned-day-paths`, roadmap S-06)
 
-- `coaching-week.test.ts` runs every five-day fixture, including those with `moved` and `one_off` sessions.
+- `coaching-week.test.ts` runs every four- and five-day fixture, including those with `moved` and `one_off` sessions.
 - `get-today.test.ts` covers each recommendation, a chosen and a released day, and each failed read.
   `_day-path.test.ts` covers every accepted and refused choice, the undo, and unconfirmed writes.
 - `rls-check` proves that only the owner can delete a chosen path, that a planned row cannot be

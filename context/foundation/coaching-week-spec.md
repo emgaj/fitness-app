@@ -4,7 +4,7 @@ doc: coaching-week-spec
 version: 5
 status: ready
 created: 2026-10-04
-updated: 2026-12-22
+updated: 2026-12-28
 prd_version: 1
 roadmap_refs: [F-02, S-02, S-04, S-06, F-06, S-11, S-12]
 research: context/archive/2026-10-04-coaching-week-spec/research.md
@@ -19,9 +19,8 @@ research: context/archive/2026-10-04-coaching-week-spec/research.md
 
 ## Purpose
 
-The app plans five training days a week. The four-day and three-day weeks were added in version 5
-for roadmap items S-11 and S-12; until those ship, the survey and the database accept exactly five
-days. A rule that names no number of days holds for every week.
+The app plans four or five training days a week, and the survey and the database accept both. The
+three-day week was added in version 5 for roadmap item S-12 and waits for it. A rule that names no number of days holds for every week.
 
 PRD Open Questions 1 (the five-day template) and 2 (the counterbalancing map) blocked S-02, S-04
 and S-06. This document answers both with explicit rules that carry stable IDs, so a slice, a
@@ -59,12 +58,16 @@ Columns on `public.profiles` (`supabase/migrations/20260930100000_add_survey_ans
 mirrored in `src/types.ts`). The rule runs only on a profile whose blocking survey answers are
 non-null; what to show an unfinished profile is S-02's soft-gate decision, not this spec's.
 
+New answers apply at once, also in the middle of a week: today and the coming days follow the new
+`training_days` and `intense_days`, and sessions already recorded this week still count, also those on a
+day that is no longer a training day (the user's decision in S-11).
+
 | Column                                     | Values                                                                                        | Used by           |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------- | ----------------- |
 | `goal`                                     | `weight_loss` · `healthy_lifestyle` · `strength`; **only `weight_loss` has a template in v1** | whole spec        |
 | `activity_last_month`                      | `0` · `under_1` · `1_2` · `3_4` · `5_plus`                                                    | G1                |
 | `cardio_experience`, `strength_experience` | `none` · `occasional` · `regular_under_6m` · `regular_6m_plus`                                | G1, G2            |
-| `training_days`                            | 5 distinct `weekday` values, `mon` … `sun`; 4 from S-11 on, 3 from S-12 on                    | T\*, planned days |
+| `training_days`                            | 4 or 5 distinct `weekday` values, `mon` … `sun`; also 3 from S-12 on                          | T\*, planned days |
 | `intense_days`                             | 2 distinct values, both in `training_days`; 1 with three training days                        | T2, T3, T8, T9    |
 
 - **Not read:** `age_band` (the survey defers it, so it is always NULL in v1; no rule depends on
@@ -335,8 +338,9 @@ An **unplanned-day answer** is one of:
 `slot` matches `[CS]-[LMI]`. `move_from` is an ISO date and the moved session keeps that day's
 slot. `one_off_slot` is `C-L` or `C-M`. `reason` is present only on a rest and is one of this
 **closed list**; adding a code is a spec change. The codes are identifiers for S-02/S-06 to map to
-wording they propose and get confirmed — they are not display text. The approved wording of
-`weekly_cap` names six sessions, so S-11 must propose other wording for a shorter week.
+wording they propose and get confirmed — they are not display text. `weekly_cap` has
+two approved wordings: with five training days it names six sessions, and in a shorter week it says that the
+week already has as many sessions as the person planned.
 
 | Reason code            | Where                 | Fired by |
 | ---------------------- | --------------------- | -------- |
@@ -591,8 +595,8 @@ and every D1–D9 is covered by a case. A compact reference implementation of T,
 cross-checks every fixture's exact output, replays every template (210 for five days, 210 for
 four and 105 for three) and follows the recommendations through a whole week for every shorter choice (U8). Negative self-tests hand
 the main invariants a violation that they must reject on their own. S-02, S-04 and S-06 assert exact equality against the
-same fixtures with their real implementations; the app's tests skip the examples with fewer than
-five training days until S-11 and S-12 support them.
+same fixtures with their real implementations; the app's tests skip only the examples with
+three training days, until S-12 supports them.
 
 ## References
 

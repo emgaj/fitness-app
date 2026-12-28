@@ -351,18 +351,18 @@ None. The four-day placement does at most one extra pass over four days.
 
 #### Automated
 
-- [x] 3.1 Unit and endpoint tests pass: `npm test`
-- [x] 3.2 Types and lint are clean: `npx astro check` and `npm run lint`
-- [x] 3.3 Browser walks pass twice in a row: `npm run e2e`
-- [x] 3.4 Smoke test passes against a local preview: `BASE_URL=http://localhost:4321 npm run smoke`
-- [x] 3.5 No old wording is left: a search for "five" in `src/` finds only approved lines and comments
+- [x] 3.1 Unit and endpoint tests pass: `npm test` — d5057fd
+- [x] 3.2 Types and lint are clean: `npx astro check` and `npm run lint` — d5057fd
+- [x] 3.3 Browser walks pass twice in a row: `npm run e2e` — d5057fd
+- [x] 3.4 Smoke test passes against a local preview: `BASE_URL=http://localhost:4321 npm run smoke` — d5057fd
+- [x] 3.5 No old wording is left: a search for "five" in `src/` finds only approved lines and comments — d5057fd
 
 #### Manual
 
-- [x] 3.6 The survey reads well at three, four and five ticked days, on a phone and on a wide screen
-- [x] 3.7 A stored five-day person sees the same plan on the dashboard before and after the change
-- [x] 3.8 On a free day of a full four-day week, the dashboard recommends rest with the approved text and still offers the extra session
-- [x] 3.9 Changing a started week from five days to four keeps the sessions already done and shows the new days at once
+- [x] 3.6 The survey reads well at three, four and five ticked days, on a phone and on a wide screen — d5057fd
+- [x] 3.7 A stored five-day person sees the same plan on the dashboard before and after the change — d5057fd
+- [x] 3.8 On a free day of a full four-day week, the dashboard recommends rest with the approved text and still offers the extra session — d5057fd
+- [x] 3.9 Changing a started week from five days to four keeps the sessions already done and shows the new days at once — d5057fd
 
 ### Phase 4: Documents and release
 
