@@ -1,0 +1,27 @@
+context/changes/test-plan-refresh-2026-12-28/change.md
+  s_d5fa33c6a545d2::t_7104af7d3baca1 1-12
+context/changes/test-plan-refresh-2026-12-28/plan-brief.md
+  s_d5fa33c6a545d2::t_ca8ca98d38aaaf 1-69
+context/changes/test-plan-refresh-2026-12-28/research.md
+  s_d5fa33c6a545d2::t_8be902a28b6b9c 1-230
+context/foundation/test-plan.md
+  s_d5fa33c6a545d2::t_83ea0cb8c3e5fe 9,13,29-32,34-36,46-58,62-74,82-88,92-103,106-122,678,682,687-688,693
+context/changes/test-plan-refresh-2026-12-28/plan.md
+  s_d5fa33c6a545d2::t_3dfafd0855ee36 1-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "933b5a93bef3aa162c8136e753019ee0d54ec26b",
+  "prompts": {},
+  "sessions": {
+    "s_d5fa33c6a545d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "465d7044-67a0-4c1b-80a3-f029a0892e54",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
