@@ -1,0 +1,33 @@
+src/components/today/DayPaths.astro
+  s_d7fca224c2a212::t_816e015cc2b1d4 14,33,62
+src/lib/copy.ts
+  s_d7fca224c2a212::t_ce4b7d06b34d2e 106,112-117
+src/lib/services/coaching-week.test.ts
+  s_d7fca224c2a212::t_543efaeb8b1ce4 29-30,85-89,138-144,147-161,164,167-182,185,188-223,225,227-229,231-232,234-237,239-243,247,257,270,358-386,534-552
+src/lib/services/coaching-week.ts
+  s_d7fca224c2a212::t_549bd01585d77d 5-7,38-40,62,72-85,87-90,116-127,131-133,135-136,407,440-445,452
+src/lib/services/get-today.test.ts
+  s_d7fca224c2a212::t_6299ca6864ed9a 3,230,919,930,949,964,976-1052
+src/lib/services/todays-pick.ts
+  s_d7fca224c2a212::t_f354c7c81b5832 401-406,490-496
+src/types.ts
+  s_d7fca224c2a212::t_09c061c94f69cb 120-121
+context/changes/four-day-week/plan.md
+  s_d7fca224c2a212::t_f0eae9ee0ccae1 334-338,344-348
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "4e474e17f4b451d2700f96e80acc9079093056d7",
+  "prompts": {},
+  "sessions": {
+    "s_d7fca224c2a212": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34348adf-96cd-4f04-ad5f-dfe06b5bd46d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
