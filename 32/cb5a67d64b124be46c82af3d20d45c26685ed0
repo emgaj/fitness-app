@@ -1,0 +1,23 @@
+context/changes/testing-changed-weeks-and-rollback/change.md
+  s_252d2ce76f69da::t_edab558300276b 1-21
+context/changes/testing-changed-weeks-and-rollback/research.md
+  s_252d2ce76f69da::t_c66beddf143cd7 1-193
+context/foundation/test-plan.md
+  s_252d2ce76f69da::t_24b989793242df 82-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "32cb5a67d64b124be46c82af3d20d45c26685ed0",
+  "prompts": {},
+  "sessions": {
+    "s_252d2ce76f69da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce2b90e1-7c22-4855-b135-5d91f1b87455",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
