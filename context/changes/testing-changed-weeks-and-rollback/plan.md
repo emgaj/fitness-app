@@ -242,17 +242,17 @@ Record what shipped, and prove the whole set on a pushed branch.
 
 #### Automated
 
-- [x] 3.1 The query runs on local Supabase and counts a three-day and a four-day person
-- [x] 3.2 The commits in the rule are confirmed, and a version id is found with the described steps
-- [x] 3.3 Formatting passes
+- [x] 3.1 The query runs on local Supabase and counts a three-day and a four-day person — e5689d8
+- [x] 3.2 The commits in the rule are confirmed, and a version id is found with the described steps — e5689d8
+- [x] 3.3 Formatting passes — e5689d8
 
 ### Phase 4: Test plan and full checks
 
 #### Automated
 
-- [ ] 4.1 `npm run release-build` passes
-- [ ] 4.2 `npm run e2e` passes
-- [ ] 4.3 `npm run smoke` passes against the production preview
+- [x] 4.1 `npm run release-build` passes
+- [x] 4.2 `npm run e2e` passes
+- [x] 4.3 `npm run smoke` passes against the production preview
 - [ ] 4.4 `ci` and `smoke` pass on GitHub for the pushed branch
 
 #### Manual
