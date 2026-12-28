@@ -1,0 +1,29 @@
+context/changes/testing-changed-weeks-and-rollback/change.md
+  s_252d2ce76f69da::t_9edf83161a58c9 4
+context/changes/testing-changed-weeks-and-rollback/plan-brief.md
+  s_252d2ce76f69da::t_1192d555267cb4 1-60
+context/changes/testing-changed-weeks-and-rollback/research.md
+  s_252d2ce76f69da::t_a7bbec3c62c1d8 92-99
+context/foundation/test-plan.md
+  s_252d2ce76f69da::t_1e09fae5f0422f 82-88
+src/lib/services/get-today.test.ts
+  s_252d2ce76f69da::t_550402edca0dc2 1344-1446
+context/changes/testing-changed-weeks-and-rollback/plan.md
+  s_252d2ce76f69da::t_8e2a727165a84c 1-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "c05474e9f661ad82eff57aca2d6f31dd6b177e92",
+  "prompts": {},
+  "sessions": {
+    "s_252d2ce76f69da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce2b90e1-7c22-4855-b135-5d91f1b87455",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
