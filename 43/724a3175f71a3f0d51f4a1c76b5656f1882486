@@ -1,0 +1,19 @@
+supabase/production-migrations.json
+  s_2aa6aa0854d12b::t_23e7ce3e9a30f6 13-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "43724a3175f71a3f0d51f4a1c76b5656f1882486",
+  "prompts": {},
+  "sessions": {
+    "s_2aa6aa0854d12b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24da004a-b09a-4042-ab55-673d50bbebb0",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
