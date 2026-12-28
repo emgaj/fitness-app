@@ -338,6 +338,12 @@ migration before the code that needs it arrives.
    `migration-record-check`, its last step. `smoke` can already pass, so you can push the branch
    before step 4 to test the migration.
 
+**A change that lets people save something new**
+
+An older version may not be able to read it, and a rollback does not remove it. Before the release, run the older code on
+the new values: bundle the module from `git show <commit>:<path>`. If it fails, add a row to the table in `README.md`,
+"Rollback", with the commit that a version must contain (risk #11).
+
 **A migration that removes something**
 
 The order is reversed, because the code in production still uses what you are removing.

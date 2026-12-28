@@ -307,11 +307,42 @@ A person is never told that an email could not be sent to their address, because
 
 ### Rollback
 
+**1. Choose a version.**
+
 ```bash
 npx wrangler versions list        # prints only the 10 most recent versions
 npx wrangler deployments list     # shows which version is currently at 100%
+```
+
+**2. Check that it can plan the weeks people have saved.** Older code cannot plan some of them, and the dashboard then says "We couldn't load today's plan" to those people, however often they refresh. First find the commit behind the version. It is in the commit's "Workers Builds: home-fit" check on GitHub, as `Version ID`. This searches the last 50 commits (needs `gh` and an up-to-date `main`; a version from `npm run deploy` is not listed):
+
+```bash
+for c in $(git log -50 --format=%h origin/main); do
+  gh api "repos/{owner}/{repo}/commits/$c/check-runs" --jq '.check_runs[].output | (.summary // "") + (.text // "")' |
+    grep -q "<version-id>" && git log -1 --oneline "$c"
+done
+```
+
+Then count the saved weeks in the Supabase SQL editor:
+
+```sql
+select cardinality(training_days) as days, count(*) from public.profiles group by 1 order by 1;
+```
+
+| If anyone has | The version must contain | Otherwise                                                                                              |
+| ------------- | ------------------------ | ------------------------------------------------------------------------------------------------------ |
+| 3 days        | `1d215f3`                | their dashboard fails                                                                                  |
+| 4 days        | `4e474e1`                | their dashboard fails for some choices of days, and others are advised more sessions than they planned |
+
+An empty number of days is a person who has not filled in the survey. `git merge-base --is-ancestor 1d215f3 <commit> && echo contains` answers the second column. If the version does not contain what it must, do not roll back: fix forward instead. A version without `fa9ade3` ignores moved and extra sessions, so it can offer the same session twice.
+
+**3. Roll back.**
+
+```bash
 npx wrangler rollback <version-id> -y -m "why"
 ```
+
+If the check was missed, nothing saved is lost: roll forward and the dashboards work again.
 
 `-y` is required in a non-interactive shell. Roll forward the same way, passing the newer version ID. Note that `versions list` is hard-capped at 10 entries (`VERSION_LIST_LIMIT` in Wrangler), so an older rollback target may exist without appearing there — find it in the Cloudflare dashboard.
 
@@ -327,7 +358,7 @@ Each invocation reports `scriptVersion.id` and `outcome`. Two traps: `tail` only
 
 - **runtime secrets** — so never rotate a secret in the same change as a deploy. There is no `wrangler secret rollback`: reverting the code strands it against whatever key is currently set, and a wrong-but-present key is worse than a missing one, because `createClient()` only returns `null` when a value is **absent** (`src/lib/supabase.ts`). A stale key still builds a real client, so there is no "NOT CONFIGURED" alarm in the logs — just failing auth.
 - **Supabase migrations or data** — a commit that adds a migration is a **no-auto-rollback** point. Recover forward with a new migration instead, keep migrations in their own commit, and prefer expand/contract changes so old and new code are both valid for one deploy window.
-- **answers saved since** — code from before commit `58eeb44` cannot plan every four-day week, so the dashboard can fail for a person who saved four training days. Code from before commit `1d215f3` cannot plan any three-day week, so the dashboard fails for everyone who saved three. Before you roll back past either commit, run `select cardinality(training_days), count(*) from public.profiles group by 1;` in the Supabase SQL editor. If anyone has a number of days that the older code cannot plan, fix forward instead.
+- **answers saved since** — see step 2 above.
 - **bound resources** — the `SESSION` KV namespace is shared across every version.
 - **Supabase dashboard config** — Site URL, redirect URLs, the email-confirmation toggle, SMTP, the password reset template.
 
@@ -360,7 +391,7 @@ It needs a reachable Supabase instance with email confirmation disabled, and its
 
 ## Browser tests
 
-`npm run e2e` builds the app, starts it on port 4321 and uses it in Chromium: sign-in, the survey and today's answer, logging a workout from the week calendar, the dashboard, sign-in and the survey at phone width, a password reset through a real email, and typing before a form is ready. The tests are in `tests/e2e/`.
+`npm run e2e` builds the app, starts it on port 4321 and uses it in Chromium: sign-in, the survey and today's answer, reducing a saved survey to fewer days, logging a workout from the week calendar by click and by keyboard, the dashboard, sign-in and the survey at phone width, a password reset through a real email, and typing before a form is ready. The tests are in `tests/e2e/`.
 
 Install the browser once, and again after an upgrade of `@playwright/test`:
 

@@ -233,18 +233,18 @@ Record what shipped, and prove the whole set on a pushed branch.
 
 #### Automated
 
-- [x] 2.1 All walks pass, the new ones twice
-- [x] 2.2 Faults D1 and F1, and the heading fault, each make the new walk fail for the right reason, and are removed
-- [x] 2.3 The keyboard walk passes with the clock on a Monday and on another weekday
-- [x] 2.4 Lint and types pass
+- [x] 2.1 All walks pass, the new ones twice — cc65d6f
+- [x] 2.2 Faults D1 and F1, and the heading fault, each make the new walk fail for the right reason, and are removed — cc65d6f
+- [x] 2.3 The keyboard walk passes with the clock on a Monday and on another weekday — cc65d6f
+- [x] 2.4 Lint and types pass — cc65d6f
 
 ### Phase 3: Rollback instruction
 
 #### Automated
 
-- [ ] 3.1 The query runs on local Supabase and counts a three-day and a four-day person
-- [ ] 3.2 The commits in the rule are confirmed, and a version id is found with the described steps
-- [ ] 3.3 Formatting passes
+- [x] 3.1 The query runs on local Supabase and counts a three-day and a four-day person
+- [x] 3.2 The commits in the rule are confirmed, and a version id is found with the described steps
+- [x] 3.3 Formatting passes
 
 ### Phase 4: Test plan and full checks
 
