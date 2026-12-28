@@ -225,18 +225,18 @@ Record what shipped, and prove the whole set on a pushed branch.
 
 #### Automated
 
-- [x] 1.1 The new tests pass
-- [x] 1.2 Each of the faults A1, B1 and C3 makes its test fail for the right reason, and is removed
-- [x] 1.3 All tests, lint and types pass
+- [x] 1.1 The new tests pass — c05474e
+- [x] 1.2 Each of the faults A1, B1 and C3 makes its test fail for the right reason, and is removed — c05474e
+- [x] 1.3 All tests, lint and types pass — c05474e
 
 ### Phase 2: Browser walks
 
 #### Automated
 
-- [ ] 2.1 All walks pass, the new ones twice
-- [ ] 2.2 Faults D1 and F1, and the heading fault, each make the new walk fail for the right reason, and are removed
-- [ ] 2.3 The keyboard walk passes with the clock on a Monday and on another weekday
-- [ ] 2.4 Lint and types pass
+- [x] 2.1 All walks pass, the new ones twice
+- [x] 2.2 Faults D1 and F1, and the heading fault, each make the new walk fail for the right reason, and are removed
+- [x] 2.3 The keyboard walk passes with the clock on a Monday and on another weekday
+- [x] 2.4 Lint and types pass
 
 ### Phase 3: Rollback instruction
 

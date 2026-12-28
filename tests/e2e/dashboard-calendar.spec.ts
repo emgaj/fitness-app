@@ -1,77 +1,28 @@
 // Risks: context/foundation/test-plan.md
 //   #9  a click in the week calendar logs to the wrong day, or a day can't be reached on a phone. Only a browser
 //       follows the day link, opens the folded form and lays the calendar out at a phone's width.
-// Yesterday is in this week, or on a Monday in the "Last week" group, so the walk works out which one from the date in
-// the browser's zone, the zone the survey sends.
+// Yesterday is in this week, or on a Monday in the "Last week" group: support/calendar.ts works out which one.
 
+import {
+  dayLinkName,
+  LABELS,
+  timezoneId,
+  todayIndex,
+  todayTrains,
+  yesterdayDate,
+  yesterdayHeading,
+  yesterdayName,
+} from "./support/calendar";
+import { saveSurvey } from "./support/survey";
 import { expect, signIn, test, waitUntilInteractive } from "./support/test";
 
 const PHONE = { width: 360, height: 800 };
-
-// As the survey sends them, from Monday, and as the calendar and the form heading show them.
-const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
-const LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-const now = new Date();
-const weekdayIn = (timeZone: string) =>
-  new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(now).toLowerCase();
-
-// As in main-path.spec.ts: the browser gets a zone where it is another day than in Europe/Warsaw, the app's fallback.
-// A day link built in the wrong zone then points at another date.
-const fallbackToday = weekdayIn("Europe/Warsaw");
-const timezoneId =
-  ["Pacific/Kiritimati", "Pacific/Pago_Pago"].find((zone) => weekdayIn(zone) !== fallbackToday) ?? "Pacific/Kiritimati";
-const today = weekdayIn(timezoneId);
-
-// The person's local date (YYYY-MM-DD), and yesterday's, worked out on the calendar date alone.
-const todayDate = new Intl.DateTimeFormat("en-CA", { timeZone: timezoneId }).format(now);
-const yesterdayAt = new Date(Date.parse(`${todayDate}T00:00:00Z`) - 24 * 60 * 60 * 1000);
-const yesterdayDate = yesterdayAt.toISOString().slice(0, 10);
-// getUTCDay counts from Sunday; WEEKDAYS from Monday.
-const yesterdayIndex = (yesterdayAt.getUTCDay() + 6) % 7;
-// Only on a Monday is yesterday in last week.
-const lastWeek = today === "mon";
-const todayIndex = WEEKDAYS.indexOf(today);
-
-// A day link's name starts with its short weekday; last week's add ", last week" for screen readers. On a Monday this
-// week's Sunday has the same short name, so a this-week name must not go on with ", last week". The browser puts a space
-// before the comma, because the hidden words are a box of their own.
-const dayLinkName = (label: string, inLastWeek: boolean) =>
-  new RegExp(`^${label}${inLastWeek ? "\\s*, last week" : "(?!\\s*, last week)"}\\b`);
-const yesterdayName = dayLinkName(LABELS[yesterdayIndex], lastWeek);
-const yesterdayHeading = lastWeek ? `${NAMES[yesterdayIndex]}, last week` : NAMES[yesterdayIndex];
-
-// Today trains, as in dashboard-phone.spec.ts (scripts/smoke.mjs, `surveyA`), with the zone the form reads from the
-// browser.
-const [second, third, fourth, fifth] = WEEKDAYS.filter((day) => day !== today && day !== fallbackToday);
-const survey = new FormData();
-for (const [field, value] of Object.entries({
-  goal: "weight_loss",
-  activity_last_month: "3_4",
-  cardio_experience: "regular_under_6m",
-  strength_experience: "regular_6m_plus",
-  training_days: [today, second, third, fourth, fifth],
-  intense_days: [second, fourth],
-  session_minutes: "45",
-  impact_allowed: "false",
-  timezone: timezoneId,
-})) {
-  for (const item of [value].flat()) survey.append(field, item);
-}
 
 test.use({ viewport: PHONE, timezoneId });
 
 test("on a phone, clicking yesterday in the week logs a workout for yesterday", async ({ page, account, baseURL }) => {
   await signIn(page, account);
-
-  // The page's own request context sends the browser's cookies. Astro refuses a form from another origin.
-  const saved = await page.request.post("/api/survey", {
-    form: survey,
-    headers: { Origin: baseURL ?? "" },
-    maxRedirects: 0,
-  });
-  expect(saved.headers().location, "the survey must be saved").toBe("/dashboard");
+  await saveSurvey(page, baseURL, todayTrains);
 
   await page.goto("/dashboard");
   await waitUntilInteractive(page);
