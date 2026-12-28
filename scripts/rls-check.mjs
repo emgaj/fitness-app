@@ -524,100 +524,48 @@ async function checkOwnProfile(user) {
 }
 
 async function checkSurveyConstraints(user) {
-  expectCheckViolation(
-    "training_days rejects three weekdays",
-    await user.client
-      .from("profiles")
-      .update(
-        surveyAnswers({
-          training_days: ["mon", "tue", "wed"],
-          intense_days: ["mon", "tue"],
-          survey_completed_at: null,
-        }),
-      )
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_training_days_count_distinct",
-  );
-
-  expectCheckViolation(
-    "training_days rejects six weekdays",
-    await user.client
-      .from("profiles")
-      .update(
-        surveyAnswers({
-          training_days: ["mon", "tue", "wed", "thu", "fri", "sat"],
-          intense_days: ["mon", "tue"],
-          survey_completed_at: null,
-        }),
-      )
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_training_days_count_distinct",
-  );
+  const FIVE_DAYS = ["mon", "tue", "wed", "thu", "fri"];
+  const FOUR_DAYS = FIVE_DAYS.slice(0, 4);
+  const THREE_DAYS = FIVE_DAYS.slice(0, 3);
 
   for (const [name, days] of [
-    ["four", { training_days: ["mon", "tue", "wed", "thu"], intense_days: ["mon", "tue"] }],
-    ["five", { training_days: ["mon", "tue", "wed", "thu", "fri"], intense_days: ["mon", "tue"] }],
+    ["three weekdays with one intense day", { training_days: THREE_DAYS, intense_days: ["tue"] }],
+    ["four weekdays with two intense days", { training_days: FOUR_DAYS, intense_days: ["mon", "tue"] }],
+    ["five weekdays with two intense days", { training_days: FIVE_DAYS, intense_days: ["mon", "tue"] }],
   ]) {
     const answers = surveyAnswers({ ...days, survey_completed_at: null });
     expectSurveyAnswers(
-      `training_days accepts ${name} weekdays`,
+      `training_days accepts ${name}`,
       await user.client.from("profiles").update(answers).eq("id", user.id).select(surveyColumnSelect),
       answers,
     );
   }
 
-  expectCheckViolation(
-    "intense_days rejects one weekday",
-    await user.client
-      .from("profiles")
-      .update(surveyAnswers({ intense_days: ["mon"], survey_completed_at: null }))
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_intense_days_two_of_training_days",
-  );
-
-  expectCheckViolation(
-    "intense_days rejects three weekdays",
-    await user.client
-      .from("profiles")
-      .update(surveyAnswers({ intense_days: ["mon", "tue", "wed"], survey_completed_at: null }))
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_intense_days_two_of_training_days",
-  );
-
-  expectCheckViolation(
-    "intense_days rejects a weekday outside training_days",
-    await user.client
-      .from("profiles")
-      .update(
-        surveyAnswers({
-          intense_days: ["mon", "sat"],
-          survey_completed_at: null,
-        }),
-      )
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_intense_days_two_of_training_days",
-  );
-
-  expectCheckViolation(
-    "intense_days rejects a weekday outside four training_days",
-    await user.client
-      .from("profiles")
-      .update(
-        surveyAnswers({
-          training_days: ["mon", "tue", "wed", "thu"],
-          intense_days: ["mon", "fri"],
-          survey_completed_at: null,
-        }),
-      )
-      .eq("id", user.id)
-      .select("id"),
-    "profiles_intense_days_two_of_training_days",
-  );
+  // Each case breaks one rule only. With a wrong number of training days, two intense days satisfy the other rule.
+  const TRAINING_RULE = "profiles_training_days_count_distinct";
+  const INTENSE_RULE = "profiles_intense_days_count_of_training_days";
+  for (const [name, training_days, intense_days, constraintName] of [
+    ["training_days rejects two weekdays", ["mon", "tue"], ["mon", "tue"], TRAINING_RULE],
+    ["training_days rejects six weekdays", [...FIVE_DAYS, "sat"], ["mon", "tue"], TRAINING_RULE],
+    ["intense_days rejects no weekday of three", THREE_DAYS, [], INTENSE_RULE],
+    ["intense_days rejects two weekdays of three", THREE_DAYS, ["mon", "tue"], INTENSE_RULE],
+    ["intense_days rejects one weekday of four", FOUR_DAYS, ["mon"], INTENSE_RULE],
+    ["intense_days rejects one weekday of five", FIVE_DAYS, ["mon"], INTENSE_RULE],
+    ["intense_days rejects three weekdays of five", FIVE_DAYS, ["mon", "tue", "wed"], INTENSE_RULE],
+    ["intense_days rejects a weekday outside three training_days", THREE_DAYS, ["fri"], INTENSE_RULE],
+    ["intense_days rejects a weekday outside four training_days", FOUR_DAYS, ["mon", "fri"], INTENSE_RULE],
+    ["intense_days rejects a weekday outside five training_days", FIVE_DAYS, ["mon", "sat"], INTENSE_RULE],
+  ]) {
+    expectCheckViolation(
+      name,
+      await user.client
+        .from("profiles")
+        .update(surveyAnswers({ training_days, intense_days, survey_completed_at: null }))
+        .eq("id", user.id)
+        .select("id"),
+      constraintName,
+    );
+  }
 
   expectCheckViolation(
     "survey completion rejects a missing blocking answer",
@@ -677,7 +625,7 @@ async function checkRefusedDaysChangeNothing(user) {
     [
       "intense_days rejects a repeated weekday",
       { intense_days: ["tue", "tue"] },
-      "profiles_intense_days_two_of_training_days",
+      "profiles_intense_days_count_of_training_days",
     ],
   ]) {
     expectCheckViolation(

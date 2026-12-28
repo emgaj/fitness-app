@@ -40,11 +40,11 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status   |
-| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | -------- |
-| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | done     |
-| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | done     |
-| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed |
+| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status      |
+| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | ----------- |
+| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | done        |
+| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | done        |
+| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | in-progress |
 
 ## Baseline
 
@@ -104,7 +104,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - What do the survey's note on the number of chosen days and the reason for rest in a full week say for three days? `trainingDaysNote` in `SurveyForm.tsx` and `unplannedRestReason` in `copy.ts` have 4 and 5 typed in, so adding 3 to `TRAINING_DAY_COUNTS` does not update them. New lines need approval. — Owner: user. Block: no.
 - **Risk:** Last, because it differs most from the five-day week: with four free days, most visits can fall on a day without a planned session. It reuses what `S-11` changes in the survey and the plan.
-- **Status:** proposed
+- **Status:** in-progress
 
 ## Backlog Handoff
 
