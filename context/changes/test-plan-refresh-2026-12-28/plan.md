@@ -329,12 +329,12 @@ None. A wrong statement is corrected with another commit.
 
 #### Automated
 
-- [x] 3.1 Formatting passes: `npx prettier --check README.md AGENTS.md context/foundation/test-plan.md`
-- [x] 3.2 All release checks pass: `npm run release-build`
-- [x] 3.3 `git diff --stat` against the starting commit lists only `README.md`, `AGENTS.md`, `context/foundation/test-plan.md` and this change folder
-- [ ] 3.4 `ci` and `smoke` pass on the branch
+- [x] 3.1 Formatting passes: `npx prettier --check README.md AGENTS.md context/foundation/test-plan.md` — 12973bf
+- [x] 3.2 All release checks pass: `npm run release-build` — 12973bf
+- [x] 3.3 `git diff --stat` against the starting commit lists only `README.md`, `AGENTS.md`, `context/foundation/test-plan.md` and this change folder — 12973bf
+- [x] 3.4 `ci` and `smoke` pass on the branch — 12973bf
 
 #### Manual
 
-- [ ] 3.5 The owner approves the push to `main`
-- [ ] 3.6 After the push, "Workers Builds: home-fit" succeeds and the live home page opens
+- [x] 3.5 The owner approves the push to `main` — 12973bf
+- [x] 3.6 After the push, "Workers Builds: home-fit" succeeds and the live home page opens — 12973bf
