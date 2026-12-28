@@ -9,7 +9,7 @@ main_goal: quality
 top_blocker: decisions
 milestone_id: shorter-training-weeks
 milestone_seq: 3
-milestone_status: open
+milestone_status: done
 ---
 
 # Roadmap: HomeFit
@@ -21,7 +21,7 @@ milestone_status: open
 
 ## Milestone
 
-**M-3: HomeFit works for people who train three or four days a week** — Status: open
+**M-3: HomeFit works for people who train three or four days a week** — Status: done
 
 - **Intent:** A person who can train only three or four days gets a week as sound as the five-day one, instead of being asked for days they do not have.
 - **Source materials:** `context/foundation/prd.md` (v1), FR-012
@@ -144,6 +144,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 - **M-1: First adaptive training week** (`first-adaptive-week`) — closed 2026-12-20. A signed-in person completes the survey once, gets an answer on any day, and what they log changes what the remaining days propose; live in production.
 - **M-2: HomeFit looks and feels like its own product** (`homefits-own-look`) — closed 2026-12-22. Every page has HomeFit's own look, a person logs, changes or removes a workout by clicking the day, and mutation tests and browser walks protect it; live in production.
+- **M-3: HomeFit works for people who train three or four days a week** (`shorter-training-weeks`) — closed 2026-12-28. A person can choose three, four or five training days and gets a week, a daily answer and advice on free days built for that number; live in production.
 
 ## Done
 
