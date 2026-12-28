@@ -1,0 +1,21 @@
+context/foundation/test-plan.md
+  s_d5fa33c6a545d2::t_edf92f6854251a 164,196-197,207-208,230-231,269-270,281-282,289-290,299-301,320-322,360-368,400-403,410-414,445-451,509,540-541,551-559,597-598,619-620,657-658,666-670,678-700,723-724,728-729,734-736
+context/changes/test-plan-refresh-2026-12-28/plan.md
+  s_d5fa33c6a545d2::t_172d8f77ea6a5d 304-308,312,318-322,326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "b0a1602e8f65aa80e9130c536546bd511fb50da8",
+  "prompts": {},
+  "sessions": {
+    "s_d5fa33c6a545d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "465d7044-67a0-4c1b-80a3-f029a0892e54",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
