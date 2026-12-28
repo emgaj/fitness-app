@@ -2,9 +2,9 @@ import { previousDate, shiftDate, weekdayOf, weekStart } from "@/lib/services/lo
 import { WEEKDAY_ORDER, type CatalogueVideo, type SurveyAnswers, type SurveyExperience, type Weekday } from "@/types";
 
 // The rules of context/foundation/coaching-week-spec.md, ported from the reference implementation in
-// scripts/week-check.mjs: template placement (T1-T4, T8), intensity gates (G1, G2, G4, G5), light strength after
+// scripts/week-check.mjs: template placement (T1-T4, T8, T9), intensity gates (G1, G2, G4, G5), light strength after
 // intense cardio (T10), the counterbalancing map (M1-M12), the recompute (P2-P7, P10) and the recommendation for an
-// unplanned day (U1-U6, U8). Weeks of five and four training days; T9, the three-day week, is not built.
+// unplanned day (U1-U6, U8). Weeks of three, four and five training days.
 
 type SlotType = "C" | "S";
 type SlotIntensity = "L" | "M" | "I";
@@ -36,7 +36,8 @@ interface PlacedSlot {
 }
 
 const FULL_WEEK = 5;
-const SHORTER_WEEK = 4;
+const FOUR_DAYS = 4;
+const THREE_DAYS = 3;
 
 const cdist = (a: number, b: number) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
 const successor = (index: number) => (index + 1) % 7;
@@ -59,8 +60,32 @@ function gateOf(answers: WeekTemplateAnswers, w: number): Gate {
   };
 }
 
-// T1-T4, T8: S-I and C-I on the intense days, S-M by the T3 ranking, C-M on the rest.
+// T9: two strength sessions and one cardio session. The single intense day is cardio when both other days can hold
+// strength; otherwise it is strength, and the day furthest from it holds the other strength session.
+function placeThreeDays(training: readonly number[], intenseDay: number): Map<number, PlacedSlot> {
+  const others = training.filter((day) => day !== intenseDay);
+  const [a, b] = others;
+  const intenseCardio = new Map<number, PlacedSlot>([
+    [intenseDay, { type: "C", intensity: "I" }],
+    [a, { type: "S", intensity: "M" }],
+    [b, { type: "S", intensity: "M" }],
+  ]);
+  if (cdist(a, b) >= 2 && !others.includes(successor(intenseDay))) return intenseCardio;
+  const strengthDay = others
+    .filter((day) => cdist(day, intenseDay) >= 2)
+    .sort((x, y) => cdist(y, intenseDay) - cdist(x, intenseDay) || x - y)
+    .at(0);
+  // Three days in a row with the middle one intense. T10 makes the strength session after it light.
+  if (strengthDay === undefined) return intenseCardio;
+  const slots = new Map<number, PlacedSlot>(others.map((day) => [day, { type: "C", intensity: "M" }]));
+  slots.set(intenseDay, { type: "S", intensity: "I" });
+  slots.set(strengthDay, { type: "S", intensity: "M" });
+  return slots;
+}
+
+// T1-T4, T8: S-I and C-I on the intense days, S-M by the T3 ranking, C-M on the rest. T9 places three days.
 function placeTemplate(training: readonly number[], intense: readonly number[]): Map<number, PlacedSlot> {
+  if (training.length === THREE_DAYS) return placeThreeDays(training, intense[0]);
   const [first, second] = intense;
   const assignments: [number, number][] =
     cdist(first, second) === 1
@@ -86,8 +111,8 @@ function placeTemplate(training: readonly number[], intense: readonly number[]):
     }
     return best;
   };
-  // T8: only a shorter week may put strength on the day after C-I, and only when nothing else fits.
-  const best = pick(false) ?? (training.length === SHORTER_WEEK ? pick(true) : null);
+  // T8: only a four-day week may put strength on the day after C-I, and only when nothing else fits.
+  const best = pick(false) ?? (training.length === FOUR_DAYS ? pick(true) : null);
   if (!best) throw new Error(`no S-M candidate for training ${training.join()} intense ${intense.join()}`);
   const slots = new Map<number, PlacedSlot>(training.map((day) => [day, { type: "C", intensity: "M" }]));
   slots.set(best.strongDay, { type: "S", intensity: "I" });
@@ -128,12 +153,15 @@ function lightenAfterCardio(base: Map<number, PlacedSlot>): Map<number, PlacedSl
 function baseSlots(answers: WeekTemplateAnswers, w: number): Map<number, PlacedSlot> {
   const training = answers.training_days.map((day) => WEEKDAY_ORDER.indexOf(day));
   const intense = answers.intense_days.map((day) => WEEKDAY_ORDER.indexOf(day));
-  if (training.length !== FULL_WEEK && training.length !== SHORTER_WEEK) {
-    throw new Error(`expected four or five training days, got ${answers.training_days.join()}`);
+  if (training.length < THREE_DAYS || training.length > FULL_WEEK) {
+    throw new Error(`expected three to five training days, got ${answers.training_days.join()}`);
   }
-  if (intense.length !== 2) throw new Error(`expected two intense days, got ${answers.intense_days.join()}`);
+  const intenseCount = training.length === THREE_DAYS ? 1 : 2;
+  if (intense.length !== intenseCount) {
+    throw new Error(`expected ${intenseCount} intense days, got ${answers.intense_days.join()}`);
+  }
   const base = applyGates(placeTemplate(training, intense), gateOf(answers, w));
-  return training.length === SHORTER_WEEK ? lightenAfterCardio(base) : base;
+  return training.length < FULL_WEEK ? lightenAfterCardio(base) : base;
 }
 
 export function weekTemplate(answers: WeekTemplateAnswers, w: number): Record<Weekday, WeekSlot> {

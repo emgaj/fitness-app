@@ -974,7 +974,7 @@ describe("an unplanned day", () => {
   });
 
   // U8 and the mid-week change of days in context/changes/four-day-week/plan.md.
-  describe("a week of four training days", () => {
+  describe("a week of fewer than five training days", () => {
     const fourDays = { ...profile, training_days: ["mon", "tue", "thu", "fri"] } as typeof profile;
     const MONDAY = "2026-12-14";
     const at = (date: string) => new Date(`${date}T08:00:00Z`);
@@ -1010,6 +1010,31 @@ describe("an unplanned day", () => {
 
     it("U8: recommends an extra session when one of the four did not happen", async () => {
       expect((await onSaturday(false)).highlight).toEqual({ path: "one_off" });
+    });
+
+    // Monday S-M, Tuesday C-I, Thursday S-M (T9 step 1). U8 in the coaching specification.
+    it.each([
+      ["advises rest once the three sessions are done", true, { path: "rest", reason: "weekly_cap" }],
+      ["recommends an extra session when one of the three did not happen", false, { path: "one_off" }],
+    ])("with three training days, %s", async (_, thursdayDone, expected) => {
+      const { result } = await open(
+        {
+          ...REST,
+          "GET profiles": [singleRow({ ...profile, training_days: ["mon", "tue", "thu"], intense_days: ["tue"] })],
+          ...proposals(
+            dayRow(MONDAY, "S-M", ["S-M-1"]),
+            dayRow(YESTERDAY, "C-I", ["C-I-1"]),
+            dayRow(THURSDAY, "S-M", ["S-M-1"]),
+          ),
+          ...answers(answered(MONDAY, true), answered(YESTERDAY, true), answered(THURSDAY, thursdayDone)),
+        },
+        SATURDAY,
+      );
+      if (result.kind !== "rest_day" || !result.paths) throw new Error(`expected open paths, got ${result.kind}`);
+      expect(result.paths).toMatchObject({ highlight: expected, oneOffSlot: "C-M", trainingDays: 3 });
+      expect(unplannedRestReason("weekly_cap", result.paths.trainingDays)).toBe(
+        "Your week already has as many sessions as you planned. Take today to recover.",
+      );
     });
 
     it("keeps the reason for a full week of five training days", () => {

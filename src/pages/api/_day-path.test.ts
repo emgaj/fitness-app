@@ -270,6 +270,26 @@ describe("a choice that the database confirms", () => {
     });
   });
 
+  it("stores the extra session in a full week of three training days", async () => {
+    vi.setSystemTime(at(SATURDAY));
+    const threeDays = singleRow({ ...profile, training_days: ["mon", "tue", "thu"], intense_days: ["tue"] });
+    const followed = rows([plannedRow("2026-12-14", "S-M"), plannedRow(YESTERDAY, "C-I"), plannedRow(THURSDAY, "S-M")]);
+    const { path, error, sent, writes } = await submit(
+      { ...CHOOSABLE, [PROFILE]: [threeDays], [PROPOSALS]: [followed, writtenRow] },
+      oneOffForm({ local_date: SATURDAY, slot: "C-M" }),
+    );
+    expect({ path, error }).toEqual(DONE);
+    expect(sent).toEqual(CREATED);
+    expect(writes).toHaveLength(1);
+    expect(writes[0].body).toMatchObject({
+      local_date: SATURDAY,
+      type: "cardio",
+      intensity: "moderate",
+      origin: "one_off",
+      moved_from: null,
+    });
+  });
+
   it("updates a planned row left for today, and only the row it read", async () => {
     const { path, error, sent, writes } = await submit(UPDATABLE, moveForm());
     expect({ path, error }).toEqual(DONE);
