@@ -1,0 +1,19 @@
+context/foundation/roadmap.md
+  s_2aa6aa0854d12b::t_29b6fb925c249e 12,24,147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9f3c21d3827c2c627f7609a0f77330a0e00c9a6c",
+  "prompts": {},
+  "sessions": {
+    "s_2aa6aa0854d12b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24da004a-b09a-4042-ab55-673d50bbebb0",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
