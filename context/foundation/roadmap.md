@@ -3,7 +3,7 @@ project: HomeFit
 version: 3
 status: draft
 created: 2026-12-22
-updated: 2026-12-23
+updated: 2026-12-28
 prd_version: 1
 main_goal: quality
 top_blocker: decisions
@@ -40,11 +40,11 @@ HomeFit tells a person who trains at home what to do today, so that no session s
 
 ## At a glance
 
-| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status   |
-| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | -------- |
-| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | done     |
-| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed |
-| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed |
+| ID   | Change ID                     | Outcome (user can …)                                                               | Prerequisites | PRD refs                                               | Status      |
+| ---- | ----------------------------- | ---------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------ | ----------- |
+| F-06 | `shorter-week-coaching-rules` | (foundation) the coaching rules say what a three-day and a four-day week look like | —             | FR-012                                                 | done        |
+| S-11 | `four-day-week`               | choose four training days and follow a week built for them                         | F-06          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | in-progress |
+| S-12 | `three-day-week`              | choose three training days and follow a week built for them                        | S-11          | FR-012, FR-003, FR-005, FR-010, FR-013, FR-014, FR-015 | proposed    |
 
 ## Baseline
 
@@ -91,7 +91,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
   - What happens to the current week when a person changes from five days to four in the middle of it? — Owner: user. Block: no.
   - How does the survey ask for the number of days? Every line needs approval. — Owner: user. Block: no.
 - **Risk:** Before three days, because it is the smaller step away from what works. People with a five-day week must see no change. It needs a database change, which goes to production before the code that uses it.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-12: A person follows a three-day week
 
