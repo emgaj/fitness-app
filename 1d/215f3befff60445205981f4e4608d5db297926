@@ -1,0 +1,27 @@
+src/lib/services/coaching-week.test.ts
+  s_2aa6aa0854d12b::t_778d3e6191a0c3 29,56,79,83-85,136,139-148,154,157,164-168,176,190,254-297,299,309,322-323,437-451
+src/lib/services/coaching-week.ts
+  s_2aa6aa0854d12b::t_fc773ec28516ad 5,7,39-40,63-86,88,114-115,156-161,164
+src/lib/services/get-today.test.ts
+  s_2aa6aa0854d12b::t_f1f34b984e220e 977,1015-1039
+src/pages/api/_day-path.test.ts
+  s_2aa6aa0854d12b::t_7f0fd0af09a6d4 273-292
+context/changes/three-day-week/plan.md
+  s_2aa6aa0854d12b::t_da16db0dd6ff5f 332-335,342-346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "1d215f3befff60445205981f4e4608d5db297926",
+  "prompts": {},
+  "sessions": {
+    "s_2aa6aa0854d12b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "24da004a-b09a-4042-ab55-673d50bbebb0",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
