@@ -1,0 +1,27 @@
+context/changes/four-day-week/change.md
+  s_d7fca224c2a212::t_0b4f9ad1005f49 1-12
+context/changes/four-day-week/plan-brief.md
+  s_d7fca224c2a212::t_969f2b71fac903 1-69
+context/foundation/roadmap.md
+  s_d7fca224c2a212::t_321722cb1a4fd9 6,43-47,94
+scripts/rls-check.mjs
+  s_d7fca224c2a212::t_65bb80bdda2534 528,533,540,556,559-569,606-621,675
+context/changes/four-day-week/plan.md
+  s_d7fca224c2a212::t_4dd936c7a185f3 1-380
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "a42ecc7d32b922e17f720500830aa81228573c20",
+  "prompts": {},
+  "sessions": {
+    "s_d7fca224c2a212": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34348adf-96cd-4f04-ad5f-dfe06b5bd46d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
