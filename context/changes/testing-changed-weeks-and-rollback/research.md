@@ -89,11 +89,14 @@ capped (G1, G2). 14 December 2026 is a Monday.
 - **Example.** Monday to Friday with Monday and Tuesday intense. Monday was never opened; Tuesday `C-I` answered yes. On
   Tuesday the person saves Monday, Wednesday, Friday with Wednesday intense. On Thursday, with Wednesday never opened:
 
-  | Day       | Session | Mark         | Why                                                                        |
-  | --------- | ------- | ------------ | -------------------------------------------------------------------------- |
-  | Monday    | `S-M`   | none         | the new plan; before the save                                              |
-  | Tuesday   | `C-I`   | `Done`       | stored and answered, though dropped                                        |
-  | Wednesday | `C-M`   | `No session` | the new plan has `C-I`; H2 lowers it after Tuesday's `C-I`; after the save |
+  | Day       | Session | Mark         | Why                                                                                                           |
+  | --------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+  | Monday    | `S-M`   | none         | the new plan; before the save                                                                                 |
+  | Tuesday   | `C-I`   | `Done`       | stored and answered, though dropped                                                                           |
+  | Wednesday | `S-L`   | `No session` | the new plan has `C-I`; no strength is recorded and only Friday is left, so M6 makes it strength and M7 light |
+
+  Corrected during implementation: the first version said `C-M` and had missed M6. The test failed, and the spec agreed with the
+  app.
 
 - **Closest tests**: `session-confirmation.test.ts:164-178` (a hand-made plan), `get-today.test.ts:462` and `:597` (the
   days do not change). `smoke` checks only which days rest.

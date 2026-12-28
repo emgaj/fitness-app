@@ -1341,3 +1341,106 @@ describe("an unplanned day", () => {
     });
   });
 });
+
+// The new days apply at once, and what was recorded still counts, also on a day that is no longer a training day
+// ("Profile columns read" in context/foundation/coaching-week-spec.md). The week that changes is Monday 14 December.
+describe("risk #4: a change in the number of training days, with the week already started", () => {
+  const MONDAY = "2026-12-14";
+  const THURSDAY = "2026-12-17";
+  const FRIDAY = "2026-12-18";
+  const session = (slot: Slot) => ({ kind: "session", slot });
+  const savedOn = (date: string) => ({ survey_completed_at: `${date}T20:00:00+00:00` });
+
+  // Case WE-6: S-M on Monday, C-I on Wednesday, S-M on Friday. Until Tuesday evening it was Monday to Friday, with S-I
+  // on Monday and C-I on Tuesday (case WE-1).
+  const threeDays = {
+    ...profile,
+    ...savedOn(YESTERDAY),
+    training_days: ["mon", "wed", "fri"],
+    intense_days: ["wed"],
+  };
+
+  describe("a dropped day that was opened", () => {
+    const opened = [dayRow(MONDAY, "S-I", ["S-I-1"]), dayRow(YESTERDAY, "C-I", ["C-I-1"])];
+
+    it.each([
+      // P8: it counts as done until it is answered. Tuesday's C-I makes today's moderate (H2, M10).
+      ["P8: counts as done while it is asked about", [], null, "C-M"],
+      ["P8: a yes changes nothing", [answered(YESTERDAY, true)], true, "C-M"],
+      ["P8: a no gives today its intense session back", [answered(YESTERDAY, false)], false, "C-I"],
+    ] as const)("%s", async (_, stored, happened, slot) => {
+      const { result } = await open({
+        ...CREATE,
+        "GET profiles": [singleRow(threeDays)],
+        "GET day_proposals": [rows(opened), writtenRow],
+        "GET session_confirmations": [rows([answered(MONDAY, true), ...stored])],
+      });
+      expect(trainingDay(result)).toMatchObject({
+        slot,
+        adjusted: slot !== "C-I",
+        week: { tue: null, wed: session(slot) },
+        past: { previous: { date: YESTERDAY, weekday: "tue", slot: "C-I", happened } },
+      });
+    });
+  });
+
+  describe("a moved session whose source day is dropped", () => {
+    // Monday S-I, Tuesday C-I, Friday S-M, Saturday C-M (T2, T3, T8). Until Wednesday evening Thursday trained too, and
+    // its S-M was moved to Wednesday.
+    const fourDays = { ...profile, ...savedOn(TODAY), training_days: ["mon", "tue", "fri", "sat"] };
+    const stored = [
+      dayRow(MONDAY, "S-I", ["S-I-1"]),
+      dayRow(YESTERDAY, "C-I", ["C-I-1"]),
+      { ...dayRow(TODAY, "S-M", ["S-M-1"]), origin: "moved", moved_from: THURSDAY },
+    ];
+
+    it.each([
+      // M4: Monday and Wednesday already hold the two strength sessions of the week.
+      ["P8: still counts while it is asked about", [], "C-M", null],
+      ["P6: still counts after a yes", [answered(TODAY, true)], "C-M", "done"],
+      // The source day is no longer a training day, so nothing puts its session back.
+      ["P6: no longer counts after a no, and the source day stays free", [answered(TODAY, false)], "S-M", "no_session"],
+    ] as const)("%s", async (_, wednesday, slot, mark) => {
+      const { result } = await open(
+        {
+          ...CREATE,
+          "GET profiles": [singleRow(fourDays)],
+          "GET day_proposals": [rows(stored), writtenRow],
+          "GET session_confirmations": [rows([answered(MONDAY, true), answered(YESTERDAY, true), ...wednesday])],
+        },
+        at(FRIDAY),
+      );
+      expect(trainingDay(result)).toMatchObject({
+        slot,
+        adjusted: slot !== "S-M",
+        week: { thu: null, fri: session(slot) },
+        past: {
+          previous: { date: TODAY, slot: "S-M" },
+          marks: { wed: { slot: "S-M", mark }, thu: { slot: null, mark: null } },
+        },
+      });
+    });
+  });
+
+  // "Marks in the week strip" in context/archive/2026-12-19-session-confirmation/plan.md, with the day's answer (P4).
+  it("shows a past day that was never opened from the new plan, with the sessions of dropped days counted", async () => {
+    const { result } = await open(
+      {
+        ...REST,
+        "GET profiles": [singleRow(threeDays)],
+        "GET day_proposals": [rows([dayRow(YESTERDAY, "C-I", ["C-I-1"])])],
+        "GET session_confirmations": [rows([answered(YESTERDAY, true)])],
+      },
+      at(THURSDAY),
+    );
+    expect(result).toMatchObject({ kind: "rest_day" });
+    expect(result).toHaveProperty("past.marks", {
+      // Before the save, so the app does not know what was planned.
+      mon: { slot: "S-M", mark: null },
+      tue: { slot: "C-I", mark: "done" },
+      // The new plan has C-I. No strength is recorded yet and only Friday is left for it, so M6 makes this strength, and
+      // Tuesday's C-I makes it light (M7).
+      wed: { slot: "S-L", mark: "no_session" },
+    });
+  });
+});

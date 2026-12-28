@@ -1,7 +1,7 @@
 ---
 change_id: testing-changed-weeks-and-rollback
 title: Test changed weeks, rollback and the calendar by keyboard
-status: preparing
+status: implementing
 created: 2026-12-28
 updated: 2026-12-28
 archived_at: null
