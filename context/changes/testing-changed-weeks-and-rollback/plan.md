@@ -259,4 +259,4 @@ Record what shipped, and prove the whole set on a pushed branch.
 
 #### Manual
 
-- [ ] 4.5 The owner decides about the push to `main`
+- [x] 4.5 The owner decides about the push to `main` — 09b5dac
