@@ -1,0 +1,19 @@
+context/changes/testing-changed-weeks-and-rollback/plan.md
+  s_252d2ce76f69da::t_b8b3285710b639 262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "939480205b5ff4d10c56079d1d4e121f4568f929",
+  "prompts": {},
+  "sessions": {
+    "s_252d2ce76f69da": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce2b90e1-7c22-4855-b135-5d91f1b87455",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
