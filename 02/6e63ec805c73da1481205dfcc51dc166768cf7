@@ -1,0 +1,29 @@
+README.md
+  s_d7fca224c2a212::t_9f0b11e00cd3f7 330
+context/changes/four-day-week/change.md
+  s_d7fca224c2a212::t_9a3daa213ceb86 4
+context/changes/four-day-week/reviews/impl-review.md
+  s_d7fca224c2a212::t_912358e0bc37e4 1-59
+context/foundation/roadmap.md
+  s_d7fca224c2a212::t_53ee9d0ab604f5 104-105
+src/pages/api/_day-path.test.ts
+  s_d7fca224c2a212::t_a87cf4b8026d74 247-272
+src/pages/api/_survey.test.ts
+  s_d7fca224c2a212::t_e62338b384f52e 99-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "026e63ec805c73da1481205dfcc51dc166768cf7",
+  "prompts": {},
+  "sessions": {
+    "s_d7fca224c2a212": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "34348adf-96cd-4f04-ad5f-dfe06b5bd46d",
+        "model": "unknown"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
