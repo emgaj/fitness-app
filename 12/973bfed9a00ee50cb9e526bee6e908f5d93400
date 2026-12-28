@@ -1,0 +1,23 @@
+AGENTS.md
+  s_d5fa33c6a545d2::t_10987dc6bfc441 28,36
+README.md
+  s_d5fa33c6a545d2::t_c31634885ac24a 359,363,380
+context/changes/test-plan-refresh-2026-12-28/plan.md
+  s_d5fa33c6a545d2::t_a83b97eb6f7a55 318-322,326,332-334
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "12973bfed9a00ee50cb9e526bee6e908f5d93400",
+  "prompts": {},
+  "sessions": {
+    "s_d5fa33c6a545d2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "465d7044-67a0-4c1b-80a3-f029a0892e54",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "emgaj <emilia.gajek@poczta.fm>"
+    }
+  }
+}
