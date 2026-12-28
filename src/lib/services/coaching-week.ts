@@ -1,5 +1,12 @@
 import { previousDate, shiftDate, weekdayOf, weekStart } from "@/lib/services/local-date";
-import { WEEKDAY_ORDER, type CatalogueVideo, type SurveyAnswers, type SurveyExperience, type Weekday } from "@/types";
+import {
+  WEEKDAY_ORDER,
+  intenseDayCount,
+  type CatalogueVideo,
+  type SurveyAnswers,
+  type SurveyExperience,
+  type Weekday,
+} from "@/types";
 
 // The rules of context/foundation/coaching-week-spec.md, ported from the reference implementation in
 // scripts/week-check.mjs: template placement (T1-T4, T8, T9), intensity gates (G1, G2, G4, G5), light strength after
@@ -156,7 +163,7 @@ function baseSlots(answers: WeekTemplateAnswers, w: number): Map<number, PlacedS
   if (training.length < THREE_DAYS || training.length > FULL_WEEK) {
     throw new Error(`expected three to five training days, got ${answers.training_days.join()}`);
   }
-  const intenseCount = training.length === THREE_DAYS ? 1 : 2;
+  const intenseCount = intenseDayCount(training.length);
   if (intense.length !== intenseCount) {
     throw new Error(`expected ${intenseCount} intense days, got ${answers.intense_days.join()}`);
   }

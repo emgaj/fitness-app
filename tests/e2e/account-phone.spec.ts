@@ -101,6 +101,9 @@ test("on a phone, sign-in and the survey fit the screen and the survey saves as 
     await expect(group(question).getByRole("radio", { name: answer, exact: true })).toBeChecked();
   await expect(group(TRAINING_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(3);
   await expect(group(INTENSE_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(1);
+  for (const day of ["Tue", "Wed", "Thu"])
+    await expect(group(TRAINING_DAYS).getByRole("checkbox", { name: day, exact: true })).toBeChecked();
+  await expect(group(INTENSE_DAYS).getByRole("checkbox", { name: "Tue", exact: true })).toBeChecked();
 });
 
 test.describe("on a phone set to dark", () => {

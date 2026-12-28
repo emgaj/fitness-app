@@ -180,8 +180,11 @@ describe("the intense day of three training days", () => {
     expect(result).toEqual({ success: false, errors: { intense_days: error } });
   });
 
-  it("one with four training days: refused", () => {
-    const result = parse({ training_days: ["mon", "tue", "thu", "fri"], intense_days: ["tue"] });
+  it.each([
+    ["four", ["mon", "tue", "thu", "fri"]],
+    ["five", ["mon", "tue", "thu", "fri", "sun"]],
+  ])("one with %s training days: refused", (_, training_days) => {
+    const result = parse({ training_days, intense_days: ["tue"] });
     expect(result).toEqual({ success: false, errors: { intense_days: "Choose exactly two intense days." } });
   });
 });
