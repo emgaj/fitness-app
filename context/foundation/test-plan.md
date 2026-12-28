@@ -161,6 +161,7 @@ clock, no Astro.
 
 - **Location and naming**: next to the module, `src/lib/services/<module>.test.ts`.
 - **Reference test**: "today's row: create, rebuild or keep" in `src/lib/services/todays-pick.test.ts`.
+- **Local dates**: `local-date.ts` has no test file of its own. Its rules are tested in `todays-pick.test.ts`, "Q2: local date".
 - **Run**: `npx vitest run src/lib/services/todays-pick.test.ts`, or `npm test` for everything.
 
 1. If the rule sits inside a function that reads the database, extract it as a
@@ -192,6 +193,8 @@ still turns each failure into an error.
      "GET profiles": [singleRow(profile)],
      "GET videos": [failure()],
      "GET day_proposals": [rows([])],
+     "GET session_confirmations": [rows([])],
+     "GET own_workouts": [rows([])],
    });
    const result = await getToday(client, USER_ID, NOW);
    expect(unexpected).toEqual([]);
@@ -201,6 +204,8 @@ still turns each failure into an error.
    `singleRow(null)` is a missing row, `failure()` a 500 and `networkFailure` a
    request that never gets a response. For `.insert()` and `.update()` use
    `inserted` and `updated`.
+   An answer can also be a function of the requests so far, so that a read-back returns what was just
+   written: `writtenRow` in the reference test.
 
 2. Always assert that `unexpected` is empty. The code may catch the failure of an
    unplanned request, which looks like a passing failure test.
@@ -222,7 +227,8 @@ description it runs every cross-person and `anon` attempt, in both directions, a
 reads the owner's rows back after each one.
 
 - **Location**: the `tables` object in `scripts/rls-check.mjs`.
-- **Reference table**: `day_proposals`, in `tables` and in `checkOwnDayProposals`.
+- **Reference table**: `day_proposals`, in `tables` and in `checkOwnDayProposals`. For a table whose owner may
+  delete any of their rows, `own_workouts` and `checkOwnWorkouts` are simpler.
 - **Run**: `npm run rls-check`. It creates accounts and attempts writes, so it refuses any
   Supabase URL that is not local.
 
@@ -260,6 +266,8 @@ reads the owner's rows back after each one.
 
 5. Add what owners may do with their own rows, as `checkOwnDayProposals` does, and call it
    next to that function at the end of the script. The shared routine covers only other people.
+   If the owner may delete rows, another person's `delete` is `zeroRows`, and the own-row check must
+   remove a row and read back that it is gone.
 6. Run the check. If an attempt gets through, fix the policy or the grant, not the expected
    refusal.
 7. Weaken the policy once and see the check fail. In the local Studio SQL editor
@@ -270,15 +278,16 @@ reads the owner's rows back after each one.
      on public.day_proposals with check (true);
    ```
 
-   `insert a row for the owner` must now fail for both the refusal and the owner read-back.
+   `insert a row for the owner` must now fail for both the refusal and the owner read-back. The same policy
+   holds the date window, so expect the checks that insert a row dated two days ago or ahead to fail too.
    Run `npm run db:reset` to restore the policy, then run the check again.
 
 If you write a cross-person insert by hand, send it **without** `.select()` and then read the
 rows back as the owner. Asking for the row back also needs the SELECT policy, which raises the
 same error and hides a broken INSERT policy.
 
-**Dates in `day_proposals`.** The database accepts an insert or update only when `local_date` is
-within one day of the current UTC date. Never use a fixed date in a check that writes these rows:
+**Dates in `day_proposals`.** The database accepts an insert, update or delete only when `local_date` is
+within one day of the current UTC date, and a delete only for a row that is not `planned`. Never use a fixed date in a check that writes these rows:
 take it from `utcDay(-1)`, `utcDay(0)` or `utcDay(1)`. The policy runs before CHECK and foreign key
 constraints, so a date outside the window is refused first and hides the rule you meant to test.
 The script reads the UTC date once, so a run that crosses midnight UTC can fail: repeat it.
@@ -286,6 +295,9 @@ The script reads the UTC date once, so a run that crosses midnight UTC can fail:
 **A table that references `day_proposals`**, such as `session_confirmations`, needs the owner to have
 proposals for the days that the other person tries to write. Otherwise the foreign key refuses the
 attempt and hides a broken ownership policy. See `storeNeighbouringProposals`.
+
+**Comparing with production.** `scripts/rls-catalog.sql` lists the policies and grants of each table, to compare local
+with hosted Supabase. Add a new table to its list by hand: nothing reports one that is missing.
 
 The message `classified table does not exist: <name>` means the opposite: remove the entry if
 the table was dropped, or run `npm run db:types` if the types are out of date.
@@ -305,8 +317,9 @@ migration before the code that needs it arrives.
 - **Reference tests**: `scripts/migration-state.test.mjs` for the decision,
   `scripts/assert-migrations.test.mjs` for the script.
 - **Once per clone and per git worktree**: `npm install` activates the git hooks. Then log in and
-  link the Supabase CLI (`README.md`, "Applying hosted Supabase migrations"). Without this, a push
-  from a new worktree is **not checked and prints no warning**.
+  link the Supabase CLI (`README.md`, "Applying hosted Supabase migrations"). Without `npm install`, a push
+  from a new worktree is **not checked and prints no warning**. With the hooks but without the login or the
+  link, the push is blocked.
 
 **A migration that adds something**
 
@@ -344,13 +357,15 @@ the branch and run `npm run migration-check`.
 
 **If the release is blocked**
 
-| The message says                                 | What to do                                                                                           |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| Production does not have these migrations        | Apply them (step 4 above), then release again                                                        |
-| The record of production does not have these     | Apply them if needed, then run `npm run migration-record` and commit the file                        |
-| The Supabase CLI would silently skip these files | Rename them to `YYYYMMDDHHmmss_short_description.sql`                                                |
-| This clone is linked to the wrong project        | Link it with the command in the message                                                              |
-| Could not read production's migrations           | Log in and link with the commands in the message. For an urgent release only, use the override below |
+| The message says                                  | What to do                                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Production does not have these migrations         | Apply them (step 4 above), then release again                                                        |
+| The record of production does not have these      | Apply them if needed, then run `npm run migration-record` and commit the file                        |
+| The Supabase CLI would silently skip these files  | Rename them to `YYYYMMDDHHmmss_short_description.sql`                                                |
+| These migration files share a version number      | Give the new one a later version                                                                     |
+| Could not read, or could not use, the record file | Run `npm run migration-record` and commit the file                                                   |
+| This clone is linked to the wrong project         | Link it with the command in the message                                                              |
+| Could not read production's migrations            | Log in and link with the commands in the message. For an urgent release only, use the override below |
 
 `ALLOW_UNREADABLE_MIGRATIONS=1 git push` releases when production cannot be read, so nothing has
 been checked: confirm the migrations another way first. It does not let through a migration known
@@ -382,17 +397,21 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 
 1. Start from one valid submission and change one thing per test. Take the allowed values from
    the spec, never from the form's own validation or from current output.
-2. Cover values that must be kept: when an optional answer is missing, assert that the UPDATE
-   body has no key for it. A `null` or a default would erase the stored answer.
+2. Cover values that must be kept: when an answer is missing because the form could not know it, assert that
+   the UPDATE body has no key for it. A `null` or a default would erase the stored answer. In the survey this
+   holds for the time zone, and for trainers when the form says that it could not load the saved ones.
+   Otherwise, choosing no trainer is an answer and is stored as no preference.
 
 **Failed saves**
 
 3. Call the real `POST` with the client from `createFakeSupabase`, as `submit` does in the
    reference test. Answer the write with `failure()`, `networkFailure`, an `AbortError` (the
    5-second limit), and an empty 200 and 404. None may lead to the success page.
-4. Report success only when the database returned the saved row: end the write with
-   `.select("id").single()` and check the row, not only `error`. In the test, answer it with
-   `singleRow({ id })`; `updated` has no row, so it counts as a failed save.
+4. Report success only when the database returned the saved row: end the write with `.select(…).single()`
+   and check the row, not only `error`. The survey selects `id`; own workouts and session answers select the
+   saved columns and compare them. In the test, answer with `singleRow(…)`; `updated` has no row, so it
+   counts as a failed save. A delete ends with `.select("local_date")` alone: an empty list is a success,
+   because the row is already gone, and a missing list is not confirmed.
 5. Assert the exact approved message, written out in the test, so that raw error text or
    changed wording fails. After a network failure or a timeout the save may still have
    happened, so the message must not say that nothing was saved.
@@ -422,6 +441,13 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     `smoke` fail and name it. Without a required answer the database refuses the whole save, so
     that does not test the read-back. Then restore the code. A preview server needs a new
     `npm run build` and a restart each time.
+
+**Dates**
+
+14. An endpoint reads the clock itself, so fake only `Date` and let timers run, as
+    `src/pages/api/_own-workout.test.ts` does. Cover 23:30 UTC, when Warsaw is already on the next day and New
+    York is not. A test must give the same result on every weekday and at every hour. Two did not: the calendar
+    walk failed while its zone was on a Monday and blocked releases, and `smoke` failed between 10:00 and 11:00 UTC.
 
 ### 6.6 Per-rollout-phase notes
 
@@ -480,7 +506,7 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   person chose something.
 - The database refuses nested `training_days` and `intense_days`. Before this, a direct write
   could store them, and the dashboard showed a wrong week without an error.
-- New tests: every survey rule, all 210 possible choices of days, and the endpoint's failures.
+- New tests: every survey rule, all 210 possible choices of days in a five-day week, and the endpoint's failures.
   `smoke` reads the stored answers back, and `rls-check` covers nested and repeated days (§6.5).
 - Known gaps:
   - The answers a person just entered are not kept after a failed or refused save. The form shows
@@ -511,6 +537,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - `smoke` reads the real email from the test mailbox, so CI starts Supabase with `mailpit`.
 - Fixed on the way: a password change (`PUT /user`) used the time limit of the sign-in check, which
   has ended by then, so it could have waited forever.
+- The review found two more faults, both fixed with tests: a made-up token could sign a person in to the
+  sender's account, and a refused link could sign a person out.
 - Known gaps:
   - Supabase's default link is used up when it is first opened, so an email scanner can spend it. The
     person then sees that the link was already used and asks for another.
@@ -520,6 +548,15 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     reveal the account.
   - Link expiry after one hour is Supabase's rule. It answers like a used link, which `smoke` covers.
   - With a custom template, the unused token is in the page's address, so Workers Logs can contain it.
+  - A request whose body is not a form causes a server error in five endpoints: `reset-link`, `forgot-password`,
+    `new-password`, `signin` and `signup`. No form in the app sends one (review F6).
+  - A good link is called invalid if the page is reloaded before Continue, or without JavaScript. The person must
+    ask for another one, and without JavaScript that one fails too (review F7).
+  - `/auth/password-changed` can be opened without a change. It then says that the password was changed and that
+    the person is signed in (review F8).
+  - Continue does not say which account the link is for, so somebody else's link signs a person in to that account.
+    The next page names it (review F9).
+  - No test follows a valid link from a custom template (`token_hash`) from start to finish.
 
 **Phase 4 — Quality-gates wiring** (2026-12-19, `testing-quality-gates-wiring`)
 
@@ -557,8 +594,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - `rls-check` cannot prove the `using` condition that stops edits of rows that are already old,
     because such rows cannot be created through the API. It was checked once by hand in SQL on
     2026-12-19. Review it by reading the migration.
-  - `smoke` does not check the marks in the week strip or a rest day. Unit tests cover the rules for
-    both, not the markup.
+  - `smoke` does not check the marks in the week calendar. Unit tests cover the rules, and the calendar walk sees
+    "Done". Since the shorter weeks, `smoke` does check which days rest.
 
 **Week reshaping** (2026-12-20, `week-reshaping`, roadmap S-04 and S-05)
 
@@ -579,6 +616,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
     has just replaced.
   - After a move to a time zone further west, a workout logged for "today" can be dated tomorrow. It is
     hidden until that date arrives, and then counts as that day's workout.
+  - Logging a workout for an earlier day can replace today's session, even if the person has already done it. A hint
+    on the form, to log today's workout first, is the only protection.
   - `smoke` does not reach advised rest. Unit tests cover the rule and the stored row. The screen
     was checked by hand on 2026-12-20.
 
@@ -615,6 +654,8 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
 - `early-typing.spec.ts` protects a fix made on the way: the sign-in, sign-up and password forms reported
   text typed before they were ready as missing.
 - Each walk was seen to fail with the fault it protects against.
+- `account-phone.spec.ts` also opens the survey on a phone set to dark (2026-12-21). Without one line of CSS, controls
+  followed the device's dark setting, and that fault had reached production.
 - In CI the walks add about 25 seconds to the `smoke` job: 13 to install Chromium and 11 to build the app and run
   them. The whole job took 151 seconds, against 120 in the last run before (one run each).
 - A branch with a deliberately failing walk turned `smoke` red, so `main` would refuse such a commit.
@@ -622,12 +663,40 @@ failure, a refused submission writes nothing, and a saved answer reads back unch
   - Chromium only. `dashboard-phone.spec.ts` (2026-12-21, `dashboard-redesign`) checks the dashboard at 360 px, and
     `account-phone.spec.ts` (2026-12-21, `survey-and-account-pages-redesign`) sign-in and the survey; the other
     account pages are walked on a desktop screen only.
+  - The dashboard at 360 px is checked only on a training day of a new person. A rest day with its paths, advised rest,
+    the question about the previous session and the load error are not.
+  - No walk opens the sign-up page, and none signs out. `smoke` posts both forms.
+  - No test opens an address such as `/dashboard?day=<last Sunday>` while the calendar cannot load. The page then shows
+    today; that was checked by reading.
   - In the survey, a click made before the form is ready does nothing. No tick appears, so the person can see it.
   - Unplanned days and session answers have no walk. `smoke` covers them without a browser. Own workouts have one,
     `dashboard-calendar.spec.ts` (2026-12-21, `clickable-week-calendar`): yesterday is clicked, logged and seen Done at
     360 px.
   - If midnight passes in Warsaw during a run, that run does not notice a lost time zone. It still passes.
   - The walks find elements by the text a person reads, so a change of wording must update them too.
+
+**Mutation tests** (2026-12-20, `mutation-testing-baseline`)
+
+- Stryker showed 14 behaviours that could break without a test failing. None was a fault in the app, and each has a test
+  now.
+- 118 missed faults were left alone on purpose. The archived `research.md` gives the reasons.
+
+**Shorter weeks** (2026-12-22 to 2026-12-28, `shorter-week-coaching-rules`, `four-day-week` and `three-day-week`, roadmap
+F-06, S-11 and S-12)
+
+- `coaching-week.test.ts` runs the fixtures for three, four and five days, and changes from one number to another in the
+  middle of a week. `survey.test.ts` accepts all 105, 210 and 210 possible choices of days.
+- `get-today.test.ts` and `_day-path.test.ts` cover full weeks of three and four days, and a change from five to four.
+- `rls-check` proves that the database refuses a wrong number of training or intense days.
+- `smoke` goes from five to four to three days on one account and checks which days rest each time.
+- Known gaps:
+  - After a rollback, an older version cannot plan some saved weeks (risk #11). `README.md`, "Rollback", says what to
+    check first.
+  - Changing the number of days is not tested for every kind of stored history. The cases are in §3, Phase 5.
+  - The new days apply at once and sessions already done count, so the week of the change can hold more sessions than
+    the new number. This is accepted.
+  - Three choices of four days can end with one strength session in a week. `coaching-week-spec.md` accepts it.
+  - Saving a shorter week was never checked in production. `smoke` saves both on the released commit.
 
 ### 6.7 Adding a check that must block a release
 
@@ -651,17 +720,20 @@ Only for something that a cheaper test cannot show: code that runs in the browse
 script, the time zone) or a journey whose steps depend on it. A rule belongs in a unit test (§6.1), a save in an
 endpoint test and `smoke` (§6.5). One walk per risk, not per page.
 
-- **Location and naming**: `tests/e2e/<journey>.spec.ts`, one test per file. Its header names the risk from §2. A test may
+- **Location and naming**: `tests/e2e/<journey>.spec.ts`, usually one test per file; a second is fine for the same page and
+  risk, as in `account-phone.spec.ts`. Its header names the risk from §2. A test may
   also protect a fixed defect, as `early-typing.spec.ts` does; its header then names the defect.
 - **Reference test**: `tests/e2e/main-path.spec.ts`. With an email: `tests/e2e/password-reset.spec.ts`.
 - **Helpers**: `account`, `signIn`, `openPage` and `waitUntilInteractive` in `tests/e2e/support/test.ts`;
-  `readResetLink` in `tests/e2e/support/mailbox.ts`.
+  `readResetLink` in `tests/e2e/support/mailbox.ts`. `newDevice` opens a page as on another device, signed out.
+- **Saving the survey when the form is not the risk**: `page.request.post`, as in `dashboard-phone.spec.ts`.
 - **Run**: `npm run e2e`, or `npm run e2e -- <part of the file name>` for one walk. Setup: `README.md`, "Browser tests".
 
 1. Import `test` from `./support/test` and use `account`. It is a new person for each test, so walks can run in any
    order and at the same time. Accounts stay in the local database until `npm run db:reset`.
-2. Find elements by role and by the text a person reads, never by class, position or test id. The redesign changes
-   how pages look, and a walk must survive that.
+2. Find elements by role and by the text a person reads, never by class, position or test id, so that a
+   walk survives a change of look. Measure positions or colours only when they are the risk, as the phone walks do.
+   Check the right edge of each element there: the page hides what is too wide, so it never scrolls sideways.
 3. After opening a page with a form, call `waitUntilInteractive`: ticks made earlier are lost. Never wait for a fixed time.
 4. Check what the person ends up with, such as the saved answers after opening the page again. A heading or an
    address alone is there even when the save failed.

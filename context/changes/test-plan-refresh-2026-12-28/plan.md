@@ -301,29 +301,29 @@ None. A wrong statement is corrected with another commit.
 
 #### Automated
 
-- [x] 1.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md`
-- [x] 1.2 Risks #1 to #11 each appear once in the risk map and once in the guidance table, and #1 to #10 keep their subject
-- [x] 1.3 The §3 row for Phase 5 has the same seven columns as the others and the status `not started`
-- [x] 1.4 The number of test files in §4 equals a count of the tracked `*.test.ts` files in `src/` and `*.test.mjs` files in `scripts/`
-- [x] 1.5 The versions in §4 equal the installed packages
+- [x] 1.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md` — 933b5a9
+- [x] 1.2 Risks #1 to #11 each appear once in the risk map and once in the guidance table, and #1 to #10 keep their subject — 933b5a9
+- [x] 1.3 The §3 row for Phase 5 has the same seven columns as the others and the status `not started` — 933b5a9
+- [x] 1.4 The number of test files in §4 equals a count of the tracked `*.test.ts` files in `src/` and `*.test.mjs` files in `scripts/` — 933b5a9
+- [x] 1.5 The versions in §4 equal the installed packages — 933b5a9
 
 #### Manual
 
-- [x] 1.6 The owner agrees with the new wording of §1 and §2
+- [x] 1.6 The owner agrees with the new wording of §1 and §2 — 933b5a9
 
 ### Phase 2: Cookbook
 
 #### Automated
 
-- [ ] 2.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md`
-- [ ] 2.2 The corrected §6.2 example passes as a temporary test, and fails at `unexpected` without the two added lines. The temporary file is then deleted
-- [ ] 2.3 Each file, function, fixture and npm script that this phase names exists in the repository
-- [ ] 2.4 The numbers of the sections, of the rules in §6.5 (1 to 13) and of the rules in §6.8 (1 to 6) still belong to the same rules
-- [ ] 2.5 Every finding in `research.md`, sections D and E, is in the test plan or under "What We're NOT Doing" above
+- [x] 2.1 Formatting passes: `npx prettier --check context/foundation/test-plan.md`
+- [x] 2.2 The corrected §6.2 example passes as a temporary test, and fails at `unexpected` without the two added lines. The temporary file is then deleted
+- [x] 2.3 Each file, function, fixture and npm script that this phase names exists in the repository
+- [x] 2.4 The numbers of the sections, of the rules in §6.5 (1 to 13) and of the rules in §6.8 (1 to 6) still belong to the same rules
+- [x] 2.5 Every finding in `research.md`, sections D and E, is in the test plan or under "What We're NOT Doing" above
 
 #### Manual
 
-- [ ] 2.6 The owner agrees with the known gaps as they are written
+- [x] 2.6 The owner agrees with the known gaps as they are written
 
 ### Phase 3: README, AGENTS.md and release
 
