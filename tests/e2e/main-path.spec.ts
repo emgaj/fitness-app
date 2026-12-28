@@ -22,8 +22,8 @@ const today = weekdayIn(timezoneId);
 // Warsaw's day is never a training day, so an answer for Warsaw's day would be a rest day without videos.
 const [swappedOut, second, third, fourth, swappedIn] = WEEKDAYS.filter((day) => day !== today && day !== fallbackToday);
 
-const TRAINING_DAYS = "Which four or five days do you plan to train?";
-const INTENSE_DAYS = "Which two of your training days do you have the most in you?";
+const TRAINING_DAYS = "Which three to five days do you plan to train?";
+const INTENSE_DAYS = "Which of your training days do you have the most in you?";
 const TRAINERS = "Any trainers you prefer?";
 
 // None of these is selected when the form opens for the first time.
@@ -66,16 +66,21 @@ test("the survey is saved as ticked and gives the person's own today three video
   for (const [question, answer] of SINGLE_ANSWERS) await radio(page, question, answer).click();
   await checkbox(page, TRAINERS, "CodziennieFit").click();
 
-  // The intense days open at four training days. Choose five; a sixth cannot be added.
-  for (const day of [today, swappedOut, second]) await checkbox(page, TRAINING_DAYS, day).click();
+  // The intense days open at three training days, with room for one. A fourth training day makes room for a second.
+  for (const day of [today, swappedOut]) await checkbox(page, TRAINING_DAYS, day).click();
+  await expect(checkbox(page, INTENSE_DAYS, swappedOut)).toBeDisabled();
+  await checkbox(page, TRAINING_DAYS, second).click();
+  await checkbox(page, INTENSE_DAYS, swappedOut).click();
   await expect(checkbox(page, INTENSE_DAYS, today)).toBeDisabled();
   await checkbox(page, TRAINING_DAYS, third).click();
-  await expect(checkbox(page, INTENSE_DAYS, today)).toBeEnabled();
+  await checkbox(page, INTENSE_DAYS, today).click();
+
+  // Choose five training days; a sixth cannot be added.
   await checkbox(page, TRAINING_DAYS, fourth).click();
   await expect(checkbox(page, TRAINING_DAYS, swappedIn)).toBeDisabled();
 
-  // Choose two intense days, then stop training on one of them. Its intense choice must go as well.
-  for (const day of [today, swappedOut]) await checkbox(page, INTENSE_DAYS, day).click();
+  // Stop training on one of the two intense days. Its intense choice must go as well.
+  await expectTicked(page, INTENSE_DAYS, [today, swappedOut]);
   await checkbox(page, TRAINING_DAYS, swappedOut).click();
   await expectTicked(page, INTENSE_DAYS, [today]);
 

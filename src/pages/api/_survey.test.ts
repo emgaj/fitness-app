@@ -110,6 +110,18 @@ describe("a valid submission", () => {
       intense_days: ["tue", "fri"],
     });
   });
+
+  it("stores three training days with one intense day", async () => {
+    const form = validForm();
+    for (const day of ["fri", "sun"]) form.delete("training_days", day);
+    form.delete("intense_days", "fri");
+    const { path, error, requests } = await submit(
+      { "GET trainers": [TRAINERS], "PATCH profiles": [singleRow({ id: FAKE_USER.id })] },
+      surveyRequest(form),
+    );
+    expect({ path, error }).toEqual({ path: "/dashboard", error: null });
+    expect(requests[1].body).toMatchObject({ training_days: ["mon", "tue", "thu"], intense_days: ["tue"] });
+  });
 });
 
 describe("a save that fails", () => {

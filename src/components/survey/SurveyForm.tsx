@@ -20,6 +20,7 @@ import {
   SURVEY_SESSION_MINUTES,
   TRAINING_DAY_COUNTS,
   WEEKDAY_ORDER,
+  intenseDayCount,
   type SurveyActivityLevel,
   type SurveyAnswers,
   type SurveyExperience,
@@ -54,11 +55,11 @@ const QUESTION_TEXT = {
   activity_last_month: "Over the last month, how many days a week did you actually train?",
   cardio_experience: "How much cardio have you been doing?",
   strength_experience: "How much strength training have you been doing?",
-  training_days: "Which four or five days do you plan to train?",
+  training_days: "Which three to five days do you plan to train?",
   preferred_trainers: "Any trainers you prefer?",
   session_minutes: "How long is a realistic session for you?",
   impact_allowed: "Can you jump where you train?",
-  intense_days: "Which two of your training days do you have the most in you?",
+  intense_days: "Which of your training days do you have the most in you?",
 } as const;
 
 const GOAL_LABELS: Record<SurveyGoal, string> = {
@@ -158,7 +159,8 @@ export default function SurveyForm({
   const progressValue = (completedRequiredSections / REQUIRED_SECTION_COUNT) * 100;
   const intenseDaysDisabled = !TRAINING_DAY_COUNTS.includes(trainingDays.length);
   const trainingDaysFull = trainingDays.length >= MAX_TRAINING_DAYS;
-  const intenseDaysFull = intenseDays.length >= 2;
+  const intenseCount = intenseDayCount(trainingDays.length);
+  const intenseDaysFull = intenseDays.length >= intenseCount;
   const errorCount = Object.values(errors).filter(Boolean).length;
 
   function validate(): FieldErrors {
@@ -187,13 +189,15 @@ export default function SurveyForm({
     }
 
     if (!isValidTrainingDays(trainingDays)) {
-      next.training_days = "Choose four or five different training days.";
-    }
-
-    if (intenseDays.length !== 2) {
-      next.intense_days = "Choose exactly two intense days.";
+      // How many intense days are right depends on the training days, so they are not judged yet.
+      next.training_days = "Choose three to five different training days.";
+    } else if (intenseDays.length !== intenseCount) {
+      next.intense_days = intenseCount === 1 ? "Choose exactly one intense day." : "Choose exactly two intense days.";
     } else if (!isValidIntenseDays(intenseDays, trainingDays)) {
-      next.intense_days = "Intense days must be two of your training days.";
+      next.intense_days =
+        intenseCount === 1
+          ? "Your intense day must be one of your training days."
+          : "Intense days must be two of your training days.";
     }
 
     if (impactAllowed !== "true" && impactAllowed !== "false") {
@@ -409,16 +413,10 @@ export default function SurveyForm({
           error={errors.intense_days}
           disabledReason={
             intenseDaysDisabled
-              ? "Choose four or five training days first; then pick two of those days for harder sessions."
+              ? "Choose at least three training days first. Then pick one of them for a harder session, or two if you train four or five days."
               : undefined
           }
-          note={
-            intenseDaysDisabled
-              ? undefined
-              : intenseDaysFull
-                ? "2 of 2 chosen — uncheck a day to swap it."
-                : `${intenseDays.length} of 2 chosen.`
-          }
+          note={intenseDaysDisabled ? undefined : intenseDaysNote(intenseDays.length, intenseCount)}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             {trainingDays.map((day) => (
@@ -713,11 +711,23 @@ function isValidTrainingDays(days: Weekday[]) {
 
 function trainingDaysNote(chosen: number) {
   if (chosen >= MAX_TRAINING_DAYS) return "5 of 5 chosen — uncheck a day to swap it.";
-  return chosen === 4 ? "4 chosen. You can add one more." : `${chosen} chosen. Choose four or five.`;
+  if (chosen === 4) return "4 chosen. You can add one more.";
+  return chosen === 3 ? "3 chosen. You can add one or two more." : `${chosen} chosen. Choose three to five.`;
+}
+
+// Going down to three training days can leave two intense days ticked. The person decides which one stays.
+function intenseDaysNote(chosen: number, allowed: number) {
+  if (chosen > allowed) return "2 chosen, but a three-day week has one. Uncheck one.";
+  if (chosen < allowed) return `${chosen} of ${allowed} chosen.`;
+  return allowed === 1 ? "1 of 1 chosen — uncheck the day to swap it." : "2 of 2 chosen — uncheck a day to swap it.";
 }
 
 function isValidIntenseDays(days: Weekday[], trainingDays: Weekday[]) {
-  return days.length === 2 && new Set(days).size === 2 && days.every((day) => trainingDays.includes(day));
+  return (
+    days.length === intenseDayCount(trainingDays.length) &&
+    new Set(days).size === days.length &&
+    days.every((day) => trainingDays.includes(day))
+  );
 }
 
 function sortWeekdays(days: Weekday[]) {

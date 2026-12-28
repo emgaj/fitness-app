@@ -49,7 +49,7 @@ function storeCookies(response) {
 
 // A plain object goes through URLSearchParams' record branch, which stringifies an array value
 // into one comma-joined field - so formData.getAll("training_days") would see a single element
-// and the five-distinct rule would reject it. Pass a URLSearchParams built from entry pairs to
+// and the rule for the number of days would reject it. Pass a URLSearchParams built from entry pairs to
 // repeat a key properly.
 async function request(path, { method = "GET", form } = {}) {
   const body = form ? (form instanceof URLSearchParams ? form : new URLSearchParams(form)).toString() : undefined;
@@ -220,10 +220,10 @@ async function saveSurveyA() {
   return submitSurvey(surveyForm(surveyA), surveyA);
 }
 
-// Three training days: the server must refuse them. Both intense days stay valid. The session
+// Two training days, both of them intense: the server must refuse them. The session
 // length is valid and new, so storing only part of a refused survey would show.
-async function refuseThreeDays() {
-  const form = surveyForm({ ...surveyA, training_days: surveyA.training_days.slice(1, 4), session_minutes: "20" });
+async function refuseTwoDays() {
+  const form = surveyForm({ ...surveyA, training_days: surveyA.intense_days, session_minutes: "20" });
   const actual = await submitSurvey(form, surveyA);
   const message = new URL(actual.location, BASE_URL).searchParams.get("error") ?? "";
   // A failed trainer check redirects to the same page, so the message must be about the days.
@@ -541,8 +541,12 @@ const saveSurveyD = () => submitSurvey(surveyForm({ ...surveyD, timezone: "Europ
 const surveyE = { ...surveyC, training_days: daysFromToday(0, 1, 2, 3) };
 const surveyF = { ...surveyD, training_days: daysFromToday(1, 2, 3, 4) };
 
-// Saves four training days. The week strip must then show a session on exactly those days.
-async function saveFourDays(survey) {
+// Three training days and one intense day, with and without today.
+const surveyG = { ...surveyC, training_days: daysFromToday(0, 2, 4), intense_days: daysFromToday(0) };
+const surveyH = { ...surveyD, training_days: daysFromToday(1, 3, 5), intense_days: daysFromToday(3) };
+
+// Saves a week of fewer than five training days. The week strip must then show a session on exactly those days.
+async function saveShorterWeek(survey) {
   const actual = await submitSurvey(surveyForm({ ...survey, timezone: "Europe/Warsaw" }), survey);
   const { week } = await readPaths();
   const restDays = WEEKDAYS.filter((day) => new RegExp(`\\b${day} Rest\\b`, "i").test(week));
@@ -805,8 +809,8 @@ const steps = [
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
   [
-    "survey with three training days is refused and changes nothing",
-    refuseThreeDays,
+    "survey with two training days is refused and changes nothing",
+    refuseTwoDays,
     { status: 302, location: "/survey?error=", cacheControl: "no-store" },
   ],
   [
@@ -947,7 +951,7 @@ const steps = [
   ],
   [
     "survey with four training days is stored and plans those four",
-    () => saveFourDays(surveyE),
+    () => saveShorterWeek(surveyE),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
   ["four training days offer three videos today", dashboardFirstOpen, { status: 200, loaded: true, today: true }],
@@ -958,10 +962,27 @@ const steps = [
   ],
   [
     "survey with four training days but not today is stored",
-    () => saveFourDays(surveyF),
+    () => saveShorterWeek(surveyF),
     { status: 302, location: "/dashboard", cacheControl: "no-store" },
   ],
   ["an unplanned day of a four-day week shows one recommended path", dashboardOffersPaths, { status: 200 }],
+  [
+    "survey with three training days is stored and plans those three",
+    () => saveShorterWeek(surveyG),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["three training days offer three videos today", dashboardFirstOpen, { status: 200, loaded: true, today: true }],
+  [
+    "three training days show the same three videos on reload",
+    dashboardReload,
+    { status: 200, loaded: true, today: true, stable: true },
+  ],
+  [
+    "survey with three training days but not today is stored",
+    () => saveShorterWeek(surveyH),
+    { status: 302, location: "/dashboard", cacheControl: "no-store" },
+  ],
+  ["an unplanned day of a three-day week shows one recommended path", dashboardOffersPaths, { status: 200 }],
   [
     "signout clears session",
     () => request("/api/auth/signout", { method: "POST" }),

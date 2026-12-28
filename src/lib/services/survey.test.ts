@@ -112,16 +112,19 @@ describe("a required answer", () => {
 describe("training days", () => {
   it.each<[string, string[]]>([
     ["missing", []],
-    ["three days", ["tue", "thu", "fri"]],
+    ["two days", ["tue", "fri"]],
     ["six days", ["mon", "tue", "wed", "thu", "fri", "sun"]],
     ["four different days plus a repeated one", ["mon", "tue", "thu", "fri", "fri"]],
     ["three different days plus a repeated one", ["tue", "thu", "fri", "fri"]],
+    ["two different days plus a repeated one", ["tue", "fri", "fri"]],
+    ["two different days plus an unknown one", ["tue", "fri", "someday"]],
     ["five different days plus a repeated one", ["mon", "tue", "thu", "fri", "sun", "sun"]],
     ["four different days plus an unknown one", ["mon", "tue", "thu", "fri", "someday"]],
     ["five different days plus an unknown one", ["mon", "tue", "thu", "fri", "sun", "someday"]],
     ["one joined value", ["mon,tue,thu,fri,sun"]],
   ])("%s: refused", (_, training_days) => {
-    expect(refusedFields({ training_days })).toContain("training_days");
+    // The right number of intense days is unknown until the training days are right, so there is one error.
+    expect(refusedFields({ training_days })).toEqual(["training_days"]);
   });
 
   it("four days: accepted and stored", async () => {
@@ -130,11 +133,17 @@ describe("training days", () => {
     expect((await storedBy({ training_days })).training_days).toEqual(training_days);
   });
 
-  it("names both numbers when it refuses the days", () => {
-    const result = parse({ training_days: ["tue", "thu", "fri"] });
+  it("three days with one intense day: accepted and stored", async () => {
+    const changes = { training_days: ["mon", "tue", "thu"], intense_days: ["tue"] };
+    expect(accepted(changes)).toMatchObject(changes);
+    expect(await storedBy(changes)).toMatchObject(changes);
+  });
+
+  it("names the allowed numbers when it refuses the days", () => {
+    const result = parse({ training_days: ["tue", "fri"] });
     expect(result).toEqual({
       success: false,
-      errors: { training_days: "Choose four or five different training days." },
+      errors: { training_days: "Choose three to five different training days." },
     });
   });
 });
@@ -159,17 +168,39 @@ describe("intense days", () => {
   });
 });
 
+describe("the intense day of three training days", () => {
+  const COUNT = "Choose exactly one intense day.";
+  it.each<[string, string[], string]>([
+    ["none", [], COUNT],
+    ["two", ["tue", "thu"], COUNT],
+    ["the same day twice", ["tue", "tue"], COUNT],
+    ["a day outside the three", ["sun"], "Your intense day must be one of your training days."],
+  ])("%s: refused", (_, intense_days, error) => {
+    const result = parse({ training_days: ["mon", "tue", "thu"], intense_days });
+    expect(result).toEqual({ success: false, errors: { intense_days: error } });
+  });
+
+  it("one with four training days: refused", () => {
+    const result = parse({ training_days: ["mon", "tue", "thu", "fri"], intense_days: ["tue"] });
+    expect(result).toEqual({ success: false, errors: { intense_days: "Choose exactly two intense days." } });
+  });
+});
+
 describe("the week built from accepted days", () => {
   const choices = (size: number, from: readonly string[]): string[][] =>
     size === 0
       ? [[]]
       : from.flatMap((day, index) => choices(size - 1, from.slice(index + 1)).map((rest) => [day, ...rest]));
 
-  it.each([4, 5])("has one session on each of %i chosen days, for all 210 choices", (size) => {
+  it.each([
+    [3, 1, 105],
+    [4, 2, 210],
+    [5, 2, 210],
+  ])("has one session on each of %i chosen days, %i intense, for all %i choices", (size, intenseSize, count) => {
     const pairs = choices(size, WEEK).flatMap((training) =>
-      choices(2, training).map((intense) => ({ training, intense })),
+      choices(intenseSize, training).map((intense) => ({ training, intense })),
     );
-    expect(pairs).toHaveLength(210);
+    expect(pairs).toHaveLength(count);
 
     for (const { training, intense } of pairs) {
       const week = weekTemplate(accepted({ training_days: training, intense_days: intense }), 1);

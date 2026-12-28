@@ -339,28 +339,28 @@ None. T9 looks at three days once.
 
 #### Automated
 
-- [x] 2.1 Unit tests pass, with the 13 three-day examples and all 105 three-day choices: `npm test`
-- [x] 2.2 Examples still satisfy the specification: `npm run week-check`
-- [x] 2.3 Types and lint are clean: `npx astro check` and `npm run lint`
-- [x] 2.4 Four- and five-day weeks are unchanged: a throwaway script finds no difference between the old and the new code in `weekTemplate` for all 420 choices, 80 activity and experience answers and progression weeks 1–6
-- [x] 2.5 Mutation run on the changed lines of `coaching-week.ts` leaves no surviving mutant that a person could notice
+- [x] 2.1 Unit tests pass, with the 13 three-day examples and all 105 three-day choices: `npm test` — 1d215f3
+- [x] 2.2 Examples still satisfy the specification: `npm run week-check` — 1d215f3
+- [x] 2.3 Types and lint are clean: `npx astro check` and `npm run lint` — 1d215f3
+- [x] 2.4 Four- and five-day weeks are unchanged: a throwaway script finds no difference between the old and the new code in `weekTemplate` for all 420 choices, 80 activity and experience answers and progression weeks 1–6 — 1d215f3
+- [x] 2.5 Mutation run on the changed lines of `coaching-week.ts` leaves no surviving mutant that a person could notice — 1d215f3
 
 ### Phase 3: Survey and wording
 
 #### Automated
 
-- [ ] 3.1 Unit and endpoint tests pass: `npm test`
-- [ ] 3.2 Types and lint are clean: `npx astro check` and `npm run lint`
-- [ ] 3.3 Browser walks pass twice in a row: `npm run e2e`
-- [ ] 3.4 Smoke test passes against a local preview: `BASE_URL=http://localhost:4321 npm run smoke`
-- [ ] 3.5 No old wording is left: a search for "four or five" and "which two" in `src/` and `tests/` finds only approved lines and comments that are still true
+- [x] 3.1 Unit and endpoint tests pass: `npm test`
+- [x] 3.2 Types and lint are clean: `npx astro check` and `npm run lint`
+- [x] 3.3 Browser walks pass twice in a row: `npm run e2e`
+- [x] 3.4 Smoke test passes against a local preview: `BASE_URL=http://localhost:4321 npm run smoke`
+- [x] 3.5 No old wording is left: a search for "four or five" and "which two" in `src/` and `tests/` finds only approved lines and comments that are still true
 
 #### Manual
 
-- [ ] 3.6 The survey reads well at two, three, four and five ticked days, and with one intense day too many, on a phone and on a wide screen
-- [ ] 3.7 Stored four-day and five-day people see the same plan on the dashboard before and after the change
-- [ ] 3.8 On a free day of a full three-day week, the dashboard recommends rest with the approved text and still offers the extra session
-- [ ] 3.9 Changing a started week from five days to three keeps the sessions already done and shows the new days at once
+- [x] 3.6 The survey reads well at two, three, four and five ticked days, and with one intense day too many, on a phone and on a wide screen
+- [x] 3.7 Stored four-day and five-day people see the same plan on the dashboard before and after the change
+- [x] 3.8 On a free day of a full three-day week, the dashboard recommends rest with the approved text and still offers the extra session
+- [x] 3.9 Changing a started week from five days to three keeps the sessions already done and shows the new days at once
 
 ### Phase 4: Documents and release
 

@@ -44,7 +44,9 @@ export const SURVEY_BLOCKING_FIELDS = [
 ] as const satisfies readonly (keyof SurveyAnswers)[];
 
 // How many training days a person may choose. The database allows the same numbers, and the coaching code plans them.
-export const TRAINING_DAY_COUNTS: readonly number[] = [4, 5];
+export const TRAINING_DAY_COUNTS: readonly number[] = [3, 4, 5];
+// How many of them are intense: T8 and T9 in context/foundation/coaching-week-spec.md. The database has the same rule.
+export const intenseDayCount = (trainingDayCount: number) => (trainingDayCount === 3 ? 1 : 2);
 
 export const WEEKDAY_ORDER = Constants.public.Enums.weekday;
 export const SURVEY_GOALS = Constants.public.Enums.survey_goal;

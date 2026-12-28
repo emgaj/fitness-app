@@ -10,6 +10,7 @@ import {
   SURVEY_SESSION_MINUTES,
   TRAINING_DAY_COUNTS,
   WEEKDAY_ORDER,
+  intenseDayCount,
   type SurveyActivityLevel,
   type SurveyExperience,
   type SurveyGoal,
@@ -54,15 +55,20 @@ export function parseSurveySubmission(form: FormData, trainerIds: ReadonlySet<st
   }
 
   const trainingDays = readWeekdays(form, "training_days");
-  if (!trainingDays || !TRAINING_DAY_COUNTS.includes(trainingDays.length)) {
-    errors.training_days = "Choose four or five different training days.";
-  }
-
   const intenseDays = readWeekdays(form, "intense_days");
-  if (intenseDays?.length !== 2) {
-    errors.intense_days = "Choose exactly two intense days.";
-  } else if (!trainingDays || intenseDays.some((day) => !trainingDays.includes(day))) {
-    errors.intense_days = "Intense days must be two of your training days.";
+  if (!trainingDays || !TRAINING_DAY_COUNTS.includes(trainingDays.length)) {
+    // How many intense days are right depends on the training days, so they are not judged yet.
+    errors.training_days = "Choose three to five different training days.";
+  } else {
+    const intenseCount = intenseDayCount(trainingDays.length);
+    if (intenseDays?.length !== intenseCount) {
+      errors.intense_days = intenseCount === 1 ? "Choose exactly one intense day." : "Choose exactly two intense days.";
+    } else if (intenseDays.some((day) => !trainingDays.includes(day))) {
+      errors.intense_days =
+        intenseCount === 1
+          ? "Your intense day must be one of your training days."
+          : "Intense days must be two of your training days.";
+    }
   }
 
   const impactAllowed = readBoolean(form, "impact_allowed");

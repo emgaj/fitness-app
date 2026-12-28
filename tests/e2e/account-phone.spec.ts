@@ -13,8 +13,8 @@ import { expect, openPage, test } from "./support/test";
 
 const PHONE = { width: 360, height: 800 };
 
-const TRAINING_DAYS = "Which four or five days do you plan to train?";
-const INTENSE_DAYS = "Which two of your training days do you have the most in you?";
+const TRAINING_DAYS = "Which three to five days do you plan to train?";
+const INTENSE_DAYS = "Which of your training days do you have the most in you?";
 const SINGLE_ANSWERS = [
   ["What are you training for?", "Weight loss"],
   ["Over the last month, how many days a week did you actually train?", "1–2 days a week"],
@@ -79,6 +79,14 @@ test("on a phone, sign-in and the survey fit the screen and the survey saves as 
     await group(TRAINING_DAYS).getByRole("checkbox", { name: day, exact: true }).click();
   for (const day of ["Tue", "Thu"]) await group(INTENSE_DAYS).getByRole("checkbox", { name: day, exact: true }).click();
 
+  // Three training days have one intense day. Going down to three keeps both choices, and the person drops one.
+  await group(TRAINING_DAYS).getByRole("checkbox", { name: "Mon", exact: true }).click();
+  await expect(group(INTENSE_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await expect(group(INTENSE_DAYS)).toContainText("2 chosen, but a three-day week has one. Uncheck one.");
+  await page.getByRole("button", { name: "Save survey" }).click();
+  await expect(group(INTENSE_DAYS).getByRole("alert")).toHaveText("Choose exactly one intense day.");
+  await group(INTENSE_DAYS).getByRole("checkbox", { name: "Thu", exact: true }).click();
+
   // With every answer given, the page still fits. Ticking scrolled the page, so go back to its top first.
   await page.evaluate(() => {
     window.scrollTo(0, 0);
@@ -91,8 +99,8 @@ test("on a phone, sign-in and the survey fit the screen and the survey saves as 
   await openPage(page, "/survey");
   for (const [question, answer] of SINGLE_ANSWERS)
     await expect(group(question).getByRole("radio", { name: answer, exact: true })).toBeChecked();
-  await expect(group(TRAINING_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(4);
-  await expect(group(INTENSE_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await expect(group(TRAINING_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(3);
+  await expect(group(INTENSE_DAYS).getByRole("checkbox", { checked: true })).toHaveCount(1);
 });
 
 test.describe("on a phone set to dark", () => {
